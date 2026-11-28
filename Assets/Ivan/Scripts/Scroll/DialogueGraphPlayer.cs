@@ -13,6 +13,7 @@ namespace Ivan.Scroll
     // 条件节点第一版不支持：遇到时按「是」分支继续并警告。
     public static class DialogueGraphPlayer
     {
+        public static int Running {get;private set;}
         // skipDialogue = true 时跳过对话与等待但照常触发事件（供剧情跳过用，与 Event 步行为一致）
         public static async Awaitable PlayAsync(ForestDialogueGraph graph, string startNodeId, bool skipDialogue = false)
         {
@@ -30,6 +31,7 @@ namespace Ivan.Scroll
                 return;
             }
 
+            Running++;try {
             var display = DialogueDisplay.Instance;
             ForestDialogueGraph.Node node = graph.Find(startNodeId);
             int budget = 128;   // 坏连线防御：不允许无限推进
@@ -74,6 +76,7 @@ namespace Ivan.Scroll
             }
 
             display?.HideDialogue();
+            } finally {Running--;}
         }
 
         // 事件节点分发；森林专属事件出现在谜题图里属于配置错误，警告即可

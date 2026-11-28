@@ -148,8 +148,10 @@ namespace Ivan.Scroll
             _ = RunSequenceAsync();
         }
 
+        public bool SequenceRunning {get;private set;}
         private async Awaitable RunSequenceAsync()
         {
+            SequenceRunning=true;
             // 演出期间锁玩家移动（可选）；用 try/finally 保证序列提前结束也恢复
             if (m_lockPlayerMovement && m_player != null)
             {
@@ -219,6 +221,7 @@ namespace Ivan.Scroll
             }
             finally
             {
+                SequenceRunning=false;
                 if (m_lockPlayerMovement && m_player != null)
                 {
                     m_player.SetStageMovementLock(false);

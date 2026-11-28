@@ -40,7 +40,7 @@ namespace DongbaPrototype
             ReadStorySkipHold(XRButton(right,CommonUsages.secondaryButton),XRExperienceReady&&xrWasReady&&!connectedChanged);
             left.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick);
             ReadNatureXR(left,right,XRExperienceReady&&xrWasReady&&!connectedChanged&&!storyLocked);
-            UpdateXRHelpInput(XRButton(right,CommonUsages.secondaryButton),!NatureOwnsInput&&XRExperienceReady&&xrWasReady&&!connectedChanged&&!storyLocked);
+            UpdateXRHelpInput(XRButton(right,CommonUsages.secondaryButton),!CanSkipSegment&&!NatureOwnsInput&&XRExperienceReady&&xrWasReady&&!connectedChanged&&!storyLocked);
             bool language=XRButton(right,CommonUsages.primary2DAxisClick);
             return ProcessXRInput(stick,jump,attack,care,language,storyLocked,connectedChanged);
         }

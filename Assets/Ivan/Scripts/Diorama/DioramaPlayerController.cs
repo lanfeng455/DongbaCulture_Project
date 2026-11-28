@@ -58,6 +58,7 @@ namespace Ivan.Diorama
 
         // The handoff owns the lens, but leaves the existing movement/collision motor running.
         public bool CameraHandoff { get; set; }
+        public bool CinematicActive => CameraHandoff || m_stageMovementLocked || m_useAutoMoveInput;
         public SpriteRenderer BodyRenderer=>m_bodyImage;
         private SpriteRenderer m_bodyImage;
         private SpriteRenderer m_axeImage;
@@ -392,7 +393,7 @@ namespace Ivan.Diorama
 
             // FixedUpdate can run before this frame's Update; do not replay a cached movement
             // sample after a subtitle has claimed keyboard input. Directed cinematic motion remains valid.
-            if (!m_useAutoMoveInput && DongbaPrototype.DialogueAdvanceInput.GameplayInputBlocked) m_moveInput = Vector3.zero;
+            if (!m_useAutoMoveInput && (DongbaPrototype.DialogueAdvanceInput.GameplayInputBlocked || DongbaPrototype.CurrentSceneSkip.Executing)) m_moveInput = Vector3.zero;
             Vector3 velocity = m_moveInput * m_moveSpeed;
 
             // 撞退期间由外部速度接管：线性衰减到 0，位移连续可读

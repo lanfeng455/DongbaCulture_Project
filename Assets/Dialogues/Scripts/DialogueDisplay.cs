@@ -582,7 +582,7 @@ public partial class DialogueDisplay : MonoBehaviour
     // 打字机：逐字符填充
     private bool AdvancePressed()
     {
-        return TryConsumeAdvanceInput();
+        return DongbaPrototype.CurrentSceneSkip.Executing || TryConsumeAdvanceInput();
     }
 
     private async Awaitable TypeLineAsync(string fullLine, CancellationToken token, bool manual = false)
@@ -611,7 +611,7 @@ public partial class DialogueDisplay : MonoBehaviour
 
         while (shown < totalVisible)
         {
-            if (m_revealCurrentLine || (manual && AdvancePressed())) break;
+            if (DongbaPrototype.CurrentSceneSkip.Executing || m_revealCurrentLine || (manual && AdvancePressed())) break;
             if (token.IsCancellationRequested)
             {
                 return;

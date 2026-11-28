@@ -40,7 +40,7 @@ public static class MRPuzzleInput {
         // Re-arm each hand independently; held buttons on reconnect are not new presses.
         bool acceptLeft=leftReady&&leftArmed&&!leftReconnect,acceptRight=rightReady&&rightArmed&&!rightReconnect;
         Move=acceptLeft&&stick.magnitude>.18f?Vector2.ClampMagnitude(stick.normalized*((stick.magnitude-.18f)/.82f),1):Vector2.zero;
-        if(acceptRight&&help&&!helpHeld)helpFrame=Time.frameCount;helpHeld=help;
+        if(acceptRight&&help&&!helpHeld&&!CurrentSceneSkip.Available)helpFrame=Time.frameCount;helpHeld=help;
         if(acceptRight&&a&&!aHeld)jumpFrame=Time.frameCount;
         if(acceptLeft&&x&&!xHeld)interactFrame=Time.frameCount;
         if(acceptRight&&trigger&&!triggerHeld)attackFrame=Time.frameCount;

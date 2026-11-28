@@ -49,20 +49,30 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
         var keyboard=InputSystem.AddDevice<Keyboard>();keyboard.MakeCurrent();
         yield return new WaitForSeconds(1);Screen.SetResolution(1598,898,false);yield return new WaitForSeconds(.2f);Screen.SetResolution(1600,900,false);
-        DongbaLanguage.Set(DongbaLocale.Chinese,false);SetStoryModeEnabled(true);RestartRun();SkipOpeningForVerification();ResetForestSubtitles();
+        VerifyForestSegmentSkip(SecondAssert);
+        DongbaLanguage.Set(DongbaLocale.Chinese,false);SetStoryModeEnabled(true);RestartRun();
         yield return null;yield return null;
         SecondAssert(storySkipButton!=null&&storySkipButton.gameObject.activeSelf,"Story skip button is visible in PC story mode");
         yield return SecondShot("skip-button");
         storySkipButton.onClick.Invoke();
         SecondAssert(journeyStage==JourneyStage.Hunting,"First skip click only asks for confirmation");
         storySkipButton.onClick.Invoke();yield return null;yield return null;
-        SecondAssert(journeyStage==JourneyStage.EastJourney&&!ManualStoryDialogueActive&&!fatherIntroActive,"Confirmed PC skip enters playable reel without dialogue locks");
+        SecondAssert(journeyStage==JourneyStage.Hunting&&!ManualStoryDialogueActive&&!fatherIntroActive&&Feet.x<0,"PC skip ends opening locally and leaves hunting playable");
+        SecondAssert(!storySkipButton.gameObject.activeSelf,"Normal play hides the entire skip hit area and label");yield return SecondShot("skip-hidden-normal-play");
+        JumpToDeveloperReel();yield return null;yield return null;
         SecondAssert(GameObject.Find("Stationary paper ground").GetComponent<Renderer>().forceRenderingOff&&!playerImage.forceRenderingOff,"PC reel hides the forest and keeps the actor visible");
         yield return SecondShot("skip-reel");
         InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return SecondWait(()=>reelPortalHost.InLevel,45);
         InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
         SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_2_Cleansing_Impurity","First three pages still enter the two-snakes level");
         if(!reelPortalHost.InLevel){Application.Quit(1);yield break;}
+        yield return SecondWait(()=>CurrentSceneSkip.Available,6);
+        SecondAssert(CurrentSceneSkip.Available,"Native introductory scene exposes current-segment skip");
+        FindFirstObjectByType<CurrentSceneSkip>().Skip();
+        yield return SecondWait(()=>!CurrentSceneSkip.Executing,15);
+        var intro=FindFirstObjectByType<ScrollPlayDirector>();var introActor=FindFirstObjectByType<DioramaPlayerController>();
+        SecondAssert(!CurrentSceneSkip.Executing&&Mathf.Abs(Time.timeScale-1)<.01f&&intro.HasFinished&&!introActor.CinematicActive,"Native skip completes authored introduction and restores normal control/time");
+        SecondAssert(!FindFirstObjectByType<PuzzleDirectorBase>().IsCompleted&&introActor.transform.position.x<80&&reelPortalHost.InLevel,"Native skip leaves the snakes puzzle unsolved and does not enter future scenes");
         float firstProgress=JourneyReelProgress;
         var firstDirector=FindFirstObjectByType<PuzzleDirectorBase>();
         PreparePuzzleExitForVerification(firstDirector);yield return new WaitForSeconds(.35f);
@@ -108,7 +118,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return SecondAdvance(keyboard,.28f);yield return SecondShot("03-new-dialogue-zh");
         DongbaLanguage.Set(DongbaLocale.English,false);display.CompleteCurrentLine();yield return new WaitForSeconds(.3f);
         SecondAssert(!string.IsNullOrWhiteSpace(display.SubtitleText.text)&&display.PaperSpeakerGlyph!=null,"English dialogue retains readable text and animal portrait");yield return SecondShot("04-new-dialogue-en");
-        DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return SecondAdvance(keyboard,5);
+        DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return SecondWait(()=>CurrentSceneSkip.Available,3);FindFirstObjectByType<CurrentSceneSkip>().Skip();yield return SecondWait(()=>!CurrentSceneSkip.Executing,15);SecondAssert(!display.IsPlaying&&!puzzle.IsSolved&&Time.timeScale==1,"Bear/pig conversation skip preserves unsolved puzzle and releases dialogue");
         if(SecondResetCheck){
             // Use the actual menu confirmation, with an independent runner surviving host disposal.
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.R));yield return null;yield return null;

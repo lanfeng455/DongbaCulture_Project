@@ -44,7 +44,7 @@ public partial class ObliqueForest {
         Check(!File.Exists(DeveloperCheckpointPath)&&journeyStage==JourneyStage.Realization,"Unknown local checkpoint is rejected without moving the player");
         ReadStorySkipHold(false,true);
         float holdUntil=Time.realtimeSinceStartup+1.5f;while(Time.realtimeSinceStartup<holdUntil){ReadStorySkipHold(true,true);yield return null;}
-        Check(journeyStage==JourneyStage.EastJourney,"Public MR hold skips the opening to the reel");
+        Check(journeyStage==JourneyStage.EastJourney&&Feet.x<JourneyReelStart,"MR skip ends hearth scene without teleporting to the reel");
         File.WriteAllText(DeveloperCheckpointPath,"reel");
         yield return new WaitForSecondsRealtime(.7f);
         yield return Wait(()=>journeyStage==JourneyStage.EastJourney,4);yield return null;yield return null;
