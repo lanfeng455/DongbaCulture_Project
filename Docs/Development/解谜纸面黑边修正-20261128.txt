@@ -1,0 +1,9 @@
+2026-11-28：移除两蛇关右侧纸面黑边
+
+来源是 InkRevealCurtain 生成的 InkCurtainFront 深墨前缘和 InkCurtainBody 额外纸面，不是 UI，也不是此前已停用的 ScrollUnrollEdge 卷边。
+删除运行时叠加纸面、前缘精灵及对应贴图生成。场景现在直接使用连续的原地面，不再出现矩形纸张接缝。
+保留原组件与场景引用、IsCovering 状态、Reveal/CoverInstant 接口、2.5 秒完成时序和一次性完成事件。通行仍由 Puzzle1Presentation 与 Puzzle1ExitJourney 控制：未解谜不能通过，解谜后镜头移向路口、石头移开，玩家自己走出去。
+PC 与 MR 共用这一修复。不调整素材、谜题规则、镜头或字幕。
+
+验证：Windows 实际运行 51 项，新增未解谜时门仍关闭、没有纸面/墨边 Renderer 检查，并输出未解谜出口实机截图。既有开石头、步行离开、卷轴续接及第二关回归通过。MR 模拟 86 项通过。
+回归使用测试夹具，不是全程手动解谜。更新 Windows/APK 最新构建，未佩戴头显验证。本次仅本地提交，不 push；未纳入 Current.md、Forest Script.xlsx 的无关改动。

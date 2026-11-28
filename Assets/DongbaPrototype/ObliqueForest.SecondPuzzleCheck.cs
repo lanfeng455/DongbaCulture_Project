@@ -76,6 +76,10 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         float firstProgress=JourneyReelProgress;
         var firstDirector=FindFirstObjectByType<PuzzleDirectorBase>();
         PreparePuzzleExitForVerification(firstDirector);yield return new WaitForSeconds(.35f);
+        var curtain=FindFirstObjectByType<InkRevealCurtain>();
+        SecondAssert(curtain!=null&&curtain.IsCovering&&Puzzle1Presentation.Blocks(firstDirector.gameObject.scene,new Vector3(96,0,0),.24f),"Unsolved exit remains locked without a visible paper curtain");
+        SecondAssert(GameObject.Find("InkCurtainFront")==null&&GameObject.Find("InkCurtainBody")==null,"Puzzle floor has no generated dark ink seam or duplicate paper rectangle");
+        yield return SecondShot("unsolved-exit-continuous-paper");
         // Integration fixture emits solving; exit itself is still driven by actual keyboard walking.
         typeof(PuzzleDirectorBase).GetMethod("CompletePuzzle",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(firstDirector,null);
         var firstExit=firstDirector.GetComponent<Puzzle1ExitJourney>();
