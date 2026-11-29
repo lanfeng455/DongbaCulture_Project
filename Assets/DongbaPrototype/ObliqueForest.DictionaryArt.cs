@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace DongbaPrototype {
 public partial class ObliqueForest {
-    [Serializable] class GlyphRecord { public string key,label,source,sha256; public int x,y,width,height; }
+    [Serializable] class GlyphRecord { public string key,label,labelEn,source,sha256; public int x,y,width,height,pdfPage; public bool tree; public float displayHeight; }
     [Serializable] class LayoutLayer { public string key; public float x,y,height; public bool tree; }
     [Serializable] class LayoutCluster { public string name; public LayoutLayer[] layers,marks; }
     [Serializable] class GlyphCatalog { public GlyphRecord[] glyphs; public LayoutCluster[] clusters; }
@@ -14,7 +14,19 @@ public partial class ObliqueForest {
     readonly Dictionary<string,Sprite> dictionarySprites=new Dictionary<string,Sprite>();
     readonly Dictionary<string,string> dictionaryLabels=new Dictionary<string,string>();
     readonly List<int> loadedClusterIndices=new List<int>();
-    const int AnimalKinds=12;
+    const int AnimalKinds=18, InitialAnimalKinds=12;
+    readonly List<string> naturePlantKeys=new List<string>();
+    readonly Dictionary<string,GlyphRecord> natureGlyphRecords=new Dictionary<string,GlyphRecord>();
+    bool NatureTreeKey(string key)=>key=="plant_00"||key=="plant_01"||key=="plant_02"||(key!=null&&natureGlyphRecords.TryGetValue(key,out var g)&&g.tree);
+    readonly string[] animalNamesZh=new string[AnimalKinds],animalNamesEn=new string[AnimalKinds];
+    readonly string[] youngAnimalNamesZh=new string[AnimalKinds],youngAnimalNamesEn=new string[AnimalKinds];
+    string AnimalDisplayName(Being animal){
+        if(animal==storyBoar)return DongbaLanguage.Text("Great boar");
+        int kind=animal.speciesIndex;
+        if(kind<0||kind>=AnimalKinds)return DongbaInterface.Choose("Unidentified animal glyph","待辨识动物字形");
+        return animal.age<2?(DongbaLanguage.Chinese?youngAnimalNamesZh[kind]:youngAnimalNamesEn[kind])
+            :(DongbaLanguage.Chinese?animalNamesZh[kind]:animalNamesEn[kind]);
+    }
 
     [Serializable] class PieceRecord { public string key; public float x,y; }
     [Serializable] class PieceCatalog { public PieceRecord[] pieces; }
@@ -42,12 +54,21 @@ public partial class ObliqueForest {
         if(json==null)throw new InvalidOperationException("Missing dictionary-art catalog");
         glyphCatalog=JsonUtility.FromJson<GlyphCatalog>(json.text);
         foreach(var entry in glyphCatalog.glyphs){
+            natureGlyphRecords.Add(entry.key,entry);if(entry.key.StartsWith("plant_"))naturePlantKeys.Add(entry.key);
             var texture=Resources.Load<Texture2D>("DictionaryArt/"+entry.key);
             if(texture==null)throw new InvalidOperationException("Missing glyph "+entry.key);
             var sprite=Sprite.Create(texture,new Rect(entry.x,entry.y,entry.width,entry.height),new Vector2(.5f,0),100);
             sprite.name=entry.label;dictionarySprites.Add(entry.key,sprite);dictionaryLabels.Add(entry.key,entry.label);
+            if(entry.key.StartsWith("animal_")&&int.TryParse(entry.key.Substring(7),out int kind)&&kind>=0&&kind<AnimalKinds){
+                animalNamesZh[kind]=entry.label;animalNamesEn[kind]=string.IsNullOrWhiteSpace(entry.labelEn)?entry.label:entry.labelEn;
+                youngAnimalNamesZh[kind]=entry.label+"（幼兽）";youngAnimalNamesEn[kind]=animalNamesEn[kind]+" (young)";
+            }
         }
     }
+
+    void PreloadInvitationTrees(){foreach(var key in naturePlantKeys)if(NatureTreeKey(key))TreeLayers(key,dictionarySprites[key]);}
+
+    public Sprite GetPicoOpeningGlyph(string key){return dictionarySprites.TryGetValue(key,out var sprite)?sprite:null;}
 
     Being AddDictionaryPlant(Vector3 position,bool tree,int index,string key=null,float height=-1){
         int clusterIndex=Mathf.Abs(index)%glyphCatalog.clusters.Length;
@@ -84,12 +105,12 @@ public partial class ObliqueForest {
         foreach(var layer in layout.layers){
             if(layer.tree)continue;
             // Project the approved screen layout onto the ground. Every glyph stays camera-facing.
-            var p=center+new Vector3((layer.x-342)*unit*spreadX+((float)placement.NextDouble()-.5f)*.24f,0,(390-layer.y)*unit/cam.transform.up.z*spreadZ+((float)placement.NextDouble()-.5f)*.28f);
+            var p=center+new Vector3((layer.x-342)*unit*spreadX+((float)placement.NextDouble()-.5f)*.24f,0,(390-layer.y)*unit/(XRTrackingControlsCamera ? .6292f : cam.transform.up.z)*spreadZ+((float)placement.NextDouble()-.5f)*.28f);
             AddDictionaryPlant(p,false,index,layer.key,layer.height*unit*(.92f+(float)placement.NextDouble()*.16f));
         }
         foreach(var mark in layout.marks){
             if(mark.key=="mark_00")continue;
-            var p=center+new Vector3((mark.x-342)*unit,0,(390-mark.y)*unit/cam.transform.up.z);
+            var p=center+new Vector3((mark.x-342)*unit,0,(390-mark.y)*unit/(XRTrackingControlsCamera ? .6292f : cam.transform.up.z));
             var anchor=new GameObject("Ground decoration (not a Dongba character)").transform;anchor.position=p;
             var art=Billboard("Ground strokes",anchor,dictionarySprites[mark.key],Mathf.Max(.015f,mark.height*unit));
             art.GetComponent<SpriteRenderer>().sortingOrder=GroundDepthOrder(p.z);
@@ -98,18 +119,18 @@ public partial class ObliqueForest {
     }
 
     void AddDictionaryAnimal(Vector3 p,int species=-1){
-        if(species<0)species=animals.Count%AnimalKinds;
+        if(species<0)species=animals.Count%InitialAnimalKinds;
         string key="animal_"+species.ToString("00");
         var b=new Being{home=p,animal=true,health=2,phase=animals.Count*1.7f,speciesIndex=species,populationRegion=PopulationRegion(p.x)};
         b.root=new GameObject("Peaceful animal / "+dictionaryLabels[key]).transform;b.root.position=p;
         // Selectively boost fine, low-ink adult silhouettes while retaining the base size hierarchy.
         // Values scale uniformly so every source glyph keeps its original proportions.
-        var sprite=dictionarySprites[key];float[] kindWidths={.98f,.96f,1.12f,.98f,1.00f,1.03f,1.18f,.98f,1.32f,1.18f,1.32f,.92f};
-        float[] readabilityScale={1.15f,1.15f,1.00f,1.18f,1.00f,1.15f,1.00f,1.18f,1.00f,1.15f,1.00f,1.18f};
+        var sprite=dictionarySprites[key];float[] kindWidths={.98f,.96f,1.12f,.98f,1.00f,1.03f,1.18f,.98f,1.32f,1.18f,1.32f,.92f,1.30f,1.08f,1.16f,1.28f,1.30f,1.03f};
+        float[] readabilityScale={1.15f,1.15f,1.00f,1.18f,1.00f,1.15f,1.00f,1.18f,1.00f,1.15f,1.00f,1.18f,1.08f,1.08f,1.08f,1.08f,1.00f,1.08f};
         float individualVariation=.96f+((species*7+animals.Count*13)%5)*.02f;float width=kindWidths[species]*readabilityScale[species]*individualVariation;
         float height=Mathf.Max(.44f,width*sprite.bounds.size.y/sprite.bounds.size.x);
         b.art=Billboard("Animal glyph",b.root,sprite,height);b.renderer=b.art.GetComponent<SpriteRenderer>();
-        Billboard("Shadow",b.root,shadow,.55f,true);b.initialScale=b.art.localScale;animals.Add(b);
+        b.shadow=Billboard("Shadow",b.root,shadow,.55f,true);b.initialShadowScale=b.shadow.localScale;b.initialScale=b.art.localScale;animals.Add(b);
     }
 
     bool ClearAnimalStep(Vector3 p,Being moving=null){if(moving!=null&&!placingForestAnimals)return CircleStepClear(p,moving);if((placingForestAnimals||fatherIntroActive)&&Mathf.Abs(p.x-HearthPosition.x)<3.4f&&Mathf.Abs(p.z-HearthPosition.z)<2.4f)return false;

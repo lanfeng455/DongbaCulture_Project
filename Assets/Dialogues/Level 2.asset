@@ -13,149 +13,149 @@ MonoBehaviour:
   m_Name: Level 2
   m_EditorClassIdentifier: Assembly-CSharp::DialogueLibrarySO
   m_entries:
-  - speaker: "\u9AD8\u52D2\u8DA3"
-    content: 
-    chineseContent: "\u9ED1\u718A\u548C\u767D\u91CE\u732A\uFF0C\u4F60\u4EEC\u4E3A\u4F55\u800C\u4E89\u6597\uFF1F"
-    note: 
+  - speaker: "\u9ad8\u52d2\u8da3"
+    content: "Black Bear, White Boar, why are you fighting?"
+    chineseContent: "\u9ed1\u718a\u548c\u767d\u91ce\u732a\uff0c\u4f60\u4eec\u4e3a\u4f55\u800c\u4e89\u6597\uff1f"
+    note: "\u82f1\u6587\u4e3a\u56e2\u961f\u6e38\u620f\u9002\u914d\u8bd1\u6587\uff0c\u975e\u7ecf\u6587\u6743\u5a01\u8bd1\u6587\uff1b\u4fdd\u7559\u961f\u53cb\u539f\u4e2d\u6587\u53f0\u8bcd\u3002"
     manualContinue: 1
-  - speaker: "\u9ED1\u718A"
-    content: 
-    chineseContent: "\u4EBA\u7C7B\uFF0C\u4F60\u957F\u7740\u4E24\u53EA\u773C\u775B\uFF0C\u9876\u7740\u8FD9\u4E48\u5927\u7684\u8111\u888B\uFF0C\u5374\u8FDE\u773C\u524D\u7684\u5371\u673A\u90FD\u770B\u4E0D\u5230\u5417\uFF1F"
-    note: 
+  - speaker: "\u9ed1\u718a"
+    content: "Human, with two eyes and such a great head, can you not see the trouble right before you?"
+    chineseContent: "\u4eba\u7c7b\uff0c\u4f60\u957f\u7740\u4e24\u53ea\u773c\u775b\uff0c\u9876\u7740\u8fd9\u4e48\u5927\u7684\u8111\u888b\uff0c\u5374\u8fde\u773c\u524d\u7684\u5371\u673a\u90fd\u770b\u4e0d\u5230\u5417\uff1f"
+    note: ""
     manualContinue: 1
-  - speaker: "\u767D\u91CE\u732A"
-    content: 
-    chineseContent: "\u5317\u98CE\u547C\u5578\uFF0C\u6211\u7684\u65CF\u7FA4\u9700\u8981\u98DF\u7269\u8FC7\u51AC\u3002"
-    note: 
+  - speaker: "\u767d\u91ce\u732a"
+    content: "The north wind is howling. My herd needs food to survive the winter."
+    chineseContent: "\u5317\u98ce\u547c\u5578\uff0c\u6211\u7684\u65cf\u7fa4\u9700\u8981\u98df\u7269\u8fc7\u51ac\u3002"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9ED1\u718A"
-    content: 
-    chineseContent: "\u77A7\u77A7\u8FD9\u6811\u4E0A\u7684\u677F\u6817\u554A\u3002\u8981\u662F\u80FD\u8BA9\u6211\u7684\u5B69\u5B50\u6765\u4E0A\u4E00\u9897\uFF0C\u5B83\u8BE5\u6709\u591A\u9AD8\u5174\u554A\uFF01"
-    note: 
+  - speaker: "\u9ed1\u718a"
+    content: "Look at the chestnuts on that tree. How happy my child would be to have just one!"
+    chineseContent: "\u77a7\u77a7\u8fd9\u6811\u4e0a\u7684\u677f\u6817\u554a\u3002\u8981\u662f\u80fd\u8ba9\u6211\u7684\u5b69\u5b50\u6765\u4e0a\u4e00\u9897\uff0c\u5b83\u8be5\u6709\u591a\u9ad8\u5174\u554a\uff01"
+    note: ""
     manualContinue: 1
-  - speaker: "\u767D\u91CE\u732A"
-    content: 
-    chineseContent: "\u9ED1\u718A\u3002\u4F60\u7684\u5B69\u5B50\u9700\u8981\u98DF\u7269\uFF0C\u6211\u7684\u5B69\u5B50\u96BE\u9053\u4E0D\u9700\u8981\u5417\uFF1F"
-    note: 
+  - speaker: "\u767d\u91ce\u732a"
+    content: "Black Bear, your child needs food. Does mine not need it too?"
+    chineseContent: "\u9ed1\u718a\u3002\u4f60\u7684\u5b69\u5b50\u9700\u8981\u98df\u7269\uff0c\u6211\u7684\u5b69\u5b50\u96be\u9053\u4e0d\u9700\u8981\u5417\uff1f"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9AD8\u52D2\u8DA3"
-    content: 
-    chineseContent: "\u8FD9\u91CC\u7684\u6811\u8FD9\u4E48\u591A\uFF0C\u4EB2\u7231\u7684\u718A\u548C\u91CE\u732A\uFF0C\u4F60\u4EEC\u4F55\u5FC5\u4E3A\u4E86\u5176\u4E2D\u7684\u4E00\u68F5\u4E89\u62A2\u5462\uFF1F"
-    note: 
+  - speaker: "\u9ad8\u52d2\u8da3"
+    content: "Dear Bear and Boar, there are so many trees here. Why fight over just one?"
+    chineseContent: "\u8fd9\u91cc\u7684\u6811\u8fd9\u4e48\u591a\uff0c\u4eb2\u7231\u7684\u718a\u548c\u91ce\u732a\uff0c\u4f60\u4eec\u4f55\u5fc5\u4e3a\u4e86\u5176\u4e2d\u7684\u4e00\u68f5\u4e89\u62a2\u5462\uff1f"
+    note: ""
     manualContinue: 1
-  - speaker: "\u767D\u91CE\u732A"
-    content: 
-    chineseContent: "\u8FD9\u91CC\u7684\u6811\u662F\u5F88\u591A\uFF0C\u4F46\u80FD\u591F\u7ED3\u679C\u7684\uFF0C\u53EF\u53EA\u6709\u8FD9\u4E00\u68F5\u554A\uFF01"
-    note: 
+  - speaker: "\u767d\u91ce\u732a"
+    content: "There are many trees, but this is the only one bearing fruit!"
+    chineseContent: "\u8fd9\u91cc\u7684\u6811\u662f\u5f88\u591a\uff0c\u4f46\u80fd\u591f\u7ed3\u679c\u7684\uff0c\u53ef\u53ea\u6709\u8fd9\u4e00\u68f5\u554a\uff01"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9ED1\u718A"
-    content: 
-    chineseContent: "\u8981\u662F\u80FD\u5148\u7528\u5B83\u679C\u8179\uFF0C\u6211\u4EEC\u5C31\u80FD\u53BB\u66F4\u8FDC\u7684\u5730\u65B9\u627E\u98DF\u7269\u4E86\u5427\u3002"
-    note: 
+  - speaker: "\u9ed1\u718a"
+    content: "With something to fill our bellies, perhaps we could travel farther to find food."
+    chineseContent: "\u8981\u662f\u80fd\u5148\u7528\u5b83\u679c\u8179\uff0c\u6211\u4eec\u5c31\u80fd\u53bb\u66f4\u8fdc\u7684\u5730\u65b9\u627e\u98df\u7269\u4e86\u5427\u3002"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9AD8\u52D2\u8DA3"
-    content: 
-    chineseContent: "\uFF08\u6709\u6CA1\u6709\u529E\u6CD5\u8BA9\u5927\u5BB6\u90FD\u80FD\u5206\u5230\u4E00\u90E8\u5206\u677F\u6817\u5462\uFF1F\uFF09"
-    note: 
+  - speaker: "\u9ad8\u52d2\u8da3"
+    content: "(Is there a way for everyone to share these chestnuts?)"
+    chineseContent: "\uff08\u6709\u6ca1\u6709\u529e\u6cd5\u8ba9\u5927\u5bb6\u90fd\u80fd\u5206\u5230\u4e00\u90e8\u5206\u677f\u6817\u5462\uff1f\uff09"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9AD8\u52D2\u8DA3"
-    content: 
-    chineseContent: "\uFF08\u8FD9\u91CC\u8BF4\u4E0D\u5B9A\u80FD\u6709\u628A\u677F\u6817\u5F04\u4E0B\u6765\u7684\u5DE5\u5177\u3002\uFF09"
-    note: 
+  - speaker: "\u9ad8\u52d2\u8da3"
+    content: "(Perhaps there is a tool nearby that could bring the chestnuts down.)"
+    chineseContent: "\uff08\u8fd9\u91cc\u8bf4\u4e0d\u5b9a\u80fd\u6709\u628a\u677f\u6817\u5f04\u4e0b\u6765\u7684\u5de5\u5177\u3002\uff09"
+    note: ""
     manualContinue: 0
-  - speaker: "\u9AD8\u52D2\u8DA3"
-    content: 
-    chineseContent: "\uFF08\u7528\u65A7\u5934\u628A\u5927\u6A61\u5B9E\u5288\u6210\u4E24\u534A\u4E86\u3002\uFF09"
-    note: 
+  - speaker: "\u9ad8\u52d2\u8da3"
+    content: "(The axe has split the great chestnut in two.)"
+    chineseContent: "\uff08\u7528\u65a7\u5934\u628a\u5927\u677f\u6817\u5288\u6210\u4e24\u534a\u4e86\u3002\uff09"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9AD8\u52D2\u8DA3"
-    content: 
-    chineseContent: "\u8FD9\u70B9\u98DF\u7269\u53EF\u591F\uFF1F"
-    note: 
+  - speaker: "\u9ad8\u52d2\u8da3"
+    content: "Will this be enough?"
+    chineseContent: "\u8fd9\u70b9\u98df\u7269\u53ef\u591f\uff1f"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9ED1\u718A"
-    content: 
-    chineseContent: "\u8DB3\u591F\u57AB\u57AB\u809A\u5B50\u4E86\uFF0C\u53EF\u592A\u8C22\u8C22\u4F60\u4E86\uFF01"
-    note: 
+  - speaker: "\u9ed1\u718a"
+    content: "Enough to fill our bellies for now. Thank you so much!"
+    chineseContent: "\u8db3\u591f\u57ab\u57ab\u809a\u5b50\u4e86\uff0c\u53ef\u592a\u8c22\u8c22\u4f60\u4e86\uff01"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9AD8\u52D2\u8DA3"
-    content: 
-    chineseContent: "\u8FD9\u70B9\u98DF\u7269\u53EF\u591F\uFF1F"
-    note: 
+  - speaker: "\u9ad8\u52d2\u8da3"
+    content: "Will this be enough?"
+    chineseContent: "\u8fd9\u70b9\u98df\u7269\u53ef\u591f\uff1f"
+    note: ""
     manualContinue: 1
-  - speaker: "\u767D\u91CE\u732A"
-    content: 
-    chineseContent: "\u554A\uFF0C\u5F53\u7136\uFF01\u4F60\u53EF\u771F\u662F\u4E2A\u597D\u5FC3\u4EBA\uFF01"
-    note: 
+  - speaker: "\u767d\u91ce\u732a"
+    content: "Oh, yes! You are very kind!"
+    chineseContent: "\u554a\uff0c\u5f53\u7136\uff01\u4f60\u53ef\u771f\u662f\u4e2a\u597d\u5fc3\u4eba\uff01"
+    note: ""
     manualContinue: 1
-  - speaker: "\u767D\u91CE\u732A"
-    content: 
-    chineseContent: "\u8BF7\u7559\u6B65\u3002"
-    note: 
+  - speaker: "\u767d\u91ce\u732a"
+    content: "Wait a moment."
+    chineseContent: "\u8bf7\u7559\u6b65\u3002"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9AD8\u52D2\u8DA3"
-    content: 
-    chineseContent: "\u6709\u4EC0\u4E48\u4E8B\u60C5\u5462\uFF1F"
-    note: 
+  - speaker: "\u9ad8\u52d2\u8da3"
+    content: "What is it?"
+    chineseContent: "\u6709\u4ec0\u4e48\u4e8b\u60c5\u5462\uff1f"
+    note: ""
     manualContinue: 1
-  - speaker: "\u767D\u91CE\u732A"
-    content: 
-    chineseContent: "\u4F60\u53EB\u4EC0\u4E48\u540D\u5B57\uFF1F"
-    note: 
+  - speaker: "\u767d\u91ce\u732a"
+    content: "What is your name?"
+    chineseContent: "\u4f60\u53eb\u4ec0\u4e48\u540d\u5b57\uff1f"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9AD8\u52D2\u8DA3"
-    content: 
-    chineseContent: "\u9AD8\u52D2\u8DA3\u3002"
-    note: 
+  - speaker: "\u9ad8\u52d2\u8da3"
+    content: "Gaolequ."
+    chineseContent: "\u9ad8\u52d2\u8da3\u3002"
+    note: ""
     manualContinue: 1
-  - speaker: "\u767D\u91CE\u732A"
-    content: 
-    chineseContent: "\u9AD8\u52D2\u8DA3\u2026\u2026"
-    note: 
+  - speaker: "\u767d\u91ce\u732a"
+    content: "Gaolequ..."
+    chineseContent: "\u9ad8\u52d2\u8da3\u2026\u2026"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9AD8\u52D2\u8DA3"
-    content: 
-    chineseContent: "\u6211\u6B63\u5728\u5BFB\u627E\u6211\u7684\u7236\u4EB2\u4FC4\u9AD8\u52D2\u3002"
-    note: 
+  - speaker: "\u9ad8\u52d2\u8da3"
+    content: "I am looking for my father, Egaole."
+    chineseContent: "\u6211\u6b63\u5728\u5bfb\u627e\u6211\u7684\u7236\u4eb2\u4fc4\u9ad8\u52d2\u3002"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9AD8\u52D2\u8DA3"
-    content: 
-    chineseContent: "\u6211\u9047\u5230\u4E86\u2026\u2026\u4E00\u53EA\u72D0\u72F8\uFF0C\u5B83\u544A\u8BC9\u6211\uFF0C\u6211\u7684\u7236\u4EB2\u88AB\u7F72\u795E\u6293\u8D70\u4E86\u3002"
-    note: 
+  - speaker: "\u9ad8\u52d2\u8da3"
+    content: "I met... a fox. It told me that Shu had taken my father away."
+    chineseContent: "\u6211\u9047\u5230\u4e86\u2026\u2026\u4e00\u53ea\u72d0\u72f8\uff0c\u5b83\u544a\u8bc9\u6211\uff0c\u6211\u7684\u7236\u4eb2\u88ab\u7f72\u795e\u6293\u8d70\u4e86\u3002"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9AD8\u52D2\u8DA3"
-    content: 
-    chineseContent: "\u60A8\u80FD\u544A\u8BC9\u6211\u60A8\u77E5\u9053\u7684\u4E8B\u60C5\u5417\uFF1F\u8981\u600E\u4E48\u505A\u624D\u80FD\u8BA9\u6211\u7684\u7236\u4EB2\u56DE\u6765\uFF1F"
-    note: 
+  - speaker: "\u9ad8\u52d2\u8da3"
+    content: "Please, can you tell me what you know? How can I bring my father back?"
+    chineseContent: "\u60a8\u80fd\u544a\u8bc9\u6211\u60a8\u77e5\u9053\u7684\u4e8b\u60c5\u5417\uff1f\u8981\u600e\u4e48\u505a\u624d\u80fd\u8ba9\u6211\u7684\u7236\u4eb2\u56de\u6765\uff1f"
+    note: ""
     manualContinue: 1
-  - speaker: "\u767D\u91CE\u732A"
-    content: 
-    chineseContent: "\u7F72\u795E\u2026\u2026\u6211\u5DF2\u7ECF\u5F88\u591A\u5E74\u6CA1\u6709\u53BB\u548C\u4ED6\u89C1\u9762\u4E86\uFF0C\u62B1\u6B49\u3002"
-    note: 
+  - speaker: "\u767d\u91ce\u732a"
+    content: "Shu... I have not seen him for many years. I am sorry."
+    chineseContent: "\u7f72\u795e\u2026\u2026\u6211\u5df2\u7ecf\u5f88\u591a\u5e74\u6ca1\u6709\u53bb\u548c\u4ed6\u89c1\u9762\u4e86\uff0c\u62b1\u6b49\u3002"
+    note: ""
     manualContinue: 1
-  - speaker: "\u767D\u91CE\u732A"
-    content: 
-    chineseContent: "\u8FD9\u4EFD\u3010\u91D1\u7CAE\u3011\u7ED9\u4F60\u3002\u8FD9\u662F\u4E4B\u524D\u7F72\u795E\u9001\u7ED9\u6211\u4EEC\u7684\u3002\u5B83\u4E0D\u80FD\u5403\uFF0C\u662F\u5F88\u795E\u5723\u7684\u4E1C\u897F\u3002"
-    note: 
+  - speaker: "\u767d\u91ce\u732a"
+    content: "Take this Golden Grain. Shu gave it to us long ago. It is not for eating; it is sacred."
+    chineseContent: "\u8fd9\u4efd\u3010\u91d1\u7cae\u3011\u7ed9\u4f60\u3002\u8fd9\u662f\u4e4b\u524d\u7f72\u795e\u9001\u7ed9\u6211\u4eec\u7684\u3002\u5b83\u4e0d\u80fd\u5403\uff0c\u662f\u5f88\u795e\u5723\u7684\u4e1c\u897f\u3002"
+    note: ""
     manualContinue: 1
-  - speaker: "\u767D\u91CE\u732A"
-    content: 
-    chineseContent: "\u5F53\u4F60\u89C1\u5230\u7F72\u795E\u7684\u65F6\u5019\uFF0C\u5C31\u628A\u3010\u91D1\u7CAE\u3011\u7ED9\u4ED6\u770B\u3002\u8BF4\u4E0D\u5B9A\uFF0C\u4ED6\u80FD\u591F\u56DE\u5FC3\u8F6C\u610F\u3002"
-    note: 
+  - speaker: "\u767d\u91ce\u732a"
+    content: "When you meet Shu, show him the Golden Grain. Perhaps it will soften his heart."
+    chineseContent: "\u5f53\u4f60\u89c1\u5230\u7f72\u795e\u7684\u65f6\u5019\uff0c\u5c31\u628a\u3010\u91d1\u7cae\u3011\u7ed9\u4ed6\u770b\u3002\u8bf4\u4e0d\u5b9a\uff0c\u4ed6\u80fd\u591f\u56de\u5fc3\u8f6c\u610f\u3002"
+    note: ""
     manualContinue: 1
-  - speaker: "\u9AD8\u52D2\u8DA3"
-    content: 
-    chineseContent: "\u592A\u8C22\u8C22\u60A8\u4E86\u3002"
-    note: 
+  - speaker: "\u9ad8\u52d2\u8da3"
+    content: "Thank you so much."
+    chineseContent: "\u592a\u8c22\u8c22\u60a8\u4e86\u3002"
+    note: ""
     manualContinue: 1
-  - speaker: "\u767D\u91CE\u732A"
-    content: 
-    chineseContent: "\u4F60\u5E2E\u52A9\u6211\u4EEC\u62FF\u5230\u98DF\u7269\uFF0C\u6211\u4EEC\u624D\u5E94\u8BE5\u9053\u8C22\u624D\u5BF9\u3002"
-    note: 
+  - speaker: "\u767d\u91ce\u732a"
+    content: "You helped us find food. We are the ones who should thank you."
+    chineseContent: "\u4f60\u5e2e\u52a9\u6211\u4eec\u62ff\u5230\u98df\u7269\uff0c\u6211\u4eec\u624d\u5e94\u8be5\u9053\u8c22\u624d\u5bf9\u3002"
+    note: ""
     manualContinue: 1
-  - speaker: "\u767D\u91CE\u732A"
-    content: 
-    chineseContent: "\u7EE7\u7EED\u524D\u8FDB\u5427\uFF0C\u795D\u4F60\u4E00\u8DEF\u987A\u98CE\uFF01"
-    note: 
+  - speaker: "\u767d\u91ce\u732a"
+    content: "Keep going. May your journey be safe!"
+    chineseContent: "\u7ee7\u7eed\u524d\u8fdb\u5427\uff0c\u795d\u4f60\u4e00\u8def\u987a\u98ce\uff01"
+    note: ""
     manualContinue: 1
   m_linkedCsvPath: Assets/Dialogues/Level 2.csv

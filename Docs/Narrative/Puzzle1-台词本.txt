@@ -1,0 +1,123 @@
+﻿两蛇解谜段台词（当前游戏，中英对照）
+2026-11-23
+范围：进入队友关卡、狐狸对话、两蛇、巨石与洞穴。不含森林前后段。
+中文与英文分别对应游戏语言切换。下列编号是固定游戏索引，不是播放顺序。
+纯文本方便批注；实际编辑游戏请修改 Assets/Dialogues/Level 0.csv 的 Content（英文）和 ChineseContent（中文），在 Unity 选中 CSV，右键 Dongba → 同步为 DialogueLibrary。
+不要改 Index、行顺序、以 @ 开头的演出指令。原来的 Level 0.xlsx 不是同步来源，旧表不要覆盖本 CSV。
+
+入山：寻找父亲
+[00] 高勒趣
+爹，你说拿到刀就回来……你到底去哪儿了？
+Father, you said you'd come straight back... Where are you?
+[01] （演出指令，不显示为字幕）@向左看
+[02] （演出指令，不显示为字幕）@等待1秒
+[03] 高勒趣
+已经三天了……总得有人见过你。
+Three days... Someone must have seen you.
+[04] （演出指令，不显示为字幕）@向左看
+[05] （演出指令，不显示为字幕）@以4为速度移动
+[06] （演出指令，不显示为字幕）@移动到-5.31
+[07] 狐狸
+你在找俄高勒？
+Are you looking for Egaole?
+[08] （演出指令，不显示为字幕）@等待1秒
+[09] （演出指令，不显示为字幕）@向右看
+[10] （演出指令，不显示为字幕）@等待1秒
+[11] 狐狸
+你是他的儿子，高勒趣吧？
+You're his son, Gaolequ, aren't you?
+[12] 高勒趣
+你见过我父亲？他到哪里去了？
+You've seen my father? Where did he go?
+[13] （演出指令，不显示为字幕）@等待1秒
+[14] 狐狸
+我见过。他被署带走了。
+I have. Shu took him away.
+[15] 狐狸
+你们猎杀的那头野猪，是署的。
+That boar you hunted belonged to Shu.
+[16] 高勒趣
+署？可那头野猪是我们一起猎的……
+Shu? But we hunted it together...
+[17] （演出指令，不显示为字幕）@等待1秒
+[18] 狐狸
+俄高勒被关在第五座山上。你才走到第一座。
+Egaole is held on the fifth hill. You've only reached the first.
+[19] （演出指令，不显示为字幕）@向右看
+[20] （演出指令，不显示为字幕）@等待2秒
+[21] 狐狸
+去找他吧。只是这一次，别再让山林因你们受伤。
+Go and find him. But this time, don't leave the forest wounded behind you.
+[22] （演出指令，不显示为字幕）@移动到9.79
+[23] （演出指令，不显示为字幕）@隐藏
+[24] 高勒趣
+它消失了……
+It disappered…
+
+途中：记起父亲的话
+[25] 高勒趣
+父亲常说，南坡向阳，北谷背阴。
+My father often said that, the south slope is sunny, the north valley is shady.
+[26] 高勒趣
+白的归于高处，黑的归于低处。这句话，我得记住。
+White belongs above. Black belongs below. I must remember that.
+
+接近山顶
+[39] 高勒趣
+石头越来越多，应该快到山顶了。
+So many rocks, I'm definitely reaching the peak.
+
+遇见两蛇
+[27] 高勒趣
+两条蛇缠在一起，挡住了去路……
+The snakes are twisting with each other, I can't pass through this way…
+[28] 高勒趣
+那个，能不能请你们……
+Hey, could you please…
+[29] 两蛇
+嘶……嘶……
+Hiss…hiss…
+[30] 高勒趣
+啊，谢谢。
+Aha, thanks.
+
+巨石挡路
+[31] 高勒趣
+这些巨石……还是把路堵住了。
+The path is still blocked by these boulders.
+[32] （演出指令，不显示为字幕）@等待1秒
+[33] （演出指令，不显示为字幕）@向左看
+[34] 两蛇
+嘶……嘶……
+Hiss…hiss…
+[35] 高勒趣
+他们分开了，目光却还缠在一起……刚才那些红色的石头，或许能派上用场。
+They are apart now, but their eyes are still locked... Perhaps those red stones we passed could help.
+
+靠近高处的洞
+[37] 高勒趣
+这里向阳，比山路高些。
+Sunlight reaches this hollow, above the path.
+
+靠近低处的洞
+[38] 高勒趣
+这里背阴，地势也低。
+This hollow lies lower, in the shade.
+
+保留但当前没有触发的旧句
+[36] 高勒趣
+也许……狐狸说得对。
+Maybe…the fox is right.
+
+已停用的旧步骤提示（保留索引，当前关卡不播放）
+[40] 高勒趣
+要是有什么东西能隔在中间，让他们看不见彼此就好了……
+If only something could stand between them, so they could no longer see each other...
+[41] 高勒趣
+那些红色的石头……或许能推过去试试。
+Those red stones... perhaps I could push one between them.
+[42] 高勒趣
+然后是他们各自的洞。父亲说过：白的在高处，黑的在低处。
+Then their caves. Father said: white above, black below.
+
+屏幕线索按已读对白记录，不属于剧情字幕；本台词本不列操作提示。

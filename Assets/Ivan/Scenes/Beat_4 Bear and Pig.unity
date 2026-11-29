@@ -1047,6 +1047,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DialogueDisplay
   m_dialogueLibrary: {fileID: 11400000, guid: 5f2b8c1d7e4a43b0a9c8d7e6f5a4b3c2, type: 2}
+  m_waitForAdvance: 1
+  m_speakerPortraits:
+  - speaker: "黑熊"
+    aliases:
+    - Bear
+    - Black Bear
+    glyph: {fileID: 21300000, guid: 209f8e04ecbe7a349b6a5a5a5e804763, type: 3}
+    tint: {r: 0.19, g: 0.13, b: 0.085, a: 1}
+  - speaker: "白野猪"
+    aliases:
+    - Boar
+    - White Boar
+    glyph: {fileID: 21300000, guid: 78dbec7ea4e59e54588d4930ccdab8ed, type: 3}
+    tint: {r: 0.19, g: 0.13, b: 0.085, a: 1}
   m_canvas: {fileID: 0}
   m_background: {fileID: 0}
   m_text: {fileID: 0}
@@ -6538,15 +6552,15 @@ MonoBehaviour:
   m_lockPlayerMovement: 1
   m_pauseWalking: 0
   m_steps:
-  - m_kind: 0
+  - m_kind: 3
     m_fromIndex: 0
     m_toIndex: 8
     m_seconds: 0
     m_onEvent:
       m_PersistentCalls:
         m_Calls: []
-    m_graph: {fileID: 0}
-    m_entry: 0
+    m_graph: {fileID: 11400000, guid: 7d4e9f2a1c3b48d6a5e0f1b2c3d4e5f6, type: 2}
+    m_entry: 2
   - m_kind: 2
     m_fromIndex: 0
     m_toIndex: 8
@@ -11198,7 +11212,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1259433953}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf500d7a7d9e21f42a42932bdfc32e3c, type: 3}
   m_Name: 
@@ -18674,7 +18688,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4726891787457387870, guid: 5ca350e3f05e0f74bb77ca393af9b764, type: 3}
       propertyPath: m_Sprite
-      value: 
+      value:
       objectReference: {fileID: 1432309133}
     - target: {fileID: 4726891787457387870, guid: 5ca350e3f05e0f74bb77ca393af9b764, type: 3}
       propertyPath: m_WasSpriteAssigned
@@ -19408,7 +19422,7 @@ MonoBehaviour:
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: 11 12
+          m_StringArgument: 11/12
           m_BoolArgument: 0
         m_CallState: 2
   m_onBoarFed:
@@ -19423,7 +19437,7 @@ MonoBehaviour:
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: 13 14
+          m_StringArgument: 13/14
           m_BoolArgument: 0
         m_CallState: 2
   m_onSolved:
@@ -19688,7 +19702,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &4810000000000000020
 Transform:
   m_ObjectHideFlags: 0

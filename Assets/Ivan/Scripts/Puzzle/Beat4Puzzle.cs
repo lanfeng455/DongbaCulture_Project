@@ -231,6 +231,10 @@ namespace Ivan.Puzzle
         private int m_nextBeastIndex;
 
         public bool IsSolved => m_isSolved;
+        // Let the journey host return to the reel only after the reward dialogue,
+        // not when the beasts first move aside or while a subtitle is still playing.
+        public bool IsJourneyCompleted { get; private set; }
+        public event Action JourneyCompleted;
 
         // 场景加载后自动装配（含从别的场景切进 Beat_4 的情况）
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -248,10 +252,15 @@ namespace Ivan.Puzzle
 
         private static void TryInstall(Scene scene)
         {
-            if (!scene.name.Contains(k_sceneKeyword)) return;
-            if (FindFirstObjectByType<Beat4Puzzle>() != null) return;
+            if (!scene.IsValid() || !scene.isLoaded || !scene.name.Contains(k_sceneKeyword)) return;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                // Preloaded roots may be parked inactive by the reel host.
+                if (root.GetComponentInChildren<Beat4Puzzle>(true) != null) return;
+            }
 
             var host = new GameObject("Beat 4 Puzzle");
+            SceneManager.MoveGameObjectToScene(host, scene);
             host.AddComponent<Beat4Puzzle>();
         }
 
@@ -278,7 +287,7 @@ namespace Ivan.Puzzle
             CacheNutVisual();
             CacheTreeVisual();
 
-            m_controller = FindFirstObjectByType<DioramaPlayerController>();
+            m_controller = FindSceneComponent<DioramaPlayerController>();
 
             // 野猪在南侧往 -Z 让，老熊在北侧往 +Z 让
             m_beasts.Add(MakeBeast(m_boar, Vector3.back, k_boarAnchorName));
@@ -433,12 +442,12 @@ namespace Ivan.Puzzle
             m_nutGlyph.localRotation = m_nutGlyphBaseRotation;
 
             // 先被顶起一小段，再落下
-            m_nutGlyph.DOMove(rest + Vector3.up * m_nutDropHeight, 0.06f)
+            TweenTransform(m_nutGlyph, rest + Vector3.up * m_nutDropHeight, 0.06f, false)
                 .SetEase(Ease.OutQuad)
                 .OnComplete(() =>
                 {
                     if (this == null) return;
-                    m_nutGlyph.DOMove(rest, m_nutDropDuration)
+                    TweenTransform(m_nutGlyph, rest, m_nutDropDuration, false)
                         .SetEase(Ease.InQuad)
                         .OnComplete(() => HandleNutLanded(rest));
                 });
@@ -451,13 +460,13 @@ namespace Ivan.Puzzle
             if (this == null) return;
 
             // 落地压扁回弹
-            m_nutGlyph.DOPunchScale(new Vector3(0.22f, -0.18f, 0.22f), 0.24f, 8, 0.6f);
+            PunchLocal(m_nutGlyph, new Vector3(0.22f, -0.18f, 0.22f), 0.24f, 8, 0.6f, PunchChannel.Scale);
 
             KnockAxeAway(rest);
             SpawnDust(rest, 6);
 
             // 膨胀（短于 0.5 秒）
-            m_nutGlyph.DOPunchScale(Vector3.one * m_nutInflateAmount, m_nutInflateDuration, 4, 0.5f);
+            PunchLocal(m_nutGlyph, Vector3.one * m_nutInflateAmount, m_nutInflateDuration, 4, 0.5f, PunchChannel.Scale);
 
             DOVirtual.DelayedCall(m_nutInflateDuration + m_nutSplitDelay, () =>
             {
@@ -505,6 +514,7 @@ namespace Ivan.Puzzle
             for (int i = 0; i < count; i++)
             {
                 var puff = new GameObject("Nut Dust");
+                SceneManager.MoveGameObjectToScene(puff, gameObject.scene);
                 puff.transform.position = position
                     + new Vector3(UnityEngine.Random.Range(-0.5f, 0.5f), 0.02f,
                                   UnityEngine.Random.Range(-0.35f, 0.35f));
@@ -516,8 +526,8 @@ namespace Ivan.Puzzle
                 renderer.sortingOrder = m_dustOrder;
 
                 Vector3 targetScale = puff.transform.localScale * 2.2f;
-                puff.transform.DOScale(targetScale, 0.45f).SetEase(Ease.OutQuad);
-                renderer.DOFade(0f, 0.45f).SetEase(Ease.InQuad)
+                TweenTransform(puff.transform, targetScale, 0.45f, true).SetEase(Ease.OutQuad);
+                TweenAlpha(renderer, 0f, 0.45f).SetEase(Ease.InQuad)
                     .OnComplete(() => Destroy(puff));
             }
         }
@@ -742,7 +752,7 @@ namespace Ivan.Puzzle
             {
                 m_treeVisual.DOKill();
                 var punch = new Vector3(m_treePunch, 0f, 0f);
-                m_treeVisual.DOPunchPosition(punch, m_treePunchDuration, 10, 0.6f);
+                PunchLocal(m_treeVisual, punch, m_treePunchDuration, 10, 0.6f, PunchChannel.Position);
             }
 
             SpawnDust(beast.Root.position, 3);
@@ -755,8 +765,8 @@ namespace Ivan.Puzzle
                     if (this == null || m_isSplit || m_nutGlyph == null) return;
 
                     m_nutGlyph.DOKill();
-                    m_nutGlyph.DOPunchRotation(new Vector3(0f, 0f, m_nutHintAngle),
-                                              m_nutHintDuration, 12, 0.5f);
+                    PunchLocal(m_nutGlyph, new Vector3(0f, 0f, m_nutHintAngle),
+                               m_nutHintDuration, 12, 0.5f, PunchChannel.Rotation);
                 });
             }
         }
@@ -959,26 +969,43 @@ namespace Ivan.Puzzle
 
             if (m_grainObject != null)
             {
-                m_grainObject.transform.DOScale(Vector3.zero, 0.25f)
+                TweenTransform(m_grainObject.transform, Vector3.zero, 0.25f, true)
                     .OnComplete(() =>
                     {
                         if (m_grainObject != null) m_grainObject.SetActive(false);
                     });
             }
 
-            // 收下金粮的旁白走对话图（节点编辑器维护），不再是 CSV 行号
-            var start = m_pickupGraph != null ? m_pickupGraph.StartFor(m_pickupEntry) : null;
-            if (start != null)
-            {
-                _ = DialogueGraphPlayer.PlayAsync(m_pickupGraph, start.id);
-            }
-            else
-            {
-                Debug.LogWarning("[Beat4Puzzle] 未指定收下金粮的对话图（m_pickupGraph），旁白不会播放。", this);
-            }
-
             m_onGrainPickedUp?.Invoke();
             Debug.Log("[Beat4Puzzle] 玩家取得金粮（剧情道具，不进背包）。", this);
+            _ = CompletePickupAsync();
+        }
+
+        private async Awaitable CompletePickupAsync()
+        {
+            // 收下金粮的旁白走对话图（节点编辑器维护），不再是 CSV 行号。
+            // 等玩家读完所有台词再发出关卡完成事件，避免卷轴提前盖住字幕。
+            var start = m_pickupGraph != null ? m_pickupGraph.StartFor(m_pickupEntry) : null;
+            if (m_controller != null) m_controller.SetStageMovementLock(true);
+            try
+            {
+                if (start != null)
+                {
+                    await DialogueGraphPlayer.PlayAsync(m_pickupGraph, start.id);
+                }
+                else
+                {
+                    Debug.LogWarning("[Beat4Puzzle] 未指定收下金粮的对话图（m_pickupGraph），旁白不会播放。", this);
+                }
+            }
+            finally
+            {
+                if (m_controller != null) m_controller.SetStageMovementLock(false);
+            }
+
+            if (this == null || IsJourneyCompleted) return;
+            IsJourneyCompleted = true;
+            JourneyCompleted?.Invoke();
         }
 
         // 金粮沿直线滑向玩家，带一点起伏，读起来像被"推"过去
@@ -1122,6 +1149,81 @@ namespace Ivan.Puzzle
 
         // ---------- 工具 ----------
 
+        private enum PunchChannel { Position, Scale, Rotation }
+
+        // Use only DOTween's scalar plug-in: its precompiled Vector3/Color
+        // operators do not match this Unity version. Interpolate each component
+        // here so the same easing and completion callbacks stay available.
+        private static Tweener TweenTransform(Transform target, Vector3 end, float duration, bool localScale)
+        {
+            Vector3 start = localScale ? target.localScale : target.position;
+            float progress = 0f;
+            return DOTween.To(() => progress, value =>
+                {
+                    progress = value;
+                    if (target == null) return;
+                    var result = new Vector3(
+                        Mathf.LerpUnclamped(start.x, end.x, value),
+                        Mathf.LerpUnclamped(start.y, end.y, value),
+                        Mathf.LerpUnclamped(start.z, end.z, value));
+                    if (localScale) target.localScale = result;
+                    else target.position = result;
+                }, 1f, Mathf.Max(0.01f, duration))
+                .SetTarget(target)
+                .SetLink(target.gameObject);
+        }
+
+        private static Tweener TweenAlpha(SpriteRenderer target, float end, float duration)
+        {
+            Color start = target.color;
+            float progress = 0f;
+            return DOTween.To(() => progress, value =>
+                {
+                    progress = value;
+                    if (target == null) return;
+                    target.color = new Color(start.r, start.g, start.b,
+                        Mathf.LerpUnclamped(start.a, end, value));
+                }, 1f, Mathf.Max(0.01f, duration))
+                .SetTarget(target)
+                .SetLink(target.gameObject);
+        }
+
+        // The bundled DOTween punch plug-in calls an older Vector3 unary-minus
+        // signature. Keep its timing on the supported float tween path and do
+        // vector / quaternion math in project source compiled for this Unity.
+        private static void PunchLocal(Transform target, Vector3 amplitude, float duration,
+                                       int vibrato, float elasticity, PunchChannel channel)
+        {
+            if (target == null) return;
+            Vector3 origin = channel == PunchChannel.Scale ? target.localScale : target.localPosition;
+            Quaternion rotation = target.localRotation;
+            float progress = 0f;
+
+            void Apply(float amount)
+            {
+                if (target == null) return;
+                Vector3 offset = amplitude * amount;
+                switch (channel)
+                {
+                    case PunchChannel.Scale: target.localScale = origin + offset; break;
+                    case PunchChannel.Position: target.localPosition = origin + offset; break;
+                    case PunchChannel.Rotation: target.localRotation = rotation * Quaternion.Euler(offset); break;
+                }
+            }
+
+            DOTween.To(() => progress, value =>
+                {
+                    progress = value;
+                    float envelope = Mathf.Pow(1f - value, Mathf.Lerp(3f, 1.5f, Mathf.Clamp01(elasticity)));
+                    float wave = Mathf.Sin(value * Mathf.PI * (2f + Mathf.Max(1, vibrato) * 0.35f));
+                    Apply(wave * envelope);
+                }, 1f, Mathf.Max(0.01f, duration))
+                .SetEase(Ease.Linear)
+                .SetTarget(target)
+                .SetLink(target.gameObject)
+                .OnKill(() => Apply(0f));
+        }
+
         // 占位半径取实体碰撞体在世界 XZ 上的半宽（Capsule 的 x/z 半径相同）
         private static float MeasureSolidRadius(DioramaObstacle obstacle)
         {
@@ -1158,32 +1260,58 @@ namespace Ivan.Puzzle
         // 正好压在谜题区（x≈78），不关掉会卡住整个流程
         private void DisableStaleTrigger()
         {
-            var stale = GameObject.Find(k_staleTriggerName);
+            DisableLegacySequence(k_staleTriggerName);
+            DisableLegacySequence("StorySequencePlayer 巨石");
+            DisableLegacySequence("[SSP] 推完的金粮");
+        }
+
+        private void DisableLegacySequence(string name)
+        {
+            Transform stale = FindTransformIncludingInactive(name);
             if (stale == null) return;
-
-            stale.SetActive(false);
-            Debug.LogWarning($"[Beat4Puzzle] 已停用场景里的「{k_staleTriggerName}」：" +
-                             "它播放的是 Beat2 的蛇台词并会锁定玩家移动，会挡住谜题。", stale);
+            // Disable the obsolete trigger, without deleting scene content or
+            // touching the current introduction and graph-based reward sequence.
+            StorySequencePlayer sequence = stale.GetComponent<StorySequencePlayer>();
+            // Unity can send trigger callbacks to a disabled MonoBehaviour.
+            if (sequence != null) stale.gameObject.SetActive(false);
         }
 
-        private static Transform FindTransform(string name)
+        private T FindSceneComponent<T>() where T : Component
         {
-            var go = GameObject.Find(name);
-            return go != null ? go.transform : null;
-        }
-
-        // GameObject.Find 只能找到激活物体；预置的金粮默认是关闭的，这里连未激活的一起找
-        private static Transform FindTransformIncludingInactive(string name)
-        {
-            Transform[] all = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            foreach (Transform t in all)
+            foreach (GameObject root in gameObject.scene.GetRootGameObjects())
             {
-                if (t.name == name) return t;
+                T component = root.GetComponentInChildren<T>(true);
+                if (component != null) return component;
             }
             return null;
         }
 
-        private static Transform FindGlyph(string rootName)
+        private Transform FindTransform(string name)
+        {
+            return FindTransformInScene(name, false);
+        }
+
+        // Keep lookups within this puzzle, including its initially hidden grain.
+        // An additive forest / parked puzzle may contain identically named objects.
+        private Transform FindTransformIncludingInactive(string name)
+        {
+            return FindTransformInScene(name, true);
+        }
+
+        private Transform FindTransformInScene(string name, bool includeInactive)
+        {
+            foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+            {
+                foreach (Transform candidate in root.GetComponentsInChildren<Transform>(includeInactive))
+                {
+                    if (candidate.name == name && (includeInactive || candidate.gameObject.activeInHierarchy))
+                        return candidate;
+                }
+            }
+            return null;
+        }
+
+        private Transform FindGlyph(string rootName)
         {
             var root = FindTransform(rootName);
             return root != null ? root.Find(k_glyphName) : null;

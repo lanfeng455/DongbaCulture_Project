@@ -22,7 +22,7 @@ public static class DialogueCsvImporter
     private const string k_headerIndex = "Index";
     private const string k_headerSpeaker = "Speaker";
     private const string k_headerContent = "Content";
-    private const string k_headerChinese = "Chinese";
+    private const string k_headerChinese = "ChineseContent";
     private const string k_headerNote = "Note";
     private const string k_headerManual = "Manual";
 
@@ -30,7 +30,7 @@ public static class DialogueCsvImporter
     private static readonly string[] k_indexAliases = { "Index", "序号", "编号" };
     private static readonly string[] k_speakerAliases = { "Speaker", "说话人", "角色" };
     private static readonly string[] k_contentAliases = { "Content", "内容", "台词", "文本" };
-    private static readonly string[] k_chineseAliases = { "Chinese", "中文", "中文内容", "ChineseContent" };
+    private static readonly string[] k_chineseAliases = { "ChineseContent", "Chinese", "中文", "中文内容", "中文台词" };
     private static readonly string[] k_noteAliases = { "Note", "备注", "说明" };
     private static readonly string[] k_manualAliases = { "Manual", "手动", "等待输入", "WaitInput" };
 

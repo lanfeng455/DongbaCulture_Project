@@ -108,14 +108,26 @@ public partial class DialogueDisplay : MonoBehaviour
     private int m_playbackGeneration;   // 播放代数：被新段打断的旧段收尾时，不得污染新段的 IsPlaying
 
     public bool IsPlaying => m_isPlaying;
+    public DialogueLibrarySO Library => m_dialogueLibrary;
+    public event System.Action<DialogueLibrarySO, int> LibraryLineCompleted;
+    readonly HashSet<KeyValuePair<DialogueLibrarySO, int>> m_completedLines = new();
+    public bool HasCompletedLibraryLine(DialogueLibrarySO library, int index) =>
+        library != null && m_completedLines.Contains(new KeyValuePair<DialogueLibrarySO, int>(library, index));
     public void ReleaseForSceneHandoff(){if(Instance==this)Instance=null;}
     public void RestoreAfterSceneHandoff(bool hide=true){Instance=this;if(hide)HideDialogue();}
 
     private DialogueLibrarySO.DialogueEntry m_visibleEntry;
     private bool m_revealCurrentLine;
+    private bool m_dialogueVisible, m_manualLineAwaiting, m_externalManualAdvance;
+    private int m_lineShownFrame = -1;
+    public bool AcceptsManualAdvance => isActiveAndEnabled && m_dialogueVisible && m_visibleEntry != null &&
+        (m_manualLineAwaiting || m_externalManualAdvance);
+    public void SetExternalManualAdvance(bool enabled) { m_externalManualAdvance = enabled; }
+    public bool TryConsumeAdvanceInput() => DialogueAdvanceInput.TryConsume(this, m_lineShownFrame);
     public bool IsTyping => m_isPlaying && m_text != null && m_text.maxVisibleCharacters < m_text.textInfo.characterCount;
     public TMP_Text SubtitleText => m_text;
     public void SetCharactersPerSecond(float speed) { m_charactersPerSecond = Mathf.Max(1, speed); }
+    [SerializeField] private bool m_waitForAdvance;
 
     // Adapters can reuse this display without replacing the scene's dialogue library.
     public void PlayLine(string speaker, string content)
@@ -135,34 +147,13 @@ public partial class DialogueDisplay : MonoBehaviour
         return true;
     }
 
-    // 等玩家按回车推进对白（Manual 列勾选的句子用）。
-    // 提示控件复用纸面样式右下角的「回车 继续」；等待期间菜单打开则不吞按键
+    // Both range-based and per-row manual dialogue wait for a fresh key after reveal.
+    // GameplayBlocked prevents settings/pause input from advancing the script.
     private async Awaitable WaitForAdvanceInputAsync(CancellationToken token)
     {
-        if (paperContinue != null && paperStyled)
-        {
-            paperContinue.gameObject.SetActive(true);
-        }
-
-        while (!token.IsCancellationRequested && this != null)
-        {
-            await Awaitable.NextFrameAsync(token);
-
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard == null) continue;
-            if (DongbaInterface.GameplayBlocked) continue;
-
-            if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
-            {
-                break;
-            }
-        }
-
-        // 提示恢复到全局手动模式的状态，避免影响森林那套 manual 演出
-        if (paperContinue != null && paperStyled)
-        {
-            paperContinue.gameObject.SetActive(paperManual);
-        }
+        int shownFrame = Time.frameCount;
+        do { await Awaitable.NextFrameAsync(token); }
+        while (Time.frameCount <= shownFrame || !AdvancePressed());
     }
 
     public void PlayBilingualLine(string speaker, string english, string chinese, bool manualContinue = false)
@@ -298,12 +289,15 @@ public partial class DialogueDisplay : MonoBehaviour
 
         // 收集这一段要播的句子
         List<DialogueLibrarySO.DialogueEntry> segment = new List<DialogueLibrarySO.DialogueEntry>();
+        var sourceIndices = new List<int>();
+        var sourceLibrary = m_dialogueLibrary;
         for (int i = from; i <= to; i++)
         {
             DialogueLibrarySO.DialogueEntry entry = m_dialogueLibrary.GetEntry(i);
             if (entry != null)
             {
                 segment.Add(entry);
+                sourceIndices.Add(i);
             }
         }
 
@@ -316,7 +310,7 @@ public partial class DialogueDisplay : MonoBehaviour
         m_playbackCts = new CancellationTokenSource();
         // 代数 +1：旧段的 finally（取消后下一帧才跑）凭代数识别自己已过期，不再覆盖新段状态
         int generation = ++m_playbackGeneration;
-        _ = PlaySegmentAsync(segment, autoHide, hideDelayInSeconds, m_playbackCts.Token, generation);
+        _ = PlaySegmentAsync(segment, autoHide, hideDelayInSeconds, m_playbackCts.Token, generation, m_waitForAdvance, sourceLibrary, sourceIndices);
     }
 
     // 播整段对话库（便捷重载）
@@ -358,6 +352,7 @@ public partial class DialogueDisplay : MonoBehaviour
     public void HideDialogue()
     {
         CancelPlayback();
+        m_externalManualAdvance = false;
         m_visibleEntry = null;
         SetVisible(false);
     }
@@ -391,6 +386,7 @@ public partial class DialogueDisplay : MonoBehaviour
 
     private void OnDestroy()
     {
+        ReleaseHeadsetPresentation();
         DongbaLanguage.Changed -= RefreshLanguage;
         CancelPlayback();
         m_fadeCts?.Cancel();
@@ -411,15 +407,19 @@ public partial class DialogueDisplay : MonoBehaviour
         bool autoHide,
         float hideDelayInSeconds,
         CancellationToken token,
-        int generation)
+        int generation, bool manual = false,
+        DialogueLibrarySO sourceLibrary = null, List<int> sourceIndices = null)
     {
         m_isPlaying = true;
+        if (manual) SetPaperPresentation(false, true);
+        bool segmentPaperManual = paperManual;
         SetVisible(true);
 
         try
         {
-            foreach (DialogueLibrarySO.DialogueEntry entry in segment)
+            for (int position = 0; position < segment.Count; position++)
             {
+                var entry = segment[position];
                 if (token.IsCancellationRequested)
                 {
                     return;
@@ -428,37 +428,52 @@ public partial class DialogueDisplay : MonoBehaviour
                 // 演出指令行（Content 以 @ 开头）：不进字幕，转给舞台执行
                 if (StageCommandParser.TryParse(entry.content, out StageCommand command))
                 {
+                    m_manualLineAwaiting = false;
                     m_visibleEntry = null;
                     SetVisible(false);
                     await ExecuteStageCommandAsync(command, entry.speaker, token);
                     continue;
                 }
 
+                bool lineManual = manual || entry.manualContinue;
+                m_manualLineAwaiting = lineManual;
+                m_lineShownFrame = Time.frameCount;
+                // Reserve space for the per-row prompt without changing forest-owned timing.
+                SetPaperPresentation(paperAtTop, segmentPaperManual || lineManual);
                 SetVisible(true);
                 m_visibleEntry = entry;
+                Ivan.Scroll.StageActorRegistry.ReactToLine(entry.speaker);
                 UpdatePaperPortrait();
                 string line = FormatLine(entry);
-                await TypeLineAsync(line, token);
+                await TypeLineAsync(line, token, lineManual);
 
                 if (token.IsCancellationRequested)
                 {
                     return;
                 }
 
-                // 手动行：打完字停住，亮「回车 继续」提示，等玩家按键再进下一句；
-                // 自动行：按句间停顿走
-                if (entry.manualContinue)
+                // Global range mode and a row's Manual flag share one acknowledgement.
+                // Revealing the typewriter never acknowledges that same line.
+                if (lineManual)
                 {
                     await WaitForAdvanceInputAsync(token);
-
-                    if (token.IsCancellationRequested)
-                    {
-                        return;
-                    }
                 }
                 else if (m_delayBetweenLinesInSeconds > 0f)
                 {
                     await Awaitable.WaitForSecondsAsync(m_delayBetweenLinesInSeconds, token);
+                }
+
+                m_manualLineAwaiting = false;
+
+                // Knowledge is acquired only after a spoken line is actually acknowledged.
+                // Cancellation, typewriter reveal, commands and ad-hoc PlayLine calls do not count.
+                token.ThrowIfCancellationRequested();
+                if (m_playbackGeneration != generation) return;
+                if (sourceLibrary != null && sourceIndices != null)
+                {
+                    int index = sourceIndices[position];
+                    if (m_completedLines.Add(new KeyValuePair<DialogueLibrarySO, int>(sourceLibrary, index)))
+                        LibraryLineCompleted?.Invoke(sourceLibrary, index);
                 }
             }
 
@@ -497,6 +512,8 @@ public partial class DialogueDisplay : MonoBehaviour
             if (m_playbackGeneration == generation)
             {
                 m_isPlaying = false;
+                m_manualLineAwaiting = false;
+                SetPaperPresentation(paperAtTop, segmentPaperManual);
             }
         }
     }
@@ -596,7 +613,12 @@ public partial class DialogueDisplay : MonoBehaviour
     }
 
     // 打字机：逐字符填充
-    private async Awaitable TypeLineAsync(string fullLine, CancellationToken token)
+    private bool AdvancePressed()
+    {
+        return TryConsumeAdvanceInput();
+    }
+
+    private async Awaitable TypeLineAsync(string fullLine, CancellationToken token, bool manual = false)
     {
         if (m_text == null)
         {
@@ -622,7 +644,7 @@ public partial class DialogueDisplay : MonoBehaviour
 
         while (shown < totalVisible)
         {
-            if (m_revealCurrentLine) break;
+            if (m_revealCurrentLine || (manual && AdvancePressed())) break;
             if (token.IsCancellationRequested)
             {
                 return;
@@ -648,6 +670,9 @@ public partial class DialogueDisplay : MonoBehaviour
     {
         string content = string.IsNullOrEmpty(entry.chineseContent) ? DongbaLanguage.Text(entry.content)
             : (DongbaLanguage.Chinese ? entry.chineseContent : entry.content);
+        // Keep contrast on paper, including when the language changes mid-line.
+        if (paperStyled) content = content.Replace("<color=#FFDC88>", "<color=#8A3E22>")
+            .Replace("<color=#6AADFF>", "<color=#32678A>");
         if (string.IsNullOrEmpty(entry.speaker))
         {
             return content;
@@ -677,12 +702,14 @@ public partial class DialogueDisplay : MonoBehaviour
             m_playbackCts = null;
         }
         m_isPlaying = false;
+        m_manualLineAwaiting = false;
     }
 
     // 显隐字幕条。immediate = true 跳过渐变直接切（初始化/应急用）。
     // 已在目标透明度时（如连播多句台词）不重播渐入，避免每句闪一下
     private void SetVisible(bool visible, bool immediate = false)
     {
+        m_dialogueVisible = visible;
         if (m_background == null)
         {
             return;

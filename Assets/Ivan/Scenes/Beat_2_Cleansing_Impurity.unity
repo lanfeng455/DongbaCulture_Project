@@ -3796,7 +3796,7 @@ Transform:
   m_GameObject: {fileID: 62837392}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 114.85, y: 0, z: -0.7}
+  m_LocalPosition: {x: 114.85, y: 0, z: -1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5368,6 +5368,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DialogueDisplay
   m_dialogueLibrary: {fileID: 11400000, guid: 0a6ef08be9d8ad14ab2b056ce9120c76, type: 2}
+  m_speakerPortraits:
+  - speaker: Fox
+    aliases:
+    - 狐狸
+    glyph: {fileID: 21300000, guid: e5b86b8f00157fd41aceab0c43b4d3c0, type: 3}
+    tint: {r: 0.19, g: 0.13, b: 0.085, a: 1}
+  - speaker: Snakes
+    aliases:
+    - 两蛇
+    - 双蛇
+    glyph: {fileID: 21300000, guid: 69adb39068cf46f4c9897155d8f6d029, type: 3}
+    tint: {r: 0.19, g: 0.13, b: 0.085, a: 1}
   m_canvas: {fileID: 0}
   m_background: {fileID: 0}
   m_text: {fileID: 0}
@@ -5385,6 +5397,7 @@ MonoBehaviour:
   m_speakerColor: {r: 0.6, g: 0.87, b: 1, a: 1}
   m_charactersPerSecond: 32
   m_delayBetweenLinesInSeconds: 1
+  m_waitForAdvance: 1
   m_eventRange: 0/2
   m_autoHideByDefault: 1
   m_autoHideDelayInSeconds: 2.5
@@ -19844,6 +19857,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
+  - component: {fileID: 2026112201}
+  - component: {fileID: 2026112301}
   - component: {fileID: 343677824}
   - component: {fileID: 343677825}
   m_Layer: 0
@@ -19883,42 +19898,6 @@ MonoBehaviour:
   m_onCompleted:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 466656648}
-        m_TargetAssemblyTypeName: Ivan.Scroll.InkRevealCurtain, Assembly-CSharp
-        m_MethodName: Reveal
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
-      - m_Target: {fileID: 82309209}
-        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-        m_MethodName: SetActive
-        m_Mode: 6
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
-      - m_Target: {fileID: 675953153}
-        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-        m_MethodName: SetActive
-        m_Mode: 6
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
       - m_Target: {fileID: 1539072508}
         m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
         m_MethodName: SetActive
@@ -26057,7 +26036,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Ivan.Scroll.StoryTripwire
   m_fromIndex: 0
   m_toIndex: 0
-  m_pauseWalking: 0
+  m_pauseWalking: 1
 --- !u!4 &473696326 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 384416800480567509, guid: 0a734b90f30e44b41bd2a518e5eb7002, type: 3}
@@ -107470,7 +107449,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Ivan.Scroll.StoryTripwire
   m_fromIndex: 39
   m_toIndex: 39
-  m_pauseWalking: 0
+  m_pauseWalking: 1
 --- !u!1001 &1657366107
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -139516,6 +139495,41 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6665990056663840802, guid: 09e8293868f627d41a039f945542bd04, type: 3}
   m_PrefabInstance: {fileID: 8817018745116934272}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2026112201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 343677823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7b63f7b5a244636a7d937d685fc5ee0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Ivan.Puzzle.Puzzle1Presentation
+  m_exitX: 95
+  m_hintStartX: 49
+--- !u!114 &2026112301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 343677823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b27c7ecdc8ab4adb86e3c7f3b90ac0d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Ivan.Puzzle.Puzzle1ExitJourney
+  m_upperStone: {fileID: 82309209}
+  m_lowerStone: {fileID: 675953153}
+  m_curtain: {fileID: 466656648}
+  m_exitX: 101
+  m_pathCenterZ: 1.45
+  m_pathHalfWidth: 1.95
+  m_panDuration: 1.25
+  m_stoneMoveDuration: 1.8
+  m_returnDuration: 1.15
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
