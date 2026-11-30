@@ -27,6 +27,8 @@ public partial class ObliqueForest {
         const string folder="Verification/mr-journey";Directory.CreateDirectory(folder);
         var report=new StringBuilder();bool passed=true;
         void Check(bool ok,string text){passed&=ok;report.AppendLine((ok?"PASS ":"FAIL ")+text);File.WriteAllText(folder+"/checks.txt",report.ToString());Debug.Log((ok?"PASS ":"FAIL ")+text);}
+        void RuntimeError(string message,string stack,LogType type){if(type==LogType.Exception||type==LogType.Error)Check(false,"Runtime error: "+message);}
+        Application.logMessageReceived+=RuntimeError;
         IEnumerator Wait(Func<bool> condition,float timeout=30){float until=Time.realtimeSinceStartup+timeout;while(!condition()&&Time.realtimeSinceStartup<until)yield return null;}
         IEnumerator Shot(string name){var runner=FindFirstObjectByType<MRJourneyCheckRunner>();runner.View=cam;runner.Actor=body;runner.Pending=folder+"/"+name+".png";while(runner.Pending!=null)yield return null;}
         SetStoryModeEnabled(true);RestartRun();SkipOpeningForVerification();ResetForestSubtitles();
@@ -40,7 +42,10 @@ public partial class ObliqueForest {
         Check(journeyObjective.text.Contains("0/10")&&objectiveDetail.text.Contains("Felled tree +1"),"MR chapter switches resource guidance to English");yield return Shot("resources-en");cam.transform.rotation=resourceViewRotation;
         BeginHearthWaiting();yield return new WaitForSeconds(HearthHalfDaySeconds*.52f);
         Check(xrDayNightSlot!=null&&storyTimeSymbols.transform.parent==xrDayNightSlot&&!xrDayNightSlot.IsChildOf(cam.transform),"Sun/moon hang in the fixed UI side, outside tracked eye hierarchy");
-        yield return Shot("day-hanging-ui");yield return new WaitForSeconds(HearthHalfDaySeconds);
+        yield return Shot("day-hanging-ui");
+        yield return Wait(()=>waitingBeat==1,5);
+        Check(storyMoonImage.gameObject.activeInHierarchy&&nightAmount<.1f,"Moon enters before the first night begins dimming");
+        yield return Wait(()=>waitingBeat==1&&nightAmount>.9f,3);
         Check(nightAmount>.7f&&storyMoonImage.gameObject.activeInHierarchy&&Shader.GetGlobalFloat("_DongbaMRNight")>.7f,"Moon appears before tabletop darkening; room and UI are not shaded");
         yield return Shot("night-hanging-ui");yield return Wait(()=>journeyStage==JourneyStage.Realization,18);
         Check(waitingBeatsShown==6,"Three days and three nights retain six sequential beats");
@@ -71,13 +76,17 @@ public partial class ObliqueForest {
         if(reelPortalHost==null||!reelPortalHost.InLevel){UnityEditor.EditorApplication.Exit(1);yield break;}
         MRPuzzleInput.Simulate=true;yield return null;yield return null;
         var origin=cam.transform.root;Vector3 originPosition=origin.position;Quaternion originRotation=origin.rotation;
-        for(int index=0;index<2;index++){
+        for(int index=0;index<4;index++){
             var host=reelPortalHost;var stage=host.MRStage;
             Check(stage!=null&&stage.Surface.renderMode==RenderMode.WorldSpace&&!stage.Surface.transform.IsChildOf(cam.transform),"Level "+index+" uses fixed world-space surface");
             Check(!stage.ViewCamera.enabled&&stage.SpatialVisualCount>20&&cam.targetTexture==null,"Level "+index+" uses spatial geometry, no camera texture or replacement eye camera");
             Check(cam.gameObject.activeInHierarchy&&origin.gameObject.activeInHierarchy&&XRTrackingControlsCamera,"Tracking origin survives scene handoff "+index);
             var stagePosition=stage.Surface.transform.position;cam.transform.rotation*=Quaternion.Euler(0,18,0);yield return null;
             Check(Vector3.Distance(stage.Surface.transform.position,stagePosition)<.001f,"Level "+index+" does not follow head turns");cam.transform.rotation=eyeRotation;
+            float addedBefore=JourneyReelProgress;
+            if(index==1||index==3){
+                yield return VerifyAddedBeat(index==3,true,null,Check,Shot);
+            }else{
             var actor=FindFirstObjectByType<DioramaPlayerController>();
             foreach(var sequence in FindObjectsByType<StorySequencePlayer>(FindObjectsSortMode.None))sequence.enabled=false;
             foreach(var wire in FindObjectsByType<StoryTripwire>(FindObjectsSortMode.None))wire.enabled=false;
@@ -149,14 +158,15 @@ public partial class ObliqueForest {
                 typeof(ReelPortalHost).GetMethod("OnCompleted",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(host,null);yield return Wait(()=>!host.IsBusy,15);
                 Check(!host.InLevel,"Second puzzle completion uses MR return path");
             }
+            }
             Check(!XRPuzzleActive&&!MRPuzzleInput.Active&&cam.CompareTag("MainCamera")&&cam.targetTexture==null,"Return releases input and restores eye ownership "+index);
             Check(Vector3.Distance(origin.position,originPosition)<.001f&&Quaternion.Angle(origin.rotation,originRotation)<.001f,"Scene transitions never move the physical origin "+index);
-            Check(JourneyReelNextDestinationIndex==index+1&&Mathf.Abs(JourneyReelProgress-before)<1,"Reel returns to preserved progress after level "+index);
-            if(index==0){yield return Shot("03-continuing-reel");Check(Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.x)<XRStageWidth*.5f&&Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.z-ForestHalfDepth)<2,"Returned paper actor stays on fixed reel after all LateUpdate poses");xrSimStick=Vector2.right;yield return Wait(()=>host.InLevel,30);xrSimStick=Vector2.zero;Check(host.InLevel&&host.MRStage!=null&&SceneManager.GetActiveScene().name=="Beat_4 Bear and Pig","Short continuing reel enters second authored level");if(!host.InLevel)break;}
+            Check(JourneyReelNextDestinationIndex==index+1&&Mathf.Abs(JourneyReelProgress-addedBefore)<1,"Reel returns to preserved progress after level "+index);
+            if(index<3){yield return Shot("03-continuing-reel");Check(Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.x)<XRStageWidth*.5f&&Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.z-ForestHalfDepth)<2,"Returned paper actor stays on fixed reel after all LateUpdate poses");xrSimStick=Vector2.right;yield return Wait(()=>host.InLevel,30);xrSimStick=Vector2.zero;Check(host.InLevel&&host.MRStage!=null&&SceneManager.GetActiveScene().name==JourneyDestinations[index+1],"Short continuing reel enters next authored level");if(!host.InLevel)break;}
         }
         MRPuzzleInput.Simulate=false;yield return Shot("05-returned-reel");
         report.AppendLine("Editor simulated headset/controllers. First solve state injected; actual first exit walked. Second completion injected; native PC regression covers fruit/grain mechanics. No worn-headset claim.");File.WriteAllText(folder+"/checks.txt",report.ToString());
-        UnityEditor.EditorApplication.Exit(passed?0:1);
+        Application.logMessageReceived-=RuntimeError;UnityEditor.EditorApplication.Exit(passed?0:1);
     }
 }}
 #endif

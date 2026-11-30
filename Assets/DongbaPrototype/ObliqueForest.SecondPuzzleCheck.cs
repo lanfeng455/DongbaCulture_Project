@@ -46,6 +46,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     }
     IEnumerator CheckSecondPuzzle(){
         Directory.CreateDirectory(SecondCheckFolder);File.WriteAllText(SecondCheckFolder+"/checks.txt","");
+        Application.logMessageReceived+=(message,stack,type)=>{if(type==LogType.Exception||type==LogType.Error)SecondAssert(false,"Runtime error: "+message);};
         InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
         var keyboard=InputSystem.AddDevice<Keyboard>();keyboard.MakeCurrent();
         yield return new WaitForSeconds(1);Screen.SetResolution(1598,898,false);yield return new WaitForSeconds(.2f);Screen.SetResolution(1600,900,false);
@@ -108,8 +109,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return SecondWait(()=>reelPortalHost.IsBusy,12);float walkingSeconds=Time.realtimeSinceStartup-began;
         SecondAssert(walkingSeconds>1&&walkingSeconds<6,"Short player-controlled interlude: "+walkingSeconds.ToString("F2")+" seconds");
         yield return SecondWait(()=>reelPortalHost.InLevel,35);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
+        yield return VerifyAddedBeat(false,false,keyboard,SecondAssert,SecondShot);
+        SecondAssert(JourneyReelNextDestinationIndex==2,"Beat3 returns to route index2 without resetting reel");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return SecondWait(()=>reelPortalHost.InLevel,40);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
         var puzzle=FindFirstObjectByType<Beat4Puzzle>();var controller=FindFirstObjectByType<DioramaPlayerController>();
-        SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_4 Bear and Pig"&&puzzle!=null,"Second checkpoint enters real bear / pig level");
+        SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_4 Bear and Pig"&&puzzle!=null,"Third checkpoint enters real bear / pig level");
         if(puzzle==null||controller==null){Application.Quit(1);yield break;}
         SecondAssert(puzzle.gameObject.scene==controller.gameObject.scene,"Puzzle and player belong to destination, not parked forest");
         SecondAssert(controller.BodyRenderer!=null&&!controller.BodyRenderer.forceRenderingOff&&controller.BodyRenderer.color.a>.95f,"New level actor is visible after camera handoff");
@@ -169,11 +173,14 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         SecondAssert((bool)SecondField(puzzle,"m_hasGrain")&&!puzzle.IsJourneyCompleted,"Pickup waits for closing dialogue before completing journey");
         float secondProgress=JourneyReelProgress;yield return SecondAdvance(keyboard,2);
         yield return SecondWait(()=>!reelPortalHost.IsBusy,25);
-        SecondAssert(!reelPortalHost.InLevel&&JourneyReelNextDestinationIndex==2&&Mathf.Abs(JourneyReelProgress-secondProgress)<1,"Second completion returns to the next continuous reel position");
+        SecondAssert(!reelPortalHost.InLevel&&JourneyReelNextDestinationIndex==3&&Mathf.Abs(JourneyReelProgress-secondProgress)<1,"Second completion returns to the next continuous reel position");
         SecondAssert(!SceneManager.GetSceneByName("Beat_4 Bear and Pig").isLoaded,"Completed second level unloads cleanly");
         yield return SecondShot("07-continued-reel-after-grain");
         InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return new WaitForSeconds(1);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
         SecondAssert(!reelPortalHost.IsBusy&&JourneyReelProgress>secondProgress+200,"Player continues reel without repeating second level");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return SecondWait(()=>reelPortalHost.InLevel,40);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
+        yield return VerifyAddedBeat(true,false,keyboard,SecondAssert,SecondShot);
+        SecondAssert(JourneyReelNextDestinationIndex==4&&JourneyReelNextScene==null,"All four beats complete in order; reel awaits future chapters");
         RestartRun();yield return null;
         SecondAssert(JourneyReelNextDestinationIndex==0&&JourneyReelNextScene=="Beat_2_Cleansing_Impurity","Restart clears both checkpoint completions");
         File.AppendAllText(SecondCheckFolder+"/checks.txt","First puzzle completion simulated. Second puzzle tested with physics-body placement fixtures plus actual triggers, dialogue and return; not a full manual solve.\n");

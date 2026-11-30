@@ -34,7 +34,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     public void SetReelActorScale(float value){reelActorScale=Mathf.Clamp(value,.15f,1);}
     float journeyReelFocus;
     public void SetReelTransitionFocus(float value){journeyReelFocus=value;}
-    static readonly string[] JourneyDestinations={"Beat_2_Cleansing_Impurity","Beat_4 Bear and Pig"};
+    static readonly string[] JourneyDestinations={"Beat_2_Cleansing_Impurity","Beat_3 Fox 1","Beat_4 Bear and Pig","Beat_6 Bird God"};
     int journeyReelNextDestination;
     float journeyReelNextCheckpoint=-1,journeyReelReturnProgress;
     // Compatibility for the existing first-portal regression checks.

@@ -71,7 +71,7 @@ public partial class ReelPortalHost:MonoBehaviour {
     }
     static float WalkInput(){if(DongbaInterface.GameplayBlocked||DialogueAdvanceInput.GameplayInputBlocked)return 0;var k=Keyboard.current;return k==null?0:(k.dKey.isPressed||k.rightArrowKey.isPressed?1:0)-(k.aKey.isPressed||k.leftArrowKey.isPressed?1:0);}
     void WalkPaper(float dt,float weight){walkingPhase+=dt*Mathf.Abs(WalkInput())*11.2f;float angle=Mathf.Sin(walkingPhase)*1.25f*weight;fromActor.rectTransform.localRotation=Quaternion.Euler(0,0,angle);}
-    Material snapshotMaterial;bool busy,completed,restorationRequested;PuzzleDirectorBase director;Puzzle1ExitJourney puzzle1Exit;Beat4Puzzle beat4Director;ObliqueForest forest;Action resume;
+    Material snapshotMaterial;bool busy,completed,restorationRequested;PuzzleDirectorBase director;Puzzle1ExitJourney puzzle1Exit;NativeBeatExit nativeBeatExit;Beat4Puzzle beat4Director;ObliqueForest forest;Action resume;
     readonly List<GameObject> hiddenRoots=new List<GameObject>();Scene level,forestScene;DialogueDisplay forestDialogue;
     RawImage destinationBackdrop,backdrop,fromActor,toActor;Canvas overlay;RenderTexture backgroundTexture,destinationBackgroundTexture,fromTexture,toTexture;
     CinemachineBrain handoffBrain;CinemachineBrain.UpdateMethods previousBrainUpdate;
@@ -108,7 +108,8 @@ public partial class ReelPortalHost:MonoBehaviour {
         if(director!=null)director.PuzzleCompleted-=OnCompleted;
         if(puzzle1Exit!=null)puzzle1Exit.ExitReached-=OnCompleted;
         if(beat4Director!=null)beat4Director.JourneyCompleted-=OnCompleted;
-        director=null;puzzle1Exit=null;beat4Director=null;
+        if(nativeBeatExit!=null)nativeBeatExit.ExitReached-=OnCompleted;
+        director=null;puzzle1Exit=null;beat4Director=null;nativeBeatExit=null;
     }
     void RestoreCameraOwnership(){
         if(handoffBrain!=null)handoffBrain.UpdateMethod=previousBrainUpdate;
@@ -247,6 +248,7 @@ public partial class ReelPortalHost:MonoBehaviour {
             if(puzzle1Exit!=null){puzzle1Exit.ExitReached+=OnCompleted;completed=puzzle1Exit.HasExited;}
             else Debug.LogError("Snake puzzle has no player-driven exit; refusing an immediate return on solve.",director);
         }
+        else if((nativeBeatExit=NativeBeatExit.Attach(level))!=null){nativeBeatExit.ExitReached+=OnCompleted;completed=nativeBeatExit.HasExited;}
         else if(director!=null){director.PuzzleCompleted+=OnCompleted;completed=director.IsCompleted;}
         if(beat4Director!=null){beat4Director.JourneyCompleted+=OnCompleted;completed|=beat4Director.IsJourneyCompleted;}
         if(destination!=null&&destinationCamera!=null)yield return MatchActor(start,destinationCamera,destination,true);else {Debug.LogError("Missing destination actor/camera for reel match");HideOverlay();ReleaseTextures();}

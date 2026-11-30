@@ -28,6 +28,7 @@ namespace Ivan.Scroll
         {
             CrossX,       // 玩家 X 越过本物体 X
             EnterTrigger, // 玩家进入本物体触发器
+            Manual,       // Invoked only by authored completion events.
         }
 
         public enum StepKind

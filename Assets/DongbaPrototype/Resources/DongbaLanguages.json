@@ -1157,6 +1157,20 @@
       "id": "sandbox_title_caption",
       "en": "ENTER THE FOREST",
       "zh": "走入象形之森"
+    },
+    {
+      "id": "speaker.squirrel",
+      "en": "Squirrel",
+      "zh": "松鼠",
+      "aliases": []
+    },
+    {
+      "id": "speaker.divine_bird",
+      "en": "Divine Bird",
+      "zh": "神鸟",
+      "aliases": [
+        "Bird"
+      ]
     }
   ]
 }
