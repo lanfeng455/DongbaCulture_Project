@@ -44523,10 +44523,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Ivan.Puzzle.SightLineVisual
   m_from: {fileID: 4847694187702231294}
   m_to: {fileID: 331459598}
-  m_width: 0.03
-  m_opacity: 0.18
-  m_clearColor: {r: 0.38, g: 0.86, b: 0.96, a: 1}
-  m_blockedColor: {r: 0.95, g: 0.42, b: 0.36, a: 1}
+  m_width: 0.1
+  m_opacity: 0.8
+  m_pulsePeriod: 2.4
+  m_clearColor: {r: 0.22, g: 0.43, b: 0.49, a: 1}
+  m_blockedColor: {r: 0.65, g: 0.27, b: 0.19, a: 1}
   m_height: 0.12
   m_visibleOnStart: 0
 --- !u!120 &791662477
@@ -113122,6 +113123,8 @@ MonoBehaviour:
   m_autoScrollStartX: 48
   m_scrollEndX: 106
   m_autoWalkSpeed: 6
+  m_cruiseFromX: -63
+  m_cruiseSpeed: 8
 --- !u!114 &1762419165
 MonoBehaviour:
   m_ObjectHideFlags: 0

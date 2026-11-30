@@ -49,6 +49,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
         var keyboard=InputSystem.AddDevice<Keyboard>();keyboard.MakeCurrent();
         yield return new WaitForSeconds(1);Screen.SetResolution(1598,898,false);yield return new WaitForSeconds(.2f);Screen.SetResolution(1600,900,false);
+        yield return VerifyOpeningResources();
         VerifyForestSegmentSkip(SecondAssert);
         DongbaLanguage.Set(DongbaLocale.Chinese,false);SetStoryModeEnabled(true);RestartRun();
         yield return null;yield return null;
@@ -73,6 +74,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         var intro=FindFirstObjectByType<ScrollPlayDirector>();var introActor=FindFirstObjectByType<DioramaPlayerController>();
         SecondAssert(!CurrentSceneSkip.Executing&&Mathf.Abs(Time.timeScale-1)<.01f&&intro.HasFinished&&!introActor.CinematicActive,"Native skip completes authored introduction and restores normal control/time");
         SecondAssert(!FindFirstObjectByType<PuzzleDirectorBase>().IsCompleted&&introActor.transform.position.x<80&&reelPortalHost.InLevel,"Native skip leaves the snakes puzzle unsolved and does not enter future scenes");
+        yield return VerifyFirstHillCruise();
         float firstProgress=JourneyReelProgress;
         var firstDirector=FindFirstObjectByType<PuzzleDirectorBase>();
         PreparePuzzleExitForVerification(firstDirector);yield return new WaitForSeconds(.35f);
@@ -80,6 +82,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         SecondAssert(curtain!=null&&curtain.IsCovering&&Puzzle1Presentation.Blocks(firstDirector.gameObject.scene,new Vector3(96,0,0),.24f),"Unsolved exit remains locked without a visible paper curtain");
         SecondAssert(GameObject.Find("InkCurtainFront")==null&&GameObject.Find("InkCurtainBody")==null,"Puzzle floor has no generated dark ink seam or duplicate paper rectangle");
         yield return SecondShot("unsolved-exit-continuous-paper");
+        yield return VerifySnakeGaze();
         // Integration fixture emits solving; exit itself is still driven by actual keyboard walking.
         typeof(PuzzleDirectorBase).GetMethod("CompletePuzzle",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(firstDirector,null);
         var firstExit=firstDirector.GetComponent<Puzzle1ExitJourney>();

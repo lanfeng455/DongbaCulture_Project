@@ -33,6 +33,11 @@ public partial class ObliqueForest {
         cam.transform.position=new Vector3(0,46,-55);cam.transform.LookAt(new Vector3(0,2,0));cam.fieldOfView=63;
         yield return VerifyLivingWeather(Check);
         SetStoryModeEnabled(true);RestartRun();SkipOpeningForVerification();ResetForestSubtitles();
+        DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return new WaitForSeconds(.5f);RefreshXRChapter(true);
+        Check(xrObjectiveNote.gameObject.activeInHierarchy&&journeyObjective.text.Contains("0/10")&&objectiveDetail.text.Contains("动物 +2"),"MR chapter shows opening supplies and weights in Chinese");
+        var resourceViewRotation=cam.transform.rotation;cam.transform.LookAt(xrObjectiveNote.TransformPoint(xrObjectiveNote.rect.center));
+        yield return Shot("resources-zh");DongbaLanguage.Set(DongbaLocale.English,false);yield return new WaitForSeconds(.3f);RefreshXRChapter(true);
+        Check(journeyObjective.text.Contains("0/10")&&objectiveDetail.text.Contains("Felled tree +1"),"MR chapter switches resource guidance to English");yield return Shot("resources-en");cam.transform.rotation=resourceViewRotation;
         BeginHearthWaiting();yield return new WaitForSeconds(HearthHalfDaySeconds*.52f);
         Check(xrDayNightSlot!=null&&storyTimeSymbols.transform.parent==xrDayNightSlot&&!xrDayNightSlot.IsChildOf(cam.transform),"Sun/moon hang in the fixed UI side, outside tracked eye hierarchy");
         yield return Shot("day-hanging-ui");yield return new WaitForSeconds(HearthHalfDaySeconds);

@@ -4,8 +4,7 @@ using Ivan.Diorama;
 
 namespace Ivan.Puzzle
 {
-    // 视线可视化：一条很细、很淡的 LineRenderer，通/挡两种颜色。
-    // 宽度与不透明度都在 Inspector 上直接调，默认值刻意压得很低，避免抢画面。
+    // The gaze pulses slowly: clear at its crest, faint between beats. No puzzle rules change.
     [RequireComponent(typeof(LineRenderer))]
     [AddComponentMenu("Puzzle/Sight Line Visual")]
     public class SightLineVisual : MonoBehaviour
@@ -16,12 +15,14 @@ namespace Ivan.Puzzle
         [Tooltip("线的终点（一般挂另一条蛇）")]
         [SerializeField] private Transform m_to;
 
-        [Tooltip("线宽（米）。太粗会盖住画面，0.02~0.05 之间比较合适")]
-        [SerializeField] private float m_width = 0.03f;
+        [Tooltip("线宽（米），正常镜头下保持可辨认")]
+        [SerializeField] private float m_width = 0.10f;
 
-        [Tooltip("不透明度 0~1，默认 0.18，几乎只留一层若隐若现的暗示")]
+        [Tooltip("呼吸峰值不透明度 0~1；谷值为峰值的 18%")]
         [Range(0f, 1f)]
-        [SerializeField] private float m_opacity = 0.18f;
+        [SerializeField] private float m_opacity = 0.80f;
+        [SerializeField, Min(.5f)] private float m_pulsePeriod = 2.4f;
+        private float m_pulseAge;
 
         [Tooltip("通畅时的颜色")]
         [SerializeField] private Color m_clearColor = new(0.38f, 0.86f, 0.96f, 1f);
@@ -62,6 +63,8 @@ namespace Ivan.Puzzle
         private void LateUpdate()
         {
             if (!m_isVisible) return;
+            m_pulseAge += Time.deltaTime;
+            ApplyStyle();
             ApplyPositions();
         }
 
@@ -76,6 +79,7 @@ namespace Ivan.Puzzle
 
         public void SetVisible(bool visible)
         {
+            if (visible && !m_isVisible) m_pulseAge = 0f;
             m_isVisible = visible;
             if (m_line == null) return;
             m_line.enabled = visible;
@@ -133,7 +137,8 @@ namespace Ivan.Puzzle
             m_line.endWidth = m_width;
 
             Color color = m_isBlocked ? m_blockedColor : m_clearColor;
-            color.a = Mathf.Clamp01(m_opacity);
+            float wave = .5f + .5f * Mathf.Cos(m_pulseAge * Mathf.PI * 2f / Mathf.Max(.5f, m_pulsePeriod));
+            color.a = Mathf.Clamp01(m_opacity) * Mathf.Lerp(.18f, 1f, wave * wave * (3f - 2f * wave));
             m_line.startColor = color;
             m_line.endColor = color;
         }
