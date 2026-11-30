@@ -11,6 +11,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         var pico=FindFirstObjectByType<DongbaXR.DongbaPicoMR>();
         Check(pico!=null&&XRTrackingControlsCamera&&!XRExperienceReady,"MR environment waits for surface placement");
         Check(XRArtworkScale==1f&&MaxFriendlyAnimals==6,"MR keeps current forest proportions and animal settings");
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--mr-entry-check")>=0){yield return VerifyMREntrance();yield break;}
         pico.SimulateModeChoiceForVerification(false);pico.SimulateModeChoiceForVerification(true);
         Check(pico.startInSandbox,"X selects sandbox before placement");pico.SimulateModeChoiceForVerification(true);
         Check(pico.startInSandbox,"Holding X does not cycle the mode repeatedly");
@@ -18,7 +19,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         pico.SimulateScanReadingForVerification();
         var scan=pico.ScanReadingFrameForVerification;var scanPosition=scan.position;var scanRotation=scan.rotation;
         var scanHead=cam.transform.rotation;cam.transform.rotation*=Quaternion.Euler(7,25,0);yield return null;yield return null;
-        Check(!scan.IsChildOf(cam.transform)&&Vector3.Distance(scan.position,scanPosition)<.001f&&Quaternion.Angle(scan.rotation,scanRotation)<.001f,"Scanning instructions stay fixed while the head turns");
+        Check(scan.IsChildOf(cam.transform)&&Quaternion.Angle(scan.rotation,cam.transform.rotation)<.001f&&Vector3.Distance(scan.position,scanPosition)>.01f,"Entrance remains front-facing and head-relative without follow lag");
         cam.transform.rotation=scanHead;
         Directory.CreateDirectory("Verification/mr-box-ui");CaptureSceneToTexture("Verification/mr-box-ui/entry.png");
         var entryText=scan.GetComponentInChildren<UnityEngine.UI.Text>();
