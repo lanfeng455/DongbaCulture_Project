@@ -2257,6 +2257,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2d6fc2ba5f694254bad4a273ad8ea81a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DialogueDisplay
+  m_speakerPortraits: []
   m_dialogueLibrary: {fileID: 11400000, guid: 2d929ecd2cd93d24c98a714c2b46f8dc, type: 2}
   m_canvas: {fileID: 0}
   m_background: {fileID: 0}
@@ -2278,6 +2279,7 @@ MonoBehaviour:
   m_eventRange: 0/2
   m_autoHideByDefault: 1
   m_autoHideDelayInSeconds: 2.5
+  m_waitForAdvance: 0
 --- !u!4 &93153727
 Transform:
   m_ObjectHideFlags: 0
@@ -11459,8 +11461,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4290533642
-  m_fontColor: {r: 0.039337788, g: 0.34713623, b: 0.735849, a: 1}
+    rgba: 4290169808
+  m_fontColor: {r: 0.81761, g: 0.7956485, b: 0.71219486, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -28422,8 +28424,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4290533642
-  m_fontColor: {r: 0.039337788, g: 0.34713623, b: 0.735849, a: 1}
+    rgba: 4290169808
+  m_fontColor: {r: 0.81761, g: 0.7956485, b: 0.71219486, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -44970,8 +44972,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4290533642
-  m_fontColor: {r: 0.039337788, g: 0.34713623, b: 0.735849, a: 1}
+    rgba: 4290169808
+  m_fontColor: {r: 0.81761, g: 0.7956485, b: 0.71219486, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -51770,8 +51772,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4290533642
-  m_fontColor: {r: 0.039337788, g: 0.34713623, b: 0.735849, a: 1}
+    rgba: 4290169808
+  m_fontColor: {r: 0.81761, g: 0.7956485, b: 0.71219486, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -52086,14 +52088,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85f8bfeb54e95454187ce62f4a53f31f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ivan.Scroll.ScrollUnrollEdge
-  m_camera: {fileID: 1639600765}
-  m_rollWidthInPixels: 80
-  m_shadeWidthInPixels: 90
-  m_rollColor: {r: 0.93, g: 0.88, b: 0.74, a: 1}
-  m_shadeStrength: 0.22
-  m_rollSpriteOverride: {fileID: 0}
-  m_shadeSpriteOverride: {fileID: 0}
-  m_referenceResolution: {x: 3840, y: 2160}
 --- !u!114 &1762419166
 MonoBehaviour:
   m_ObjectHideFlags: 0

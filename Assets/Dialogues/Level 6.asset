@@ -1,0 +1,236 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c3c456686982df45abd9b1cebe9549e, type: 3}
+  m_Name: Level 6
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueLibrarySO
+  m_entries:
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u8FD9\u91CC\u5C31\u662F\u7B2C\u56DB\u5EA7\u5C71\u5934\u4E86\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u5982\u679C\u5C31\u50CF\u72D0\u72F8\u8BF4\u7684\u90A3\u6837\uFF0C\u524D\u9762\u7684\u5C71\u5934\u5C31\u662F\u7F72\u795E\u7684\u5730\u76D8\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u6211\u7684\u7236\u4EB2\u5C31\u88AB\u5173\u5728\u90A3\u91CC\u3002\u53EF\u662F\u6211\u8981\u600E\u4E48\u7A7F\u8FC7\u8FD9\u7BC7\u6D53\u96FE\u5462\uFF1F"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u4EC0\u4E48\u58F0\u97F3\uFF1F"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\uFF1F"
+    content: 
+    chineseContent: "\u600E\u4E48\u529E\u2026\u2026\u600E\u4E48\u529E\u2026\u2026"
+    note: 
+    manualContinue: 1
+  - speaker: Squirrel
+    content: "@\u4EE55\u4E3A\u901F\u5EA6\u79FB\u52A8"
+    chineseContent: 
+    note: "\u677E\u9F20\u51FA\u573A\u901F\u5EA6"
+    manualContinue: 0
+  - speaker: Squirrel
+    content: "@\u79FB\u52A8\u523060.56"
+    chineseContent: 
+    note: "\u677E\u9F20\u4ECE\u8349\u4E1B\u94BB\u51FA"
+    manualContinue: 0
+  - speaker: "\u677E\u9F20"
+    content: 
+    chineseContent: "\u2026\u2026\u2026\u2026\uFF01"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: Squirrel
+    content: "@\u5411\u5DE6\u770B"
+    chineseContent: 
+    note: "\u677E\u9F20\u9762\u5411\u73A9\u5BB6"
+    manualContinue: 0
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u4EB2\u7231\u7684\u677E\u9F20\uFF0C\u4E0D\u8981\u5BB3\u6015\uFF01"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u6211\u4E5F\u6B63\u540C\u60A8\u4E00\u6837\uFF0C\u88AB\u524D\u9762\u7684\u8FF7\u96FE\u6240\u56F0\uFF0C\u8D70\u6295\u65E0\u8DEF\u554A\uFF01"
+    note: 
+    manualContinue: 1
+  - speaker: Squirrel
+    content: "@\u5411\u53F3\u770B"
+    chineseContent: 
+    note: "\u677E\u9F20\u9762\u5411\u73A9\u5BB6"
+    manualContinue: 0
+  - speaker: "\u677E\u9F20"
+    content: 
+    chineseContent: "\u8FF7\u96FE\uFF1F\u60A8\u5728\u8BF4\u4EC0\u4E48\uFF1F"
+    note: 
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u60A8\u6CA1\u770B\u5230\u5417\uFF1F\u8FD9\u524D\u9762\u7684\u8DEF\u5168\u88AB\u4E91\u7FF3\u6321\u4F4F\u5566\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u4E0D\u8FC7\uFF0C\u5982\u679C\u4E0D\u662F\u56E0\u4E3A\u96FE\u6C14\u7684\u8BDD\uFF0C\u60A8\u53C8\u5728\u70E6\u607C\u4EC0\u4E48\u5462\uFF1F"
+    note: 
+    manualContinue: 1
+  - speaker: "\u677E\u9F20"
+    content: 
+    chineseContent: "\u677E\u5B50\u2026\u2026\u6211\u8FC7\u51AC\u7528\u7684\u677E\u5B50\uFF0C\u521A\u521A\u5728\u8DEF\u4E0A\u6389\u5149\u4E86\u3002"
+    note: 
+    manualContinue: 1
+  - speaker: "\u677E\u9F20"
+    content: 
+    chineseContent: "\u60A8\u80FD\u5E2E\u6211\u627E\u627E\u770B\u5417\uFF1F\u90A3\u4E9B\u8349\u4E1B\u91CC\u5E94\u8BE5\u8FD8\u6709\u4E00\u4E9B\u3002"
+    note: 
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u5F53\u7136\u53EF\u4EE5\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: Squirrel
+    content: "@\u5411\u5DE6\u770B"
+    chineseContent: 
+    note: "\u677E\u9F20\u9762\u5411\u73A9\u5BB6"
+    manualContinue: 0
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\uFF08\u5728\u4E91\u96FE\u6563\u53BB\u524D\uFF0C\u505A\u70B9\u522B\u7684\u4E8B\u60C5\uFF0C\u4E5F\u80FD\u6253\u53D1\u4E00\u4E0B\u65F6\u95F4\u3002\uFF09"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u677E\u9F20"
+    content: 
+    chineseContent: "\u8C22\u8C22\u60A8\uFF01\u6709\u4EC0\u4E48\u2026\u2026\u4EC0\u4E48\u662F\u6211\u80FD\u5E2E\u60A8\u7684\u5417\uFF1F"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u6211\u7684\u7236\u4EB2\uFF0C\u636E\u8BF4\u88AB\u81EA\u7136\u795E\u7F72\u795E\u5173\u5728\u5BF9\u9762\u7684\u7B2C\u4E94\u5EA7\u5C71\u5934\u3002\u6211\u60F3\u8981\u53BB\u89E3\u6551\u4ED6\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u5982\u679C\u60A8\u77E5\u9053\u4EC0\u4E48\u5173\u4E8E\u7F72\u795E\u7684\u4E8B\u60C5\uFF0C\u8BF7\u52A1\u5FC5\u8BA9\u6211\u77E5\u9053\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u677E\u9F20"
+    content: 
+    chineseContent: "\u7F72\u795E\u2026\u2026\u770B\u6765\u662F\u56E0\u4E3A\u7834\u574F\u4E86\u81EA\u7136\uFF0C\u4F60\u4EEC\u624D\u4F1A\u9047\u5230\u8FD9\u79CD\u4E8B\u60C5\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u677E\u9F20"
+    content: 
+    chineseContent: "\u5982\u679C\u60A8\u60F3\u8981\u6551\u51FA\u60A8\u7684\u7236\u4EB2\uFF0C\u60A8\u5FC5\u987B\u8981\u4ED8\u51FA\u7B49\u91CF\u7684\u201C\u4EE3\u4EF7\u201D\u3002\u7F72\u795E\u5E76\u975E\u968F\u5FC3\u6240\u6B32\u7684\u66B4\u541B\uFF0C\u53EA\u8981\u7ED9\u4E88\u5723\u6D01\u4E4B\u7269\uFF0C\u60A8\u7684\u7236\u4EB2\u5C31\u6709\u5E0C\u671B\u3002"
+    note: 
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u55EF\u2026\u2026\u6211\u660E\u767D\u4E86\u3002\u8C22\u8C22\u60A8\u3002"
+    note: 
+    manualContinue: 1
+  - speaker: Squirrel
+    content: "@\u79FB\u52A8\u523047"
+    chineseContent: 
+    note: "\u677E\u9F20\u79BB\u5F00"
+    manualContinue: 0
+  - speaker: Bird
+    content: "@\u4EE52\u4E3A\u901F\u5EA6\u79FB\u52A8"
+    chineseContent: 
+    note: "\u795E\u9E1F\u5165\u573A\u901F\u5EA6"
+    manualContinue: 0
+  - speaker: Bird
+    content: "@\u79FB\u52A8\u523063.31"
+    chineseContent: 
+    note: "\u795E\u9E1F\u4ECE\u53F3\u4FA7\u5165\u573A"
+    manualContinue: 0
+  - speaker: Bird
+    content: "@\u5411\u5DE6\u770B"
+    chineseContent: 
+    note: "\u795E\u9E1F\u9762\u5411\u73A9\u5BB6"
+    manualContinue: 0
+  - speaker: "\u795E\u9E1F"
+    content: 
+    chineseContent: "\u9AD8\u52D2\u8DA3\uFF0C\u4F60\u6765\u4E86\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u60A8\u662F\u8C01\uFF1F"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u795E\u9E1F"
+    content: 
+    chineseContent: "\u5149\u51ED\u501F\u4EBA\u7C7B\u7684\u53CC\u773C\uFF0C\u679C\u7136\u8FD8\u4E0D\u591F\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u795E\u9E1F"
+    content: 
+    chineseContent: "\u6211\u662F\u9F99\u738B\u4E4B\u795E\u9E1F\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u795E\u9E1F"
+    content: 
+    chineseContent: "\u9AD8\u52D2\u8DA3\uFF0C\u518D\u8FD1\u4E00\u70B9\uFF0C\u9760\u8FD1\u6211\u8FD9\u8FB9\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u795E\u9E1F"
+    content: 
+    chineseContent: "\u611F\u89C9\u600E\u4E48\u6837\uFF1F"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u4F3C\u4E4E\u2026\u2026\u773C\u775B\u80FD\u770B\u5230\u66F4\u8FDC\u7684\u5730\u65B9\u4E86\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u795E\u9E1F"
+    content: 
+    chineseContent: "\u5E26\u4E0A\u6211\u7684\u529B\u91CF\uFF0C\u7EE7\u7EED\u5F80\u524D\u8D70\u5427\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u2026\u2026\u8C22\u8C22\u60A8\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u8FD9\u91CC\u5C31\u662F\u7B2C\u56DB\u5EA7\u5C71\u5934\u4E86\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u5982\u679C\u5C31\u50CF\u72D0\u72F8\u8BF4\u7684\u90A3\u6837\uFF0C\u524D\u9762\u7684\u5C71\u5934\u5C31\u662F\u7F72\u795E\u7684\u5730\u76D8\u3002"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u53EF\u662F\u6211\u8981\u600E\u4E48\u7A7F\u8FC7\u8FD9\u7BC7\u6D53\u96FE\u5462\uFF1F"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  - speaker: Gao
+    content: "@\u5411\u5DE6\u770B"
+    chineseContent: 
+    note: 
+    manualContinue: 0
+  - speaker: "\u9AD8\u52D2\u8DA3"
+    content: 
+    chineseContent: "\u4EC0\u4E48\u58F0\u97F3\uFF1F"
+    note: Beat 6 placeholder
+    manualContinue: 1
+  m_linkedCsvPath: Assets/Dialogues/Level 6.csv

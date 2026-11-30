@@ -1046,21 +1046,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2d6fc2ba5f694254bad4a273ad8ea81a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DialogueDisplay
-  m_dialogueLibrary: {fileID: 11400000, guid: 5f2b8c1d7e4a43b0a9c8d7e6f5a4b3c2, type: 2}
-  m_waitForAdvance: 1
   m_speakerPortraits:
-  - speaker: "黑熊"
+  - speaker: "\u9ED1\u718A"
     aliases:
     - Bear
     - Black Bear
     glyph: {fileID: 21300000, guid: 209f8e04ecbe7a349b6a5a5a5e804763, type: 3}
     tint: {r: 0.19, g: 0.13, b: 0.085, a: 1}
-  - speaker: "白野猪"
+  - speaker: "\u767D\u91CE\u732A"
     aliases:
     - Boar
     - White Boar
     glyph: {fileID: 21300000, guid: 78dbec7ea4e59e54588d4930ccdab8ed, type: 3}
     tint: {r: 0.19, g: 0.13, b: 0.085, a: 1}
+  m_dialogueLibrary: {fileID: 11400000, guid: 5f2b8c1d7e4a43b0a9c8d7e6f5a4b3c2, type: 2}
   m_canvas: {fileID: 0}
   m_background: {fileID: 0}
   m_text: {fileID: 0}
@@ -1081,6 +1080,7 @@ MonoBehaviour:
   m_eventRange: 0/2
   m_autoHideByDefault: 1
   m_autoHideDelayInSeconds: 2.5
+  m_waitForAdvance: 1
 --- !u!4 &93153727
 Transform:
   m_ObjectHideFlags: 0
@@ -13498,7 +13498,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 61.86
+      value: 68
       objectReference: {fileID: 0}
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalPosition.y
@@ -13506,7 +13506,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -10.05
+      value: -6.7
       objectReference: {fileID: 0}
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalRotation.w
@@ -15641,7 +15641,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 60.98
+      value: 61.8
       objectReference: {fileID: 0}
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalPosition.y
@@ -15649,7 +15649,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -11.34
+      value: -10.4
       objectReference: {fileID: 0}
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalRotation.w
@@ -18296,7 +18296,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 61.86
+      value: 64.4
       objectReference: {fileID: 0}
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalPosition.y
@@ -18688,7 +18688,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4726891787457387870, guid: 5ca350e3f05e0f74bb77ca393af9b764, type: 3}
       propertyPath: m_Sprite
-      value:
+      value: 
       objectReference: {fileID: 1432309133}
     - target: {fileID: 4726891787457387870, guid: 5ca350e3f05e0f74bb77ca393af9b764, type: 3}
       propertyPath: m_WasSpriteAssigned
@@ -18952,7 +18952,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 60.74
+      value: 70.9
       objectReference: {fileID: 0}
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalPosition.y
@@ -18960,7 +18960,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -6.6
+      value: -8
       objectReference: {fileID: 0}
     - target: {fileID: 1209803113539918886, guid: 221f377d41c713a4d82f762e47aeeea0, type: 3}
       propertyPath: m_LocalRotation.w
