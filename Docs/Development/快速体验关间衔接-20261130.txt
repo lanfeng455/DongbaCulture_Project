@@ -1,0 +1,14 @@
+只想体验关与关之间的联系
+
+PC：运行 Builds/Current/Start-Journey-Links-Preview.bat。
+源码入口：Tools/Start-Journey-Links-Preview.bat（需要先有 Windows 构建）。
+也可给 ForestPrototype.exe 添加参数 --journey-links-preview。
+
+进入后从卷轴开始。按 D/右方向键向右走，进入 Beat2。
+进入每关后，左上方有“略过解谜 → 下一段卷轴”。点击后结束当前开场演出，再使用正常返回转场；自己继续向右走即可进入下一关。
+顺序：Beat2 两蛇 → Beat3 狐狸/高低 → Beat4 熊与猪 → Beat6 神鸟。
+卷轴位置会接续上一次的位置，不从头开始；第四关以后回到卷轴，不擅自进入未完成的结尾。
+Esc 仍可暂停/退出。普通 ForestPrototype.exe 不显示串关按钮，正式解谜与剧情跳过规则保持不变。
+
+这是 PC 开发体验入口，只用于感受实际镜头衔接、卷轴行走和下一关的开始。它会略过谜题与关内完成条件，不代表正常解谜通过，也不演示每关全部结尾对白。想验证解题、出口开放和结束对白，需用普通游戏入口。没有把此按钮加入正式 PICO 操作。
+自动检查参数 --journey-links-check 用键盘输入沿卷轴行走，调用同一个按钮动作走完四关并输出 Verification/journey-links。正常剧情回归仍另行运行。
