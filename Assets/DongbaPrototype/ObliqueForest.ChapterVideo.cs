@@ -87,6 +87,7 @@ public partial class ObliqueForest {
         yield return SecondWait(()=>!reelPortalHost.IsBusy,20);yield return new WaitForSeconds(1);
     }
     internal IEnumerator RecordChapterChanges(){
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"--skip-button-preview")>=0){yield return RecordSkipButtonPreview();yield break;}
         Directory.CreateDirectory(ChapterVideoFolder);File.WriteAllText(ChapterVideoFolder+"/run.txt","Game logic 40846f5. Checkpoint preparation occurs outside recordings. Real-time frames and listener mix.\n");
         Application.logMessageReceived+=(m,s,t)=>{if(t==LogType.Exception){File.AppendAllText(ChapterVideoFolder+"/run.txt","ERROR "+m+"\n"+s);Application.Quit(1);}};
         InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;

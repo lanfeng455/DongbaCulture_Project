@@ -199,7 +199,7 @@ namespace Ivan.Puzzle
             yield return new WaitForSeconds(2.9f);
             Check("only acknowledged height clue appears", presentation.LearnedClueCount == 1 && presentation.HintAlpha > .98f && presentation.Instruction.Contains("白归高处") && !presentation.Instruction.Contains("相望"));
             var corners = new Vector3[4]; presentation.HintCard.GetWorldCorners(corners);
-            Check("remembered clue lives at upper-right below chapter and skip controls", corners[0].x > Screen.width*.65f && corners[1].y < Screen.height*.9f && corners[0].y > Screen.height*.6f);
+            Check("remembered clue stays in the original upper-left corner", corners[0].x > 0 && corners[2].x < Screen.width*.35f && corners[1].y > Screen.height*.94f && corners[1].y < Screen.height && corners[0].y > Screen.height*.75f);
             yield return Shot("03-one-learned-clue");
             display.PlayRange(26, 26); yield return new WaitForSeconds(.3f); yield return Key(UnityEngine.InputSystem.Key.Enter);
             Check("replaying a line does not duplicate clues", presentation.LearnedClueCount == 1);

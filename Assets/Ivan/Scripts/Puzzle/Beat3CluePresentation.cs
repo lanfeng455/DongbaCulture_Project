@@ -15,7 +15,7 @@ public sealed class Beat3CluePresentation:MonoBehaviour {
         var canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=80;
         var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1600,900);scaler.matchWidthOrHeight=.5f;
         group=go.GetComponent<CanvasGroup>();group.alpha=0;group.blocksRaycasts=false;group.interactable=false;
-        var card=DongbaUIStyle.Rect("Remembered rule",go.transform,new Vector2(1,1),new Vector2(1,1),new Vector2(-30,-110),new Vector2(374,96));DongbaUIStyle.Plate(card,new Color(1,1,1,.88f));
+        var card=DongbaUIStyle.Rect("Remembered rule",go.transform,new Vector2(0,1),new Vector2(0,1),new Vector2(30,-26),new Vector2(374,96));DongbaUIStyle.Plate(card,new Color(1,1,1,.88f));
         text=DongbaUIStyle.Label("White above black below",card,"",new Vector2(20,-20),new Vector2(334,58),24);
     }
     void Update(){

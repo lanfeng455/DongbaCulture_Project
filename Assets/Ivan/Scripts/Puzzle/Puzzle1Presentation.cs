@@ -115,7 +115,7 @@ namespace Ivan.Puzzle
             scaler.matchWidthOrHeight = .5f;
             hints = root.GetComponent<CanvasGroup>();
             hints.alpha = 0; hints.blocksRaycasts = false; hints.interactable = false;
-            var card = DongbaUIStyle.Rect("Clue", root.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-30, -128), new Vector2(374, 158));
+            var card = DongbaUIStyle.Rect("Clue", root.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -26), new Vector2(374, 158));
             DongbaUIStyle.Plate(card, new Color(1, 1, 1, .78f));
             title = DongbaUIStyle.Label("Remembered words", card, "", new Vector2(18, -12), new Vector2(338, 26), 16);
             title.color = DongbaUIStyle.Muted;

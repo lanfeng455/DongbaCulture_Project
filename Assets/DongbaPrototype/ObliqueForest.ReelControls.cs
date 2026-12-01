@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace DongbaPrototype {public partial class ObliqueForest {
     readonly Dictionary<Renderer,bool> reelHiddenRenderers=new();
-    Button storySkipButton;Text storySkipLabel;float skipConfirmUntil,skipHold;bool skipBReleased=true;
+    Button storySkipButton;Text storySkipLabel;DongbaSceneSkipButton storySkipStyle;float skipConfirmUntil,skipHold;bool skipBReleased=true;
     public bool CanSkipSegment=>StoryModeEnabled&&enabled&&!XRPuzzleActive&&(fatherIntroActive||ManualStoryDialogueActive||NarrativeInputLocked||RestorationArrivalLocked||journeyStage==JourneyStage.BoarPass||journeyStage==JourneyStage.Invitation||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.Captured||journeyStage==JourneyStage.WaitingAtHearth||journeyStage==JourneyStage.Realization)&&(reelPortalHost==null||!reelPortalHost.IsBusy);
     public void SkipCurrentSegment(){
         if(!CanSkipSegment)return;
@@ -37,17 +37,22 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         if(forestCanvas==null)return;
         if(storySkipButton==null){
             var rect=UIBlock("PICO Skip story",forestCanvas.transform,new Vector2(1,1),new Vector2(1,1),new Vector2(-26,-88),new Vector2(330,52));
-            var paper=rect.gameObject.AddComponent<Image>();paper.color=Color.clear;storySkipButton=rect.gameObject.AddComponent<Button>();storySkipButton.targetGraphic=paper;
-            storySkipLabel=UILabel("Skip story label",rect,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(318,48),20,"");storySkipLabel.alignment=TextAnchor.MiddleCenter;var outline=storySkipLabel.gameObject.AddComponent<Outline>();outline.effectColor=new Color(.96f,.93f,.84f,1);outline.effectDistance=new Vector2(1.5f,-1.5f);
+            var paper=rect.gameObject.AddComponent<Image>();storySkipButton=rect.gameObject.AddComponent<Button>();storySkipButton.targetGraphic=paper;
+            storySkipLabel=UILabel("Skip story label",rect,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(318,48),20,"");storySkipStyle=DongbaSceneSkipButton.Attach(storySkipButton,storySkipLabel);
             storySkipButton.onClick.AddListener(()=>{if(Time.unscaledTime<skipConfirmUntil)SkipCurrentSegment();else skipConfirmUntil=Time.unscaledTime+4;});
         }
         bool show=CanSkipSegment&&(!XRTrackingControlsCamera||XRExperienceReady);
         storySkipButton.gameObject.SetActive(show);if(!show)return;
         if(XRTrackingControlsCamera){
             var rect=(RectTransform)storySkipButton.transform;rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(1,0);rect.anchoredPosition=new Vector2(-24,8);rect.sizeDelta=new Vector2(440,60);
-            storySkipLabel.rectTransform.sizeDelta=new Vector2(426,56);XRReadingText(storySkipLabel,26);
-            storySkipLabel.text=N("Hold B · Skip scene","长按 B · 跳过当前剧情")+(skipHold>0?"  "+Mathf.RoundToInt(skipHold/1.3f*100)+"%":"");
-        }else storySkipLabel.text=Time.unscaledTime<skipConfirmUntil?N("Confirm · Skip this scene","确认跳过本段（再点一次）"):N("Skip current scene","跳过当前剧情");
+            XRReadingText(storySkipLabel,26);storySkipStyle.SetMaterial(xrHudInk);
+            storySkipLabel.text=N("Hold B to skip","长按 B 跳过");
+        }else {
+            var rect=(RectTransform)storySkipButton.transform;rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.one;rect.anchoredPosition=new Vector2(-26,-88);rect.sizeDelta=new Vector2(330,52);
+            storySkipLabel.fontSize=20;storySkipStyle.SetMaterial(null);
+            storySkipLabel.text=Time.unscaledTime<skipConfirmUntil?N("Click again to confirm","再次点击确认"):N("Skip scene","跳过剧情");
+        }
+        storySkipStyle.SetPresentation(!XRTrackingControlsCamera&&Time.unscaledTime<skipConfirmUntil,XRTrackingControlsCamera,skipHold/1.3f);
     }
     void ReadStorySkipHold(bool held,bool ready){
         if(!ready||!CanSkipSegment){skipHold=0;skipBReleased=!held;return;}

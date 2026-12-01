@@ -42,7 +42,7 @@ public sealed class NativeBeatExit:MonoBehaviour {
         var c=go.GetComponent<Canvas>();c.renderMode=RenderMode.ScreenSpaceOverlay;c.sortingOrder=80;
         var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1600,900);scaler.matchWidthOrHeight=.5f;
         hint=go.GetComponent<CanvasGroup>();hint.alpha=0;hint.blocksRaycasts=false;hint.interactable=false;
-        var card=DongbaUIStyle.Rect("Road ahead",go.transform,Vector2.one,Vector2.one,new Vector2(-30,-110),new Vector2(374,96));DongbaUIStyle.Plate(card,new Color(1,1,1,.88f));
+        var card=DongbaUIStyle.Rect("Road ahead",go.transform,new Vector2(0,1),new Vector2(0,1),new Vector2(30,-26),new Vector2(374,96));DongbaUIStyle.Plate(card,new Color(1,1,1,.88f));
         hintText=DongbaUIStyle.Label("Continue east",card,"",new Vector2(20,-20),new Vector2(334,58),24);
     }
     void OnEnable(){if(!gates.Contains(this))gates.Add(this);}void OnDisable(){gates.Remove(this);}
