@@ -1,0 +1,27 @@
+以后每轮修复的交付
+
+给用户本轮修改对应的实机视频，直接从相关场景开始，不要求重新走前置剧情。正常速度、正常游玩镜头，保留交互前后和最终结果；字幕留出阅读时间。静态截图不能代替动作和转场验证。
+多个修改可以合成带章节的快速合集，同时保留单段视频。可裁掉无关前置剧情，不倍速、不用测试瞬移冒充真实移动。原声按实际游戏录制，静音场景不后配声音伪装成已有声效。
+PC和PICO/MR区分说明；PC视频不代表已做头显实测。只修录制工具时不重新发布APK或正式留档包。
+
+本轮补录
+
+游戏逻辑基础：40846f5。新增录制工具不改变普通启动和玩法。
+视频目录：Verification/chapter-videos-20261201（本地交付，不加入Git）。
+涵盖两蛇分开后提示、开路台词和步行出口、狐狸绕行及直连分食关、西南提示、板栗推动变色、金粮及步行出口、第四座山入场台词、神鸟告别后步行回卷轴。
+检查点通过既有测试入口在录制前准备；录制中使用正常帧率、键盘输入、原有演出和场景交接。不是从头手工解完整谜题的视频。
+
+录制工具
+
+ChapterVideoCapture/ChapterVideoAudioTap：只在显式创建时工作。1280×720、目标30fps，记录真实时间戳及实际AudioListener混音；单段上限90秒。使用有界缓冲，磁盘不足自动停止。不会在正常游戏中自动开启。
+ObliqueForest.ChapterVideo：仅命令行 --chapter-video-preview 启动本轮八段的检查点录制；追加 --chapter-video-snakes-only 只补录两蛇。必须从工程根目录启动，以保证Verification路径正确。
+录制必须使用空输出目录，已有视频不会被静默覆盖。完整原始BMP序列较大，须留出约30GB空间；确认MP4可播放且已验收后可清理本轮生成的原始帧，保留成片、frames.csv和capture-metrics.txt。
+Tools/encode_chapter_videos.py 按frames.csv的真实间隔编码，显式使用1000Hz图片时间基准避免BMP默认25Hz产生额外重复帧；不压缩时长。文件编码成功后才替换成片。Python标准库即可；ffmpeg可通过PATH或FFMPEG环境变量指定。
+
+示例（已用包含录制工具的Windows测试构建）
+  ForestPrototype.exe --chapter-video-preview -screen-fullscreen 0 -screen-width 1280 -screen-height 720
+  python Tools/encode_chapter_videos.py Verification/chapter-videos-20261201
+
+本轮在既有验证工程中构建并录制，不新建完整项目副本，不替换共享Current运行包。现有PC/APK继续对应40846f5的游戏修复。视频及临时帧被.gitignore的/Verification/规则排除。
+
+验收补充：八段视频已逐时序检查覆盖点并完整解码，采集约29–30fps。局部存在最长约0.37秒采集间隔，保持真实时长，不作为全程无顿帧的性能证明。西南线索、金粮与离场、神鸟离场三段的实际监听器混音为零，成片保留静音。正常游戏逻辑未修改，PICO/MR本轮未做头显录制。
