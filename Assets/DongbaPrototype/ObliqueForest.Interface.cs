@@ -101,7 +101,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             else if(!taughtJump&&Mathf.Abs(Feet.x-RiverX(Feet.z))<4)hint="SPACE   Jump across the river";
             else if(!taughtAxe&&journeyStage==JourneyStage.Hunting)hint="J   Swing the axe";
             else if(!taughtCare&&!StoryModeEnabled)hint="Approach a plant or animal, then press E to care.";
-            else if(!taughtCare&&IsRestorationEnding)hint="Approach a stump, then press E to replant.";
+            else if(!taughtCare&&IsRestorationEnding)hint=RestorationRequiredReplants>0?"Approach a stump, then press E to replant.":"Approach a plant or animal, then press E to care.";
         }
         if(firstStepHint!=null)firstStepHint.text=hint;uiCoreHints.SetActive(hint.Length>0);
         if(uiBoarPlate!=null&&(!explore||DongbaInterface.GameplayBlocked))uiBoarPlate.SetActive(false);

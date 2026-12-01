@@ -24,14 +24,21 @@ public sealed class MRJourneyCheckRunner:MonoBehaviour{
 }
 public partial class ObliqueForest {
     IEnumerator CheckMRJourney(){
+        bool endingOnly=Array.IndexOf(Environment.GetCommandLineArgs(),"--mr-ending-only")>=0;
         bool skipUIOnly=Array.IndexOf(Environment.GetCommandLineArgs(),"--mr-skip-ui-only")>=0;
-        string folder=skipUIOnly?"Verification/mr-skip-ui":"Verification/mr-journey";Directory.CreateDirectory(folder);
+        string folder=endingOnly?"Verification/mr-ending":skipUIOnly?"Verification/mr-skip-ui":"Verification/mr-journey";Directory.CreateDirectory(folder);
         var report=new StringBuilder();bool passed=true;
         void Check(bool ok,string text){passed&=ok;report.AppendLine((ok?"PASS ":"FAIL ")+text);File.WriteAllText(folder+"/checks.txt",report.ToString());Debug.Log((ok?"PASS ":"FAIL ")+text);}
         void RuntimeError(string message,string stack,LogType type){if(type==LogType.Exception||type==LogType.Error)Check(false,"Runtime error: "+message);}
         Application.logMessageReceived+=RuntimeError;
         IEnumerator Wait(Func<bool> condition,float timeout=30){float until=Time.realtimeSinceStartup+timeout;while(!condition()&&Time.realtimeSinceStartup<until)yield return null;}
         IEnumerator Shot(string name){var runner=FindFirstObjectByType<MRJourneyCheckRunner>();runner.View=cam;runner.Actor=body;runner.Pending=folder+"/"+name+".png";while(runner.Pending!=null)yield return null;}
+        if(endingOnly){
+            yield return VerifyRestorationMR(Check,Shot);
+            report.AppendLine("Editor simulated head/controller only; no worn-headset verification. Completion surface is isolated from recovery progression, which is tested by ordinary PC input.");
+            File.WriteAllText(folder+"/checks.txt",report.ToString());
+            Application.logMessageReceived-=RuntimeError;UnityEditor.EditorApplication.Exit(passed?0:1);yield break;
+        }
         if(skipUIOnly){
             yield return VerifyMRSkipUI(Check,Shot);
             report.AppendLine("Editor simulated headset/controller input only. No worn-headset claim. Forest hold calls its existing reader; native hold uses MRPuzzleInput.TestB. Existing skip flow and 1.3-second threshold unchanged.");

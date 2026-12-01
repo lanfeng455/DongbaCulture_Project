@@ -32,7 +32,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
                 // Let the existing return/follow AI enter the shot before greeting it.
                 // If no route is available, use the honest alternative instead of spawning an actor.
                 if(IsRestorationEnding&&Balance<FlourishThreshold-2){narrativeBeat=NarrativeBeat.None;journeyStage=JourneyStage.RestorationPlay;return false;}
-                if(narrativeBeatAge>=2f&&(RestorationAnimalInShot()||narrativeBeatAge>=24f)){
+                if(narrativeBeatAge>=2f&&(RestorationAnimalInShot()||narrativeBeatAge>=10f)){
                     narrativeBeat=NarrativeBeat.None;narrativeClosingDialogue=true;
                     BeginManualStoryDialogue(new[]{RestorationClosingLine()},()=>{narrativeClosingDialogue=false;StartNarrativeBeat(NarrativeBeat.RenewedForest);});
                 }break;
@@ -43,7 +43,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         return narrativeBeat!=NarrativeBeat.AwaitWildlife;
     }
     void NarrativeCamera(ref Vector3 center,ref float zoom){
-        if(!NarrativePreview)return;
+        if(!NarrativePreview&&!IsRestorationEnding)return;
         if(fatherIntroActive){center=HomeStoryCenter;zoom=HomeStoryZoom;}
         if(journeyStage==JourneyStage.RestorationArrival){
             float survey=restorationHomeHold?0:Mathf.SmoothStep(0,1,restorationSurveyAge/1.15f);
@@ -52,11 +52,11 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         }
         if(narrativeBeat==NarrativeBeat.EmptyClearing){center=captureCameraCenter;zoom=6.8f;}
         if(journeyStage==JourneyStage.ReturnForKnife&&shuConfrontationStarted)zoom=5.8f;
-        if(narrativeBeat==NarrativeBeat.RenewedForest){
-            center=(Feet+HearthPosition)*.5f+Vector3.forward;
-            var span=Feet-HearthPosition;
-            zoom=Mathf.Max(10.2f,Mathf.Abs(Vector3.Dot(span,cam.transform.up))*.5f+4,
-                Mathf.Abs(Vector3.Dot(span,cam.transform.right))*.5f/cam.aspect+4);
+        if(narrativeBeat==NarrativeBeat.RenewedForest||narrativeBeat==NarrativeBeat.AwaitWildlife||narrativeClosingDialogue||(IsRestorationEnding&&DongbaInterface.EndingModalOpen)){
+            // Keep the renewed grove and the player readable; never zoom out to a distant home.
+            Vector3 nearby=Vector3.Distance(Feet,restorationClearing)<12?restorationClearing:Feet;
+            center=Vector3.Lerp(Feet,nearby,.24f)+Vector3.forward*.4f;
+            zoom=9.2f;
         }
     }
     DialogueDisplay narrativeSubtitleDisplay;
@@ -66,7 +66,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     }
     void ApplyNarrativePose(){
         RefreshLanguagePresentation();
-        if(!NarrativePreview)return;
+        if(!NarrativePreview&&!IsRestorationEnding)return;
         bool cinematic=StoryModeEnabled&&(NarrativeInputLocked||ManualStoryDialogueActive||fatherIntroActive||RestorationArrivalLocked||journeyStage==JourneyStage.ReturnForKnife);
         // RefreshContextHUD owns visibility; a narrative pose must never reopen hidden HUD.
         if(cinematic||ReelPresentationVisible){if(hudHealth!=null)hudHealth.transform.parent.gameObject.SetActive(false);if(hudArea!=null)hudArea.transform.parent.gameObject.SetActive(false);}
