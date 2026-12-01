@@ -547,6 +547,19 @@ public partial class DialogueDisplay : MonoBehaviour
                 StageActorRegistry.Find(speaker)?.StopMove();
                 break;
 
+            case StageCommandType.AroundPlayerLeft:
+            {
+                var actor = StageActorRegistry.Find(speaker);
+                if (actor == null) break;
+                actor.MoveAroundPlayerLeft();
+                while (actor != null && !actor.HasReachedMoveTarget)
+                {
+                    if (token.IsCancellationRequested) { actor.StopMove(); return; }
+                    await Awaitable.NextFrameAsync(token);
+                }
+                break;
+            }
+
             case StageCommandType.MoveTo:
             {
                 if (float.IsNaN(command.Value))

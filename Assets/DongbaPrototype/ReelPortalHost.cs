@@ -76,7 +76,7 @@ public partial class ReelPortalHost:MonoBehaviour {
     RawImage destinationBackdrop,backdrop,fromActor,toActor;Canvas overlay;RenderTexture backgroundTexture,destinationBackgroundTexture,fromTexture,toTexture;
     CinemachineBrain handoffBrain;CinemachineBrain.UpdateMethods previousBrainUpdate;
     public bool InLevel {get;private set;} public bool IsBusy=>busy||restarting||discardingPrepared||leavingForInterface;
-    public bool PresentationTransitionActive=>busy&&(!InLevel||completed);
+    public bool PresentationTransitionActive=>busy&&(!InLevel||completed||directContinuation);
     public float MaxReelUvError {get;private set;}
     public float LastPositionErrorPixels {get;private set;} public float LastHeightErrorPixels {get;private set;}
     void Awake(){
@@ -116,7 +116,7 @@ public partial class ReelPortalHost:MonoBehaviour {
         handoffBrain=null;
     }
     IEnumerator RestartForestSession(){
-        restarting=true;if(entryRoutine!=null){StopCoroutine(entryRoutine);entryRoutine=null;}
+        directContinuation=false;restarting=true;if(entryRoutine!=null){StopCoroutine(entryRoutine);entryRoutine=null;}
         UnsubscribeCompletion();StopPreparation();RestoreCameraOwnership();ReleaseMRStage();
         // An asynchronous load cannot be cancelled. Finish activation before unloading;
         // never leave Unity's scene-operation queue stalled at allowSceneActivation=false.
@@ -181,7 +181,7 @@ public partial class ReelPortalHost:MonoBehaviour {
         handoffPhase="camera blend";float time=0;Rect current=start;
         while(time<1){
             float dt=DongbaInterface.Instance!=null&&DongbaInterface.Instance.ModalOpen?0:Time.captureFramerate>0?1f/Time.captureFramerate:Time.unscaledDeltaTime;
-            time+=dt/(outgoingReel?2.8f:1.8f);
+            time+=dt/(directContinuation?1.25f:outgoingReel?2.8f:1.8f);
             Vector3 travel=outgoingReel&&controller!=null?controller.transform.position-entryFeet:Vector3.zero;
             if(outgoingReel)EntryTravel=travel.magnitude;
             // Keep the new scene's camera framing, follow damping, and bounds alive,
@@ -206,7 +206,7 @@ public partial class ReelPortalHost:MonoBehaviour {
             Place(backdrop,new Rect(0,0,1,1));backdrop.uvRect=outgoingReel?new Rect(reelScroll,0,1,1):new Rect(Vector2.one*.5f-oldCenter/oldScale,Vector2.one/oldScale);
             Place(destinationBackdrop,new Rect(0,0,1,1));destinationBackdrop.uvRect=outgoingReel?new Rect(Vector2.one*.5f-newCenter/newScale,Vector2.one/newScale):new Rect(0,0,1,1);
             Rect reelUv=outgoingReel?backdrop.uvRect:destinationBackdrop.uvRect;MaxReelUvError=Mathf.Max(MaxReelUvError,(reelUv.size-Vector2.one).magnitude);
-            if(outgoingReel){reelScroll+=WalkInput()*dt*.055f;WalkPaper(dt,1-ease);}
+            if(outgoingReel&&!directContinuation){reelScroll+=WalkInput()*dt*.055f;WalkPaper(dt,1-ease);}
             float t=Mathf.SmoothStep(0,1,time);float appearance=Mathf.SmoothStep(0,1,Mathf.InverseLerp(outgoingReel?.45f:.65f,1,time));fromActor.color=new Color(1,1,1,1-appearance);toActor.color=new Color(1,1,1,appearance);backdrop.color=new Color(1,1,1,1-t);
             yield return null;
         }
@@ -250,10 +250,16 @@ public partial class ReelPortalHost:MonoBehaviour {
         }
         else if((nativeBeatExit=NativeBeatExit.Attach(level))!=null){nativeBeatExit.ExitReached+=OnCompleted;completed=nativeBeatExit.HasExited;}
         else if(director!=null){director.PuzzleCompleted+=OnCompleted;completed=director.IsCompleted;}
-        if(beat4Director!=null){beat4Director.JourneyCompleted+=OnCompleted;completed|=beat4Director.IsJourneyCompleted;}
+        if(beat4Director!=null&&nativeBeatExit==null){beat4Director.JourneyCompleted+=OnCompleted;completed|=beat4Director.IsJourneyCompleted;}
         if(destination!=null&&destinationCamera!=null)yield return MatchActor(start,destinationCamera,destination,true);else {Debug.LogError("Missing destination actor/camera for reel match");HideOverlay();ReleaseTextures();}
         if(controller!=null){controller.enabled=true;controller.SetStageMovementLock(false);}InLevel=true;DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
         while(!completed){yield return null;}
+        if(level.name=="Beat_3 Fox 1"&&!restorationRequested){
+            yield return ContinueFoxToFeeding(false);
+            if(!InLevel)yield break;
+            controller=FindFirstObjectByType<DioramaPlayerController>();destination=controller.BodyRenderer;destinationCamera=Camera.main;
+            while(!completed)yield return null;
+        }
         DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,true);
         if(puzzle1Exit==null)yield return new WaitForSeconds(1);
         if(controller!=null){controller.SetStageMovementLock(true);controller.enabled=false;}

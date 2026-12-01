@@ -31,6 +31,12 @@ namespace DongbaPrototype {public sealed partial class JourneyLinksPreview {
             Check(actionLabel.preferredHeight<=actionLabel.rectTransform.rect.height+1,"Preview action fits in normal view, beat "+i);
             yield return new WaitForEndOfFrame();Check(Shot("beat-"+i),"Actual level frame is rendered, not a blank capture "+i);
             next.onClick.Invoke();until=Time.realtimeSinceStartup+48;
+            if(i==1){
+                while((!host.InLevel||SceneManager.GetActiveScene().name!=scenes[2]||host.DirectContinuationActive)&&Time.realtimeSinceStartup<until)yield return null;
+                Check(host.InLevel&&SceneManager.GetActiveScene().name==scenes[2],"Fox preview continues straight into feeding, without reel interlude");
+                Check(source.JourneyReelNextDestinationIndex==2,"Internal scene advances without marking whole chapter complete");
+                continue;
+            }
             while((host.InLevel||host.PresentationTransitionActive)&&Time.realtimeSinceStartup<until)yield return null;
             Check(!host.InLevel&&!host.PresentationTransitionActive,"Preview button finishes authored intro and uses actual return handoff "+i);
             Check(Mathf.Abs(Time.timeScale-1)<.01f,"Normal time restored after preview skip "+i);
@@ -41,7 +47,7 @@ namespace DongbaPrototype {public sealed partial class JourneyLinksPreview {
         }
         Check(source.JourneyReelNextDestinationIndex==4&&source.JourneyReelNextScene==null,"All four chapters return to the continuing reel");
         yield return new WaitForSecondsRealtime(.5f);
-        Check(Directory.GetFiles(folder,"*.png").Length>=8,"All four level and return screenshots saved");
+        Check(Directory.GetFiles(folder,"*.png").Length>=7,"Four scene and three chapter-return screenshots saved");
         File.WriteAllText(folder+"/checks.txt",report.ToString());Application.Quit(pass?0:1);
     }
 }}

@@ -86,6 +86,7 @@ namespace Ivan.Puzzle
         private bool m_whiteWasPlaced;   // 第一次入位后不再重复触发事件
         private bool m_blackWasPlaced;
         private bool m_started;
+        public bool HasStarted => m_started;
         private bool m_completed;
         private bool m_hasFadedOut;     // 防止 FadeOutCanvas 被调两次（自动 + 手动）
 
@@ -94,6 +95,7 @@ namespace Ivan.Puzzle
 
         private void Start()
         {
+            if(gameObject.scene.name=="Beat_3 Fox 1" && GetComponent<Beat3CluePresentation>()==null)gameObject.AddComponent<Beat3CluePresentation>();
             var canvas = FindTransform(k_canvasName);
             m_whiteRoot = FindTransform(k_whiteRootName);
             m_blackRoot = FindTransform(k_blackRootName);

@@ -33,10 +33,10 @@ MonoBehaviour:
     chineseContent: "\u4F60\u6307\u7684\u662F\u4EC0\u4E48\uFF1F"
     note: "\u8C1C\u9898\u524D\u5BF9\u8BDD"
     manualContinue: 1
-  - speaker: "\u72D0\u72F8"
-    content: "Do you remember nature's rules?"
-    chineseContent: "\u4F60\u8FD8\u8BB0\u5F97\u81EA\u7136\u7684\u89C4\u5219\u5417\uFF1F"
-    note: "\u8C1C\u9898\u524D\u5BF9\u8BDD"
+  - speaker: "\u72d0\u72f8"
+    content: "Do you remember? White belongs above; black belongs below."
+    chineseContent: "\u8fd8\u8bb0\u5f97\u5417\uff1f\u767d\u5f52\u9ad8\u5904\uff0c\u9ed1\u5f52\u4f4e\u5904\u3002"
+    note: "\u8c1c\u9898\u524d\u7ebf\u7d22"
     manualContinue: 1
   - speaker: "\u9AD8\u52D2\u8DA3"
     content: "Nature's rules..."
@@ -53,10 +53,10 @@ MonoBehaviour:
     chineseContent: 
     note: 
     manualContinue: 0
-  - speaker: Gao
-    content: "@\u7B49\u5F850.5\u79D2"
-    chineseContent: 
-    note: 
+  - speaker: "Gao"
+    content: "@\u7b49\u5f850.5\u79d2"
+    chineseContent: ""
+    note: "\u7b49\u73a9\u5bb6\u5230\u4f4d"
     manualContinue: 0
   - speaker: "\u72D0\u72F8"
     content: "White mountains, black waters: white things rise to the realm of gods; black things flow down to the realm of spirits."
@@ -113,35 +113,35 @@ MonoBehaviour:
     chineseContent: 
     note: "\u9AD8\u52D2\u8DA3\u8D70\u5230\u6700\u7EC8\u5BF9\u8BDD\u4F4D"
     manualContinue: 0
-  - speaker: Gao
-    content: "@\u7B49\u5F850.5\u79D2"
-    chineseContent: 
-    note: 
+  - speaker: "Fox"
+    content: "@\u4ee56\u4e3a\u901f\u5ea6\u79fb\u52a8"
+    chineseContent: ""
+    note: "\u72d0\u72f8\u7ed5\u884c\u901f\u5ea6"
     manualContinue: 0
-  - speaker: "\u9AD8\u52D2\u8DA3"
+  - speaker: "Fox"
+    content: "@\u7ed5\u5230\u73a9\u5bb6\u5de6\u4fa7"
+    chineseContent: ""
+    note: "\u4ece\u524d\u65b9\u7ed5\u8fc7\u9ad8\u52d2\u8da3\uff0c\u4fdd\u6301\u4eba\u4e0e\u72d0\u72f8\u7684\u95f4\u8ddd"
+    manualContinue: 0
+  - speaker: "Gao"
+    content: "@\u5411\u5de6\u770b"
+    chineseContent: ""
+    note: "\u72d0\u72f8\u5230\u5de6\u4fa7\u4ee5\u540e\uff0c\u9ad8\u52d2\u8da3\u8f6c\u8eab\u63d0\u95ee"
+    manualContinue: 0
+  - speaker: "Gao"
+    content: "@\u7b49\u5f850.35\u79d2"
+    chineseContent: ""
+    note: ""
+    manualContinue: 0
+  - speaker: "\u9ad8\u52d2\u8da3"
     content: "I have never met a talking fox before. Who are you, and why are you helping me?"
-    chineseContent: "\u6211\u4E4B\u524D\u4ECE\u6765\u6CA1\u89C1\u8FC7\u4F1A\u8BF4\u8BDD\u7684\u72D0\u72F8\u3002\u60A8\u662F\u8C01\uFF0C\u53C8\u4E3A\u4EC0\u4E48\u8981\u5E2E\u6211\uFF1F"
-    note: 
+    chineseContent: "\u6211\u4e4b\u524d\u4ece\u6765\u6ca1\u89c1\u8fc7\u4f1a\u8bf4\u8bdd\u7684\u72d0\u72f8\u3002\u60a8\u662f\u8c01\uff0c\u53c8\u4e3a\u4ec0\u4e48\u8981\u5e2e\u6211\uff1f"
+    note: ""
     manualContinue: 1
-  - speaker: Fox
-    content: "@\u4EE52\u4E3A\u901F\u5EA6\u79FB\u52A8"
-    chineseContent: 
-    note: "\u72D0\u72F8\u5148\u8BBE\u901F\u5EA6"
-    manualContinue: 0
-  - speaker: Fox
-    content: "@\u79FB\u52A8\u5230-36.89"
-    chineseContent: 
-    note: "\u72D0\u72F8\u8D70\u5230\u6700\u7EC8\u5BF9\u8BDD\u4F4D\uFF08\u6839\u7269\u4F53\uFF09"
-    manualContinue: 0
-  - speaker: Gao
-    content: "@\u5411\u5DE6\u770B"
-    chineseContent: 
-    note: "\u9AD8\u52D2\u8DA3\u5DE6\u8F6C\u770B\u7740\u72D0\u72F8"
-    manualContinue: 0
-  - speaker: Gao
-    content: "@\u7B49\u5F850.5\u79D2"
-    chineseContent: 
-    note: 
+  - speaker: "Fox"
+    content: "@\u7b49\u5f850.2\u79d2"
+    chineseContent: ""
+    note: ""
     manualContinue: 0
   - speaker: "\u72D0\u72F8"
     content: "Who knows?"
@@ -169,9 +169,9 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "@\u79FB\u52A8\u5230-53"
+    content: "@\u79FB\u52A8\u5230-85.5"
     chineseContent: 
-    note: "\u73A9\u5BB6\u5411\u53F3\u79BB\u5F00\u753B\u9762"
+    note: "高勒趣向东迈出几步，接分橡子场景"
     manualContinue: 0
   - speaker: "\u72D0\u72F8"
     content: "What a strange person."

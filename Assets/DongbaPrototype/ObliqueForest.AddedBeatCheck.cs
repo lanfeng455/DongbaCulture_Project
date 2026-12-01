@@ -45,7 +45,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             check(portrait is Sprite,"Existing scene glyph supplies subtitle portrait: "+speaker);
         }
         check(gate!=null&&!gate.Ready,"Authored ending gates exit before puzzle completion: "+sceneName);
-        check(NativeBeatExit.Blocks(actor.gameObject.scene,new Vector3(sixth?91:-47,0,0),.24f),"Unsolved route cannot walk out of "+sceneName);
+        check(NativeBeatExit.Blocks(actor.gameObject.scene,new Vector3(gate.ExitX+1,0,0),.24f),"Unsolved route cannot walk out of "+sceneName);
         if(!sixth){
             var puzzle=FindFirstObjectByType<Beat3Puzzle>();
             // Cross the authored introduction threshold, then run its real dialogue/events.
@@ -54,19 +54,51 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             check((bool)SecondField(puzzle,"m_started"),"Fox conversation starts the high/low puzzle");
             if(mr)check(reelPortalHost.MRStage.SpatialCanvasCount>0,"Authored puzzle question has a world-positioned MR canvas");
             yield return new WaitForSeconds(1.1f);
+            var foxClue=puzzle.GetComponent<Beat3CluePresentation>();
+            check(foxClue!=null&&foxClue.HintAlpha>.95f,"Fox puzzle shows acquired high/low clue after introduction");
             var question=GameObject.Find("题目 Canvas");
             check(question!=null,"High/low puzzle retains its authored canvas and glyph targets");
             yield return shot("beat3-question"+(mr?"-mr":"-pc"));
+            if(mr&&foxClue!=null){
+                // A normal tabletop gaze intentionally leaves the fixed reading wall
+                // above the view. Verify it by looking up, without moving the wall.
+                yield return new WaitForSeconds(2.7f);
+                var savedHead=cam.transform.rotation;bool wasChinese=DongbaLanguage.Chinese;
+                var label=(UnityEngine.UI.Text)SecondField(foxClue,"text");
+                cam.transform.LookAt(label.rectTransform.TransformPoint(label.rectTransform.rect.center));
+                foreach(var lang in new[]{DongbaLocale.Chinese,DongbaLocale.English}){
+                    DongbaLanguage.Set(lang,false);yield return null;yield return null;
+                    var corners=new Vector3[4];label.rectTransform.GetWorldCorners(corners);bool fits=true;
+                    foreach(var c in corners){var v=cam.WorldToViewportPoint(c);fits&=v.z>0&&v.x>0&&v.x<1&&v.y>0&&v.y<1;}
+                    check(fits&&label.preferredHeight<=label.rectTransform.rect.height+1,"Looking up reveals readable fixed fox clue "+lang);
+                    yield return shot("fox-clue-reading-"+lang);
+                }
+                DongbaLanguage.Set(wasChinese?DongbaLocale.Chinese:DongbaLocale.English,false);cam.transform.rotation=savedHead;
+            }
             var white=(Transform)SecondField(puzzle,"m_whiteBody");var black=(Transform)SecondField(puzzle,"m_blackBody");
             var whiteSlot=(Beat4TriggerZone)SecondField(puzzle,"m_whiteSlot");var blackSlot=(Beat4TriggerZone)SecondField(puzzle,"m_blackSlot");
             check(whiteSlot.gameObject.scene==puzzle.gameObject.scene&&blackSlot.gameObject.scene==puzzle.gameObject.scene,"Runtime slots belong to Beat3 and unload with it");
             PutBody(white.GetComponent<Rigidbody>(),blackSlot.transform.position);PutBody(black.GetComponent<Rigidbody>(),whiteSlot.transform.position);yield return new WaitForSeconds(.3f);
             check(!puzzle.IsCompleted,"Reversed high/low arrangement does not solve");
+            var foxProbe=FoxBlockingProbe.Begin(actor);
             PutBody(white.GetComponent<Rigidbody>(),whiteSlot.transform.position);PutBody(black.GetComponent<Rigidbody>(),blackSlot.transform.position);yield return new WaitForSeconds(.3f);
             check(puzzle.IsCompleted&&reelPortalHost.InLevel&&!gate.Ready,"Correct real colliders solve but keep the closing fox scene running");
             yield return shot("beat3-correct-positions"+(mr?"-mr":"-pc"));
-            yield return FinishAuthoredDialogue();yield return AddedWait(()=>gate.Ready,6);
+            float reelBefore=JourneyReelProgress;
+            yield return FinishAuthoredDialogue();
+            foxProbe.Report(check);
+            yield return AddedWait(()=>reelPortalHost.InLevel&&!reelPortalHost.DirectContinuationActive&&SceneManager.GetActiveScene().name=="Beat_4 Bear and Pig",30);
+            check(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_4 Bear and Pig"&&!SceneManager.GetSceneByName("Beat_3 Fox 1").isLoaded,"Fox closing dialogue directly enters feeding scene without walking to another exit");
+            check(JourneyReelNextDestinationIndex==2&&Mathf.Abs(JourneyReelProgress-reelBefore)<.01f,"Direct continuation preserves reel position and advances only internal scene index");
+            check(!gameObject.activeInHierarchy,"Forest/reel source stays inactive through the internal scene change");
+            yield return shot("fox-direct-feeding"+(mr?"-mr":"-pc"));yield break;
         }else{
+            var arrival=FindFirstObjectByType<Beat6Arrival>();float arrivalX=body.position.x;
+            yield return AddedWait(()=>arrival!=null&&arrival.HasStarted,8);
+            DialogueDisplay.Instance.CompleteCurrentLine();yield return new WaitForSecondsRealtime(.65f);
+            check(arrival!=null&&arrival.HasStarted&&(DialogueDisplay.Instance.SubtitleText.text.Contains("第四座山")||DialogueDisplay.Instance.SubtitleText.text.ToLowerInvariant().Contains("fourth")),"Fourth-hill line begins on arrival without player walking");
+            yield return shot("beat6-arrival"+(mr?"-mr":"-pc"));yield return FinishAuthoredDialogue();
+            check(arrival.HasFinished&&Mathf.Abs(body.position.x-arrivalX)<.15f,"Arrival dialogue releases control without scripted travel");
             var delivered=AddedSequence("Beat 6 Nuts Delivered");
             PutBody(body,new Vector3(77.5f,0,0));yield return new WaitForSeconds(.3f);
             check(!delivered.HasFired,"Walking past delivery area cannot bypass three pine nuts");
@@ -93,7 +125,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         }
         check(gate.Ready&&reelPortalHost.InLevel&&!gate.HasExited,"Completed ending restores control and waits for eastward walking");
         yield return shot("beat"+(sixth?6:3)+"-exit-ready"+(mr?"-mr":"-pc"));
-        if(sixth)PutBody(body,new Vector3(84,0,0));
+        yield return new WaitForSecondsRealtime(.8f);
+        check(reelPortalHost.InLevel&&!gate.HasExited,"Standing still after final bird dialogue does not return to reel");
+        if(sixth)PutBody(body,new Vector3(gate.ExitX-8,0,0));
         float until=Time.realtimeSinceStartup+15;
         while(reelPortalHost.InLevel&&Time.realtimeSinceStartup<until){AddedMove(mr,keyboard,true);yield return null;}
         AddedMove(mr,keyboard,false);

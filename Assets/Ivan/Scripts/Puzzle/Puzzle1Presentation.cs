@@ -24,12 +24,13 @@ namespace Ivan.Puzzle
         DialogueDisplay dialogueDisplay;
         DialogueLibrarySO clueLibrary;
         readonly List<CaveLight> caveLights = new();
-        int learnedClues, languageRevision = -1;
+        int learnedClues, languageRevision = -1, guidancePhaseRevision = -1;
         const int HeightClue = 1, GazeClue = 2;
         public float ExitX => m_exitX;
         public bool Locked => director != null && (!director.IsCompleted || (exitJourney != null && !exitJourney.ExitReady));
         public float HintAlpha => hints == null ? 0 : hints.alpha;
         public string Instruction => instruction == null ? "" : instruction.text;
+        public RectTransform HintCard => instruction == null ? null : instruction.transform.parent as RectTransform;
         public int LearnedClueCount => ((learnedClues & HeightClue) != 0 ? 1 : 0) + ((learnedClues & GazeClue) != 0 ? 1 : 0);
 
         sealed class CaveLight
@@ -114,7 +115,7 @@ namespace Ivan.Puzzle
             scaler.matchWidthOrHeight = .5f;
             hints = root.GetComponent<CanvasGroup>();
             hints.alpha = 0; hints.blocksRaycasts = false; hints.interactable = false;
-            var card = DongbaUIStyle.Rect("Clue", root.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -26), new Vector2(374, 158));
+            var card = DongbaUIStyle.Rect("Clue", root.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-30, -128), new Vector2(374, 158));
             DongbaUIStyle.Plate(card, new Color(1, 1, 1, .78f));
             title = DongbaUIStyle.Label("Remembered words", card, "", new Vector2(18, -12), new Vector2(338, 26), 16);
             title.color = DongbaUIStyle.Muted;
@@ -147,19 +148,30 @@ namespace Ivan.Puzzle
             // A completed range can still have a lingering/fading subtitle on screen.
             bool dialogue = dialogueDisplay != null && (dialogueDisplay.IsPlaying ||
                 (dialogueDisplay.SubtitlePanel != null && dialogueDisplay.SubtitlePanel.gameObject.activeInHierarchy));
-            bool shown = learnedClues != 0 && !director.IsCompleted && player.transform.position.x >= m_hintStartX &&
+            // Before learning the red-stone clue the newly separated pair makes
+            // room for investigation. After solving, the same corner points out
+            // the opened route, rather than quietly hiding every instruction.
+            int guidancePhase = director.IsCompleted ? (exitJourney != null && exitJourney.ExitReady && !exitJourney.HasExited ? 2 : 3)
+                : director.HasSplit && (learnedClues & GazeClue) == 0 ? 1 : 0;
+            bool shown = (guidancePhase == 1 || guidancePhase == 2 || (guidancePhase == 0 && learnedClues != 0)) && player.transform.position.x >= m_hintStartX &&
                          player.transform.position.x < m_exitX + 6f &&
                          !dialogue && !DongbaInterface.GameplayBlocked &&
                          (portal == null || !portal.PresentationTransitionActive);
             hints.alpha = Mathf.MoveTowards(hints.alpha, shown ? 1 : 0, Time.unscaledDeltaTime * 7);
-            if (languageRevision != DongbaLanguage.Revision)
+            if (languageRevision != DongbaLanguage.Revision || guidancePhaseRevision != guidancePhase)
             {
                 languageRevision = DongbaLanguage.Revision;
+                guidancePhaseRevision = guidancePhase;
                 bool zh = DongbaLanguage.Chinese;
-                title.text = zh ? "记下的话" : "REMEMBERED WORDS";
+                title.text = guidancePhase == 1 || guidancePhase == 2 ? (zh ? "前方的路" : "THE WAY AHEAD") : (zh ? "记下的话" : "REMEMBERED WORDS");
                 instruction.text = (learnedClues & HeightClue) != 0 ? (zh ? "白归高处，黑归低处。" : "White above, black below.") : "";
                 if ((learnedClues & GazeClue) != 0)
                     instruction.text += (instruction.text.Length > 0 ? "\n" : "") + (zh ? "两蛇始终相望。\n红石或许能派上用场。" : "Neither snake looks away.\nThe red stones may help.");
+                if (guidancePhase == 1)
+                    instruction.text += (instruction.text.Length > 0 ? "\n" : "") + (zh ? "走到道路尽头。" : "Walk to the end of the path.");
+                if (guidancePhase == 2)
+                    instruction.text = zh ? "走到道路尽头，继续向东。" : "Follow the open path east.";
+                if (guidancePhase == 3) instruction.text = "";
                 controls.text = MRPuzzleInput.Active ? (zh ? "左摇杆  移动　·　A  对话　·　B  操作说明" : "Left stick  Move   ·   A  Dialogue   ·   B  Controls") : zh ? "WASD / 方向键  移动　·　任意键  对话　·　Esc  菜单"
                     : "WASD / Arrows  Move   ·   Any key  Dialogue   ·   Esc  Menu";
             }

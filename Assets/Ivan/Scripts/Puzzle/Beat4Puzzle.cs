@@ -29,7 +29,7 @@ namespace Ivan.Puzzle
     //
     // 挂载：无需手动挂载，载入 Beat_4 时 Boot() 自动装配到场景根。
     // 撞树锚点：场景里名为「Beat 4 Bump Anchor 野猪 / 熊」的空物体，可在编辑器里直接拖。
-    public class Beat4Puzzle : MonoBehaviour
+    public partial class Beat4Puzzle : MonoBehaviour
     {
         private const string k_sceneKeyword = "Beat_4";
         private const string k_axeRootName = "Dictionary Axe 斧头";
@@ -544,6 +544,7 @@ namespace Ivan.Puzzle
                 clone.transform.position = m_nutGlyph.position + offset;
                 clone.transform.localScale = m_nutGlyphBaseScale * m_halfScale;
                 MakePushable(clone);
+                ConfigureNutHalfFeedback(clone);
 
                 // 食物必须能穿过空气墙，否则玩家被墙挡住就送不到巨兽那儿
                 IgnoreAirWallFor(clone.GetComponent<Collider>());
@@ -634,6 +635,7 @@ namespace Ivan.Puzzle
         private void Deliver(Half half, Beast beast)
         {
             half.Delivered = true;
+            half.Root.GetComponent<PushableRock>()?.SetPushFeedback(false, false);
 
             // 食物不再参与物理（关碰撞体，别挡路）
             var body = half.Root.GetComponent<Rigidbody>();
@@ -861,14 +863,7 @@ namespace Ivan.Puzzle
             m_grainObject = grain.gameObject;
             m_grainObject.SetActive(false);
 
-            // 金粮的外形复用板栗贴图染成金色；美术要换成专属贴图时直接改场景里的 SpriteRenderer
-            var grainRenderer = m_grainObject.GetComponent<SpriteRenderer>();
-            if (grainRenderer != null && m_dustSprite != null)
-            {
-                grainRenderer.sprite = m_dustSprite;
-                grainRenderer.color = new Color(1f, 0.86f, 0.32f, 1f);
-                grainRenderer.sortingOrder = m_dustOrder + 2;
-            }
+            ApplyGoldenGrainPresentation();
 
             m_grainZone = m_grainObject.GetComponent<Beat4TriggerZone>();
             if (m_grainZone != null)
@@ -921,7 +916,7 @@ namespace Ivan.Puzzle
             end.y = start.y;
 
             m_grainObject.transform.position = start;
-            m_grainObject.transform.localScale = Vector3.one * 0.6f;
+            ResetGoldenGrainPose();
             m_grainObject.SetActive(true);
 
             await PushGrainAsync(end);
@@ -1028,13 +1023,14 @@ namespace Ivan.Puzzle
                 Vector3 position = Vector3.Lerp(start, end, Mathf.SmoothStep(0f, 1f, t));
                 position.y = start.y + Mathf.Sin(t * Mathf.PI) * 0.35f;
                 grain.position = position;
-                grain.Rotate(Vector3.up, 360f * Time.deltaTime, Space.World);
+                grain.rotation = m_grainFrontRotation;
 
                 await Awaitable.NextFrameAsync();
             }
 
             if (grain == null) return;
             grain.position = end;
+            grain.rotation = m_grainFrontRotation;
         }
 
         // ---------- 撞退（防跳关） ----------

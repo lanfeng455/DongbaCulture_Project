@@ -86,6 +86,7 @@ public partial class ObliqueForest {
             float addedBefore=JourneyReelProgress;
             if(index==1||index==3){
                 yield return VerifyAddedBeat(index==3,true,null,Check,Shot);
+                if(index==1){Check(XRPuzzleActive&&MRPuzzleInput.Active&&host.MRStage!=null,"Fox continuation keeps a spatial MR stage");Check(Vector3.Distance(origin.position,originPosition)<.001f&&Quaternion.Angle(origin.rotation,originRotation)<.001f,"Direct fox transition keeps physical tracking origin fixed");continue;}
             }else{
             var actor=FindFirstObjectByType<DioramaPlayerController>();
             foreach(var sequence in FindObjectsByType<StorySequencePlayer>(FindObjectsSortMode.None))sequence.enabled=false;
@@ -151,12 +152,23 @@ public partial class ObliqueForest {
                 var puzzle=FindFirstObjectByType<PuzzleDirectorBase>();PreparePuzzleExitForVerification(puzzle);
                 typeof(PuzzleDirectorBase).GetMethod("CompletePuzzle",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(puzzle,null);
                 var exit=puzzle.GetComponent<Puzzle1ExitJourney>();yield return Wait(()=>exit.ExitReady,16);
-                MRPuzzleInput.TestMove=Vector2.right;yield return Wait(()=>!host.IsBusy,18);MRPuzzleInput.TestMove=Vector2.zero;
+                yield return FinishAuthoredDialogue();MRPuzzleInput.TestMove=Vector2.right;yield return Wait(()=>!host.IsBusy,18);MRPuzzleInput.TestMove=Vector2.zero;
                 Check(!host.InLevel&&!host.IsBusy,"After solve, controller walks through real exit before return");
             }else{
                 // Existing PC second-puzzle regression exercises actual fruit/grain triggers.
-                typeof(ReelPortalHost).GetMethod("OnCompleted",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(host,null);yield return Wait(()=>!host.IsBusy,15);
-                Check(!host.InLevel,"Second puzzle completion uses MR return path");
+                var feeding=FindFirstObjectByType<Beat4Puzzle>();
+                // Match the whole completed-feeding state in this MR input fixture;
+                // PC separately exercises real nut delivery and grain pickup triggers.
+                typeof(Beat4Puzzle).GetField("m_isSolved",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(feeding,true);
+                typeof(Beat4Puzzle).GetField("m_hasGrain",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(feeding,true);
+                foreach(var beast in (System.Collections.IEnumerable)SecondField(feeding,"m_beasts"))beast.GetType().GetField("HasFood").SetValue(beast,true);
+                var airWall=(BoxCollider)SecondField(feeding,"m_airWall");if(airWall!=null)airWall.enabled=false;
+                typeof(Beat4Puzzle).GetProperty("IsJourneyCompleted").SetValue(feeding,true);
+                var exit=actor.GetComponent<NativeBeatExit>();yield return Wait(()=>exit.Ready,5);yield return new WaitForSeconds(.8f);
+                Check(host.InLevel&&!exit.HasExited,"MR feeding farewell waits for manual exit walking");
+                PutBody(rb,new Vector3(exit.ExitX-6,0,0));MRPuzzleInput.TestMove=Vector2.right;
+                yield return Wait(()=>!host.InLevel,12);MRPuzzleInput.TestMove=Vector2.zero;yield return Wait(()=>!host.IsBusy,15);
+                Check(!host.InLevel,"Second puzzle returns only after controller walks through path end");
             }
             }
             Check(!XRPuzzleActive&&!MRPuzzleInput.Active&&cam.CompareTag("MainCamera")&&cam.targetTexture==null,"Return releases input and restores eye ownership "+index);

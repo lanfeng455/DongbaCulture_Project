@@ -36,6 +36,7 @@ namespace Ivan.Puzzle
         public event Action ExitReached;
         public bool ExitReady { get; private set; }
         public bool HasExited { get; private set; }
+        public bool DepartureDialogueShown { get; private set; }
         public bool IsRevealing => started && !ExitReady;
         public float ExitX => m_exitX;
         public Vector3 ExitPosition => new Vector3(m_exitX, 0f, m_pathCenterZ);
@@ -124,8 +125,17 @@ namespace Ivan.Puzzle
             yield return new WaitForSeconds(.35f);
             if (view != null) yield return Pan(view.transform.position, returnCameraPosition, m_returnDuration);
             RestoreCamera();
-            ReleaseMovement();
             ExitReady = true;
+            // This is the character's intention, not a second gameplay tutorial.
+            var dialogue = DialogueDisplay.Instance;
+            if (dialogue != null && dialogue.gameObject.scene == gameObject.scene)
+            {
+                DepartureDialogueShown = true;
+                dialogue.PlayBilingualLine("Gao", "The way is clear. On to the next hill.", "路通了，继续去下一座山吧。", true);
+                while (dialogue != null && dialogue.IsPlaying) yield return null;
+                if (dialogue != null) dialogue.HideDialogue();
+            }
+            ReleaseMovement();
             crossedFromInside = player != null && player.transform.position.x < m_exitX;
             opening = null;
         }
@@ -144,7 +154,8 @@ namespace Ivan.Puzzle
 
         void Update()
         {
-            if (!ExitReady || HasExited || player == null || !director.IsCompleted) return;
+            if (!ExitReady || HasExited || player == null || !director.IsCompleted || movementOwned ||
+                (DialogueDisplay.Instance != null && DialogueDisplay.Instance.IsPlaying)) return;
             Vector3 feet = player.transform.position;
             if (feet.x < m_exitX) crossedFromInside = true;
             // Do not auto-leave on solve, from a debug teleport outside, or by skirting the road.

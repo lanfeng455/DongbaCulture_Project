@@ -87,6 +87,7 @@ namespace Ivan.Diorama
             }
         }
         public bool CinematicActive => CameraHandoff || m_stageMovementLocked || m_useAutoMoveInput;
+        public bool IsWalkingEastManually => !CinematicActive && m_moveInput.x > .05f;
 
         public SpriteRenderer BodyRenderer=>m_bodyImage;
         private SpriteRenderer m_bodyImage;

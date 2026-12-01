@@ -59,6 +59,10 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         while(Balance>-10)RegisterDamage();if(storyFatherRoot!=null)storyFatherRoot.gameObject.SetActive(false);
         journeyStage=JourneyStage.EastJourney;EnsureAfterCapturePresentation();EnsureEastPaperContinuation();player.position=new Vector3(28,0,0);FollowPlayerCamera(100);
     }
+    public void AdvanceFoxToFeedingPart(){
+        // Beat3 is the introduction to Beat4, not another reel chapter.
+        if(journeyReelNextDestination==1)journeyReelNextDestination=2;
+    }
     void ResetJourneyReel(){RestoreReelEnvironment();reelActorScale=1;RestoreReelPlayer();journeyReelFocus=0;journeyReelNextDestination=0;journeyReelNextCheckpoint=-1;journeyReelReturnProgress=0;if(journeyReelGroup!=null)journeyReelGroup.alpha=0;}
     void EnsureJourneyReel(){
         if(journeyReelCanvas!=null)return;
@@ -100,7 +104,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
                 // This callback prepares the return image; IsBusy remains true until the
                 // camera handoff finishes, preventing an immediate second entry.
                 journeyReelReturnProgress=JourneyReelProgress;
-                journeyReelNextDestination=destinationIndex+1;
+                journeyReelNextDestination=Mathf.Max(destinationIndex,journeyReelNextDestination)+1;
                 journeyReelNextCheckpoint=journeyReelReturnProgress+JourneyReelInterludePixels;
                 journeyStage=JourneyStage.EastJourney;storyCurtain=0;scrollFadeAge=0;FollowPlayerCamera(100);
             });

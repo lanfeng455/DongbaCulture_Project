@@ -146,8 +146,8 @@ MonoBehaviour:
     position: {x: 2660, y: 60}
     entry: 0
     speaker: "\u9AD8\u52D2\u8DA3"
-    zh: "\uFF08\u8FD9\u91CC\u8BF4\u4E0D\u5B9A\u80FD\u6709\u628A\u677F\u6817\u5F04\u4E0B\u6765\u7684\u5DE5\u5177\u3002\uFF09"
-    en: "(Perhaps there is a tool nearby that could bring the chestnuts down.)"
+    zh: "\uff08\u8fd9\u91cc\u8bf4\u4e0d\u5b9a\u80fd\u6709\u628a\u677f\u6817\u5f04\u4e0b\u6765\u7684\u5de5\u5177\u3002\u897f\u5357\u65b9\u7684\u6811\u4e1b\u8fb9\u597d\u50cf\u6709\u4ec0\u4e48\u4e1c\u897f\u3002\uff09"
+    en: "(Perhaps a tool could bring the chestnuts down. There seems to be something by the trees to the southwest.)"
     note: ""
     next: beat4-introduction-end
     otherwise:
@@ -412,7 +412,7 @@ MonoBehaviour:
     position: {x: 840, y: 900}
     entry: 0
     speaker: "\u767D\u91CE\u732A"
-    zh: "\u7EE7\u7EED\u524D\u8FDB\u5427\uFF0C\u795D\u4F60\u4E00\u8DEF\u987A\u98CE\uFF01"
+    zh: "\u7ee7\u7eed\u524d\u8fdb\u5427\u3002\u795d\u4f60\u4e00\u8def\u987a\u98ce\uff01"
     en: "Keep going. May your journey be safe!"
     note: ""
     next: beat4-grain-pickup-end

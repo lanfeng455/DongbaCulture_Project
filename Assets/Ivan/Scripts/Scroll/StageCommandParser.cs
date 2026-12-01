@@ -14,6 +14,7 @@ namespace Ivan.Scroll
         Hide,
         StopCameraFollow,   // 相机取消跟随玩家，由外部接管
         ResumeCameraFollow, // 恢复相机跟随玩家
+        AroundPlayerLeft,   // 从玩家前方绕到左侧，完成才继续对白
     }
 
     public readonly struct StageCommand
@@ -50,6 +51,11 @@ namespace Ivan.Scroll
 
             text = text.TrimStart('@').Trim();   // 兼容「@ 隐藏」这类带空格写法
 
+            if (text.StartsWith("绕到玩家左侧"))
+            {
+                command = new StageCommand(StageCommandType.AroundPlayerLeft, 0f);
+                return true;
+            }
             if (text.StartsWith("向右看"))
             {
                 command = new StageCommand(StageCommandType.FaceRight, 1f);

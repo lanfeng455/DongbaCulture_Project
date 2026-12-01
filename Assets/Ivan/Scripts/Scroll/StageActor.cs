@@ -36,7 +36,7 @@ namespace Ivan.Scroll
         public string ActorName => m_actorName;
 
         // 定点移动是否已完成（没有进行中的目标即视为已到达）
-        public bool HasReachedMoveTarget => !m_hasMoveTarget;
+        public bool HasReachedMoveTarget => !m_hasMoveTarget && !m_detouring;
 
         private void Awake()
         {
@@ -74,6 +74,7 @@ namespace Ivan.Scroll
         {
             if(DongbaPrototype.DongbaInterface.GameplayBlocked)return;
             RestorePaperPose();
+            if (UpdatePlayerDetour()) return;
             if (m_hasMoveTarget)
             {
                 // 定点移动：朝目标局部 X 走，到达即停（装饰性行走，不参与物理碰撞）
@@ -157,6 +158,7 @@ namespace Ivan.Scroll
         {
             m_moveSpeed = 0f;
             m_hasMoveTarget = false;
+            m_detouring = false;
         }
 
         // @移动到x：走到目标 X 才继续下一行。目标为父物体局部坐标 X
