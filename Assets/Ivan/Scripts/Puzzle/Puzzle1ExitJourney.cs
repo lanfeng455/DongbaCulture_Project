@@ -13,6 +13,8 @@ namespace Ivan.Puzzle
     {
         [SerializeField] GameObject m_upperStone;
         [SerializeField] GameObject m_lowerStone;
+        [SerializeField] GameObject m_upperOuterStone;
+        [SerializeField] GameObject m_lowerOuterStone;
         [SerializeField] InkRevealCurtain m_curtain;
         [SerializeField] float m_exitX = 101f;
         [SerializeField] float m_pathCenterZ = 1.45f;
@@ -30,7 +32,7 @@ namespace Ivan.Puzzle
         Vector3 returnCameraPosition;
         Quaternion returnCameraRotation;
         float returnCameraZoom;
-        Vector3 upperStart, lowerStart;
+        Vector3 upperStart, lowerStart, upperOuterStart, lowerOuterStart;
         Coroutine opening;
 
         public event Action ExitReached;
@@ -43,6 +45,8 @@ namespace Ivan.Puzzle
         public float StoneOpeningProgress { get; private set; }
         public float UpperStoneTravel => m_upperStone == null ? 0 : Vector3.Distance(upperStart, m_upperStone.transform.position);
         public float LowerStoneTravel => m_lowerStone == null ? 0 : Vector3.Distance(lowerStart, m_lowerStone.transform.position);
+        public float UpperOuterStoneTravel => m_upperOuterStone == null ? 0 : Vector3.Distance(upperOuterStart, m_upperOuterStone.transform.position);
+        public float LowerOuterStoneTravel => m_lowerOuterStone == null ? 0 : Vector3.Distance(lowerOuterStart, m_lowerOuterStone.transform.position);
 
         void Awake()
         {
@@ -59,8 +63,33 @@ namespace Ivan.Puzzle
                 if (view == null) view = root.GetComponentInChildren<Camera>();
                 if (m_curtain == null) m_curtain = root.GetComponentInChildren<InkRevealCurtain>();
             }
+            ResolveStonePairs();
             if (scroll != null) scroll.DisableAutomaticCompletionWalk();
             if (director.IsCompleted) BeginOpening();
+        }
+
+        void ResolveStonePairs()
+        {
+            // The authored gate is one four-glyph prefab. Pair each bound inner stone
+            // with its outward sibling, never a nearby unrelated landscape glyph.
+            if (m_upperOuterStone == null) m_upperOuterStone = FindOutwardSibling(m_upperStone, 1f);
+            if (m_lowerOuterStone == null) m_lowerOuterStone = FindOutwardSibling(m_lowerStone, -1f);
+        }
+
+        static GameObject FindOutwardSibling(GameObject inner, float direction)
+        {
+            if (inner == null || inner.transform.parent == null) return null;
+            GameObject nearest = null;
+            float bestDistance = float.PositiveInfinity;
+            foreach (Transform sibling in inner.transform.parent)
+            {
+                if (sibling.gameObject == inner || sibling.GetComponent<DioramaObstacle>() == null ||
+                    sibling.GetComponent<SpriteRenderer>() == null) continue;
+                Vector3 offset = sibling.position - inner.transform.position;
+                if (offset.z * direction <= 0f || Mathf.Abs(offset.x) > .5f) continue;
+                if (offset.sqrMagnitude < bestDistance) { bestDistance = offset.sqrMagnitude; nearest = sibling.gameObject; }
+            }
+            return nearest;
         }
 
         void BeginOpening()
@@ -106,8 +135,11 @@ namespace Ivan.Puzzle
                 yield return Pan(returnCameraPosition, returnCameraPosition + gate - focus, m_panDuration);
             }
 
+            ResolveStonePairs();
             upperStart = m_upperStone == null ? Vector3.zero : m_upperStone.transform.position;
             lowerStart = m_lowerStone == null ? Vector3.zero : m_lowerStone.transform.position;
+            upperOuterStart = m_upperOuterStone == null ? Vector3.zero : m_upperOuterStone.transform.position;
+            lowerOuterStart = m_lowerOuterStone == null ? Vector3.zero : m_lowerOuterStone.transform.position;
             if (m_curtain != null) m_curtain.Reveal();
             float age = 0;
             while (age < m_stoneMoveDuration)
@@ -115,9 +147,14 @@ namespace Ivan.Puzzle
                 age += Time.deltaTime;
                 float t = Smooth(age / m_stoneMoveDuration);
                 StoneOpeningProgress = t;
-                // Move the original glyphs, including their obstacle footprints, to the sides.
-                if (m_upperStone != null) m_upperStone.transform.position = upperStart + new Vector3(.5f, 0, 5f) * t;
-                if (m_lowerStone != null) m_lowerStone.transform.position = lowerStart + new Vector3(.5f, 0, -5f) * t;
+                // Each pair is translated as a unit: no inner stone passes through its
+                // stationary neighbour. Child obstacle footprints travel with the glyphs.
+                Vector3 offset = Vector3.forward * (5f * t);
+                if (m_upperStone != null) m_upperStone.transform.position = upperStart + offset;
+                if (m_upperOuterStone != null) m_upperOuterStone.transform.position = upperOuterStart + offset;
+                if (m_lowerStone != null) m_lowerStone.transform.position = lowerStart - offset;
+                if (m_lowerOuterStone != null) m_lowerOuterStone.transform.position = lowerOuterStart - offset;
+                Physics.SyncTransforms();
                 yield return null;
             }
             StoneOpeningProgress = 1;
