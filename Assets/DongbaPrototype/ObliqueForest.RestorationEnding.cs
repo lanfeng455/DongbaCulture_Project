@@ -10,7 +10,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     public bool IsRestorationPreviewRun=>restorationPreviewRun;
     int RestorationLivingReplants {get {int n=0;foreach(var t in restorationStumps)if(t.health>0)n++;return n;}}
     int RestorationGrownReplants {get {int n=0;foreach(var t in restorationStumps)if(t.health>0&&t.targetScale>=.85f&&t.art.localScale.y>=t.initialScale.y*.84f)n++;return n;}}
-    bool RestorationReadyToClose=>RestorationLivingReplants>=RestorationRequiredReplants&&RestorationGrownReplants>=RestorationRequiredReplants&&Balance>=FlourishThreshold&&ecologyVisual>.8f;
+    bool RestorationReadyToClose=>RestorationLivingReplants>=RestorationRequiredReplants&&RestorationGrownReplants>=RestorationRequiredReplants&&Balance>=FlourishThreshold&&ecologyVisual>.95f;
     int RestorationRequiredReplants=>Mathf.Min(2,restorationStumps.Count);
     string restorationReturnCheck="not requested";
     bool IsRestorationEnding=>StoryModeEnabled&&(journeyStage==JourneyStage.RestorationArrival||journeyStage==JourneyStage.RestorationPlay||journeyStage==JourneyStage.RestorationComplete);
@@ -62,7 +62,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         }
         int grown=RestorationGrownReplants;
         foreach(var tree in restorationStumps)if(tree.health>0)restorationReplanted.Add(tree);
-        if(clock>=restorationWildlifeAt){restorationWildlifeAt=clock+(TryRestoreWildlife(grown)?12:3);}
+        if(clock>=restorationWildlifeAt){restorationWildlifeAt=clock+(TryRestoreWildlife(grown)?(RestorationFinaleActive?3.5f:12):3);}
         if(journeyStage==JourneyStage.RestorationPlay&&RestorationReadyToClose&&Vector3.Distance(Feet,ForestSpawn)<6){
             journeyStage=JourneyStage.RestorationComplete;BeginNarrativeClosing();ForestRestorationCompleted?.Invoke();
         }

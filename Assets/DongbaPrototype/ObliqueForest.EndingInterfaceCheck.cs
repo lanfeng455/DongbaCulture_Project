@@ -21,6 +21,19 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         xrSimX=false;yield return null;yield return null;xrSimX=true;yield return null;yield return null;xrSimX=false;yield return null;
         check(tree.health>0&&careCount==before+1,"MR X actually replants an original stump through normal input");
         check(Vector3.Distance(cam.transform.position,headPosition)<.001f&&Quaternion.Angle(cam.transform.rotation,headRotation)<.01f,"MR return and replant never move the tracked head");
+        // Finale-only fixture: score/growth staged, but motion and controller dialogue use runtime paths.
+        foreach(var t in restorationStumps){t.health=3;t.targetScale=1;t.art.localScale=t.initialScale;}
+        careCount=damageCount+FlourishThreshold;ecologyVisual=1;player.position=ForestSpawn;lastDryPosition=Feet;
+        journeyStage=JourneyStage.RestorationComplete;BeginNarrativeClosing();
+        check(CircleCapacity==6,"MR shares the six-animal restored-forest circle");
+        narrativeBeat=NarrativeBeat.None;narrativeClosingDialogue=true;
+        BeginManualStoryDialogue(RestorationClosingLines(),()=>{narrativeClosingDialogue=false;StartNarrativeBeat(NarrativeBeat.RenewedForest);});
+        DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return new WaitForSecondsRealtime(2);
+        check(manualStoryLines.Length==6&&!InterfaceEndingReady,"MR reflection has six manual lines before ending");
+        check(Vector3.Distance(cam.transform.position,headPosition)<.001f&&Quaternion.Angle(cam.transform.rotation,headRotation)<.01f,"MR finale never pulls the tracked head to a cinematic position");
+        yield return shot("00-finale-reflection-zh");
+        SkipCurrentSegment();yield return null;
+        check(!ManualStoryDialogueActive&&!narrativeClosingDialogue&&!NarrativeInputLocked,"MR skip leaves no reflection input lock");
         // Completion surface fixture only; recovery-to-completion is tested end to end on PC.
         journeyStage=JourneyStage.RestorationComplete;narrativeBeat=NarrativeBeat.None;endingAcknowledged=true;ResetForestSubtitles();jumpAge=attackAge=-1;
         var ui=DongbaInterface.Instance;ui.Open(DongbaInterface.Page.Ending);yield return new WaitForSecondsRealtime(.4f);

@@ -12,6 +12,20 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     // No careReady, growth, careCount or closing animal positions are rewritten.
     bool endingCheckPassed,endingWalkReached;string endingCheckFolder;
     ChapterVideoCapture endingCapture;
+    int finaleVisiblePeak;float finaleTravel,finaleDialogueTravel,finaleMinimumSpacing=100;
+    readonly Dictionary<Being,Vector3> finaleLastPositions=new Dictionary<Being,Vector3>();
+    IEnumerator ObserveFinale(float seconds){
+        float until=Time.realtimeSinceStartup+seconds;
+        do {
+            finaleVisiblePeak=Mathf.Max(finaleVisiblePeak,VisibleFinaleCircleCount);
+            foreach(var b in circleAnimals){
+                if(finaleLastPositions.TryGetValue(b,out var previous)){float distance=Vector3.Distance(previous,b.root.position);finaleTravel+=distance;if(narrativeClosingDialogue)finaleDialogueTravel+=distance;}
+                finaleLastPositions[b]=b.root.position;
+                foreach(var other in circleAnimals)if(other!=b)finaleMinimumSpacing=Mathf.Min(finaleMinimumSpacing,Vector3.Distance(b.root.position,other.root.position));
+            }
+            yield return null;
+        }while(Time.realtimeSinceStartup<until);
+    }
     void EndingAssert(string name,bool ok){endingCheckPassed&=ok;File.AppendAllText(endingCheckFolder+"/checks.txt",(ok?"PASS ":"FAIL ")+name+"\n");Debug.Log("[EndingCheck] "+name+"="+ok);}
     void EndingKeys(params Key[] keys){var keyboard=Keyboard.current??InputSystem.AddDevice<Keyboard>();InputSystem.QueueStateEvent(keyboard,new KeyboardState(keys));}
     void StartEndingClip(string name){if(Array.IndexOf(Environment.GetCommandLineArgs(),"--record-ending")<0)return;endingCapture=new GameObject("Ending real-time capture").AddComponent<ChapterVideoCapture>();endingCapture.Begin(endingCheckFolder+"/"+name);}
@@ -91,13 +105,31 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         yield return EndingWalk(ForestSpawn);
         EndingAssert("Player walks back to the restored home without teleporting",Vector3.Distance(Feet,ForestSpawn)<6);
         float deadline=Time.realtimeSinceStartup+45;
-        while(!ManualStoryDialogueActive&&Time.realtimeSinceStartup<deadline)yield return null;
+        while(!ManualStoryDialogueActive&&Time.realtimeSinceStartup<deadline)yield return ObserveFinale(.1f);
         EndingAssert("Visible growth finishes before ending",RestorationGrownReplants>=RestorationRequiredReplants);
         EndingAssert("Final line appears without a frozen or indefinite wait",ManualStoryDialogueActive&&journeyStage==JourneyStage.RestorationComplete);
         EndingAssert("Final greeting matches an animal actually in view",manualStoryLines!=null&&manualStoryLines[0]==RestorationClosingLine());
         File.AppendAllText(endingCheckFolder+"/checks.txt",$"INFO Wildlife: guided={restorationSeeded}; seen={RestorationWildlifeResponseCount}; {restorationReturnCheck}\n");
-        yield return new WaitForSecondsRealtime(3);yield return PressStoryKey(Key.Enter);
-        yield return new WaitForSecondsRealtime(6.5f);
+        int closingBalance=Balance,closingDamage=damageCount;
+        EndingAssert("Six-line reflection precedes completion",manualStoryLines!=null&&manualStoryLines.Length==6&&!endingAcknowledged);
+        foreach(var line in RestorationReflections){
+            string raw=line.Substring("Gaolequ: ".Length);
+            DongbaLanguage.Set(DongbaLocale.Chinese,false);bool translated=DongbaLanguage.Text(raw)!=raw;
+            DongbaLanguage.Set(DongbaLocale.English,false);EndingAssert("Bilingual reflection: "+raw,translated&&DongbaLanguage.Text(raw)==raw);
+        }
+        DongbaLanguage.Set(DongbaLocale.Chinese,false);
+        for(int line=0;line<6;line++){
+            yield return ObserveFinale(line==0?5:4);
+            EndingAssert("Reflection waits for input, line "+(line+1),ManualStoryDialogueActive&&!endingAcknowledged);
+            yield return PressStoryKey(Key.Enter);
+        }
+        EndingAssert("Final reflection leads to silent living hold",narrativeBeat==NarrativeBeat.RenewedForest&&!endingAcknowledged);
+        yield return ObserveFinale(5.2f);
+        EndingAssert("Six visible animals circle in finale",finaleVisiblePeak==6&&circleAnimals.Count<=6);
+        EndingAssert("Finale animals actually walk while reflecting",finaleTravel>10&&finaleDialogueTravel>10);
+        EndingAssert("Circle animals preserve ground separation",finaleMinimumSpacing>=.88f);
+        EndingAssert("Celebration never awards ecology or damage",Balance==closingBalance&&damageCount==closingDamage);
+        File.AppendAllText(endingCheckFolder+"/checks.txt",$"INFO Finale: visiblePeak={finaleVisiblePeak}; travel={finaleTravel:F2}; dialogueTravel={finaleDialogueTravel:F2}; minSpacing={finaleMinimumSpacing:F3}\n");
         EndingAssert("Ending reaches a completion choice",endingAcknowledged);
         EndingAssert("Completion preserves living simulation",Time.timeScale>.99f);
         if(endingCapture==null)DongbaLanguageCapture.Write(cam,endingCheckFolder+"/completion.png");
@@ -107,6 +139,17 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         var was=Feet;EndingKeys(Key.D);yield return new WaitForSecondsRealtime(.45f);EndingKeys();yield return null;
         EndingAssert("Continue exploring releases movement without resetting nature",Vector3.Distance(was,Feet)>.2f&&IsRestorationEnding&&Balance>=FlourishThreshold);
         yield return new WaitForSecondsRealtime(2);yield return FinishEndingClip();
+        // Off-camera regression of the reflection itself, not a second simulated ending.
+        narrativeClosingDialogue=true;BeginManualStoryDialogue(RestorationClosingLines(),()=>narrativeClosingDialogue=false);
+        yield return new WaitForSecondsRealtime(1);yield return PressStoryKey(Key.Escape);yield return null;
+        float pausedClock=clock;int pausedLine=manualStoryIndex;
+        yield return new WaitForSecondsRealtime(.6f);
+        EndingAssert("Pause during reflection freezes world and preserves line",DongbaInterface.GameplayBlocked&&Time.timeScale==0&&Mathf.Abs(clock-pausedClock)<.001f&&manualStoryIndex==pausedLine);
+        yield return PressStoryKey(Key.Escape);yield return new WaitForSecondsRealtime(.6f);
+        EndingAssert("Resume keeps the same reflection and living world",!DongbaInterface.GameplayBlocked&&ManualStoryDialogueActive&&manualStoryIndex==pausedLine&&clock>pausedClock+.2f);
+        DongbaLanguage.Set(DongbaLocale.English,false);AdvanceManualStoryDialogue();AdvanceManualStoryDialogue();yield return new WaitForSecondsRealtime(3);
+        DongbaLanguageCapture.Write(cam,endingCheckFolder+"/reflection-english.png");
+        SkipCurrentSegment();yield return null;DongbaLanguage.Set(DongbaLocale.Chinese,false);
         // Independent edge fixtures below are not included in the demonstration.
         RestartRun();fatherIntroActive=false;ResetForestSubtitles();storyOpeningState=StoryOpeningState.Off;
         var animal=animals[0];while(animal.health>0)ApplyEcologyHit(animal);animals[1].angry=true;int treeCount=plants.Count;
@@ -116,6 +159,14 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         EndingAssert("No-stump goal points at caring for life, not absent stumps",!RestorationObjective().Contains("树桩")&&!RestorationObjective().Contains("stump"));
         yield return PressStoryKey(Key.R);yield return new WaitForSecondsRealtime(.2f);EndingAssert("Restart requires confirmation",IsRestorationEnding&&DongbaInterface.GameplayBlocked);DongbaInterface.Instance.Close();RestartFromInterface();yield return null;
         EndingAssert("Confirmed restart clears all ending state",!IsRestorationEnding&&restorationStumps.Count==0&&!RestorationWildlifeInFlight&&Balance==0&&!endingAcknowledged);
+        EndingAssert("Restart restores ordinary three-animal circle",CircleCapacity==3&&circleAnimals.Count==0&&finaleCircleBlend==0);
+        // Explicit skip must end the current reflection, without replaying recovery or scoring it.
+        fatherIntroActive=false;ResetForestSubtitles();storyOpeningState=StoryOpeningState.Off;journeyStage=JourneyStage.RestorationComplete;
+        narrativeClosingDialogue=true;BeginManualStoryDialogue(RestorationClosingLines(),()=>{narrativeClosingDialogue=false;StartNarrativeBeat(NarrativeBeat.RenewedForest);});
+        int scoreBeforeSkip=Balance;SkipCurrentSegment();yield return null;
+        EndingAssert("Skip completes reflection cleanly without ecology changes",!ManualStoryDialogueActive&&!narrativeClosingDialogue&&!NarrativeInputLocked&&Balance==scoreBeforeSkip);
+        SetStoryModeEnabled(false);RestartRun();yield return null;
+        EndingAssert("Sandbox retains its original three orbiters",!IsRestorationEnding&&CircleCapacity==3);
         EndingKeys();File.AppendAllText(endingCheckFolder+"/checks.txt","RESULT "+(endingCheckPassed?"PASS":"FAIL")+"\n");Application.Quit(endingCheckPassed?0:1);
     }
 }}

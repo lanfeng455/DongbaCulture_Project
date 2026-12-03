@@ -28,7 +28,8 @@ public static class DialogueAdvanceInput {
         // Keyboard.anyKey only has one aggregate edge: scan keys so a new press also
         // works while another key is held. Repeating a held key never advances again.
         bool pressed = false;
-        foreach (var key in keyboard.allKeys) if (IsUsable(key) && key.wasPressedThisFrame) { pressed = true; break; }
+        // Escape belongs to the pause menu, including during the final reflection.
+        foreach (var key in keyboard.allKeys) if (IsUsable(key) && key.keyCode != Key.Escape && key.wasPressedThisFrame) { pressed = true; break; }
         if (!pressed) return false;
         consumedFrame = Time.frameCount;
         foreach (var key in keyboard.allKeys)

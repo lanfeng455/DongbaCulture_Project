@@ -67,13 +67,13 @@ public sealed partial class DongbaInterface : MonoBehaviour {
         if(panel!=null&&!SpatialEnding){float scale=Mathf.Min(1,(safe.rect.width-32)/panel.sizeDelta.x,(safe.rect.height-32)/panel.sizeDelta.y);panel.localScale=Vector3.one*Mathf.Max(.5f,scale);}
         if(loading)return;
         if(SpatialEnding){ReadEndingController();return;}
-        // A displayed manual line owns every keyboard press; an already open menu owns its own keys.
-        if(page==Page.None&&!onTitle&&DialogueAdvanceInput.GameplayInputBlocked)return;
         var kb=Keyboard.current;if(kb==null)return;
         if(kb.escapeKey.wasPressedThisFrame){
             if(page==Page.None&&forest!=null&&(forest.DismissNatureWelcome()||forest.CancelNatureEditor()))return;
             if(page!=Page.None)Back();else if(onTitle)Open(Page.Quit);else Open(Page.Pause);return;
         }
+        // Dialogue owns other gameplay keys; Escape remains the documented pause action.
+        if(page==Page.None&&!onTitle&&DialogueAdvanceInput.GameplayInputBlocked)return;
         if(page!=Page.None){if(page==Page.Help&&kb.hKey.wasPressedThisFrame)Back();return;}
         if(onTitle)return;
         if(kb.rKey.wasPressedThisFrame){Open(Page.Restart);return;}

@@ -1191,6 +1191,31 @@
       "id": "story.homeward.soul",
       "en": "His father's lost soul had not returned with him.",
       "zh": "父亲失落的魂魄，终究没有随他归来。"
+    },
+    {
+      "id": "forest.finale.reflection.1",
+      "en": "Father, the forest is growing again. I wish you could see it.",
+      "zh": "阿爹，林子又长起来了。你要是也能看见就好了。"
+    },
+    {
+      "id": "forest.finale.reflection.2",
+      "en": "We always wanted to bring a little more home. We never looked at what we left behind.",
+      "zh": "那时总想着再多带些回家，没看过身后留下了什么。"
+    },
+    {
+      "id": "forest.finale.reflection.3",
+      "en": "Home was never just the patch of ground beside our hearth.",
+      "zh": "如今才知道，我们的家，不止火塘旁那一小块地方。"
+    },
+    {
+      "id": "forest.finale.reflection.4",
+      "en": "Trees need time to grow. Birds and beasts need somewhere to belong, too.",
+      "zh": "树得留下长大的日子，鸟兽也得有安身的地方。"
+    },
+    {
+      "id": "forest.finale.reflection.5",
+      "en": "Come back tomorrow. I'll be here.",
+      "zh": "明天还来吧。我也在这里。"
     }
   ]
 }

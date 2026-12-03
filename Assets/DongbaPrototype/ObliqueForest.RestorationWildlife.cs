@@ -13,6 +13,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     readonly List<RestorationVisitor> restorationVisitors=new List<RestorationVisitor>(2);
     readonly HashSet<Being> restorationWildlifeSeen=new HashSet<Being>();
     readonly List<Vector3> restorationProbeRoute=new List<Vector3>(96);
+    int restorationFinaleSeeded;
 
     bool RestorationWildlifeResponded=>restorationWildlifeSeen.Count>0;
     bool RestorationWildlifeInFlight=>restorationVisitors.Count>0;
@@ -26,7 +27,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             b.editBusy=false;b.renderer.color=Color.white;b.route?.Clear();
             if(b.migrationState!=2)b.migrationState=0;
         }
-        restorationVisitors.Clear();restorationWildlifeSeen.Clear();
+        restorationVisitors.Clear();restorationWildlifeSeen.Clear();restorationFinaleSeeded=0;
     }
 
     bool RestorationSameBank(Vector3 point,Vector3 reference){
@@ -130,8 +131,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         restorationReturnCheck="grown="+grown+", balance="+Balance+", guided="+restorationSeeded;
         if(grown<RestorationRequiredReplants||Balance<0)return false;
         int nearby=ObserveRestorationWildlife();
-        if(nearby>=2){restorationReturnCheck="wildlife already responding nearby="+nearby;return false;}
-        if(restorationSeeded>=2||restorationVisitors.Count>0){restorationReturnCheck="guided returns already scheduled";return false;}
+        int wanted=RestorationFinaleActive?6:2;
+        if(nearby>=wanted){restorationReturnCheck="wildlife already responding nearby="+nearby;return false;}
+        if((RestorationFinaleActive?restorationFinaleSeeded:restorationSeeded)>=wanted||restorationVisitors.Count>=(RestorationFinaleActive?2:1)){restorationReturnCheck="guided returns already scheduled";return false;}
         if(!TryRestorationReturnArea(out var centre)){restorationReturnCheck="waiting near a restored old clearing";return false;}
 
         Being returning=null,template=null;float best=float.MaxValue;int living=0;
@@ -164,13 +166,13 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         returning.protectedUntil=Mathf.Max(returning.protectedUntil,clock+25);
         if(!XRTrackingControlsCamera)NatureRoute(returning,goal);
         restorationVisitors.Add(new RestorationVisitor{motion=motion,oldHome=oldHome});
-        restorationSeeded++;returnsStarted++;
+        restorationSeeded++;if(RestorationFinaleActive)restorationFinaleSeeded++;returnsStarted++;
         restorationReturnCheck=XRTrackingControlsCamera?"walking in through forest boundary ink reveal":"walking in from outside the camera";
         return true;
     }
 
     void UpdateRestorationWildlife(float dt){
-        if(!IsRestorationEnding||dt<=0||ManualStoryDialogueActive||fatherIntroActive)return;
+        if(!IsRestorationEnding||dt<=0||(ManualStoryDialogueActive&&!narrativeClosingDialogue)||fatherIntroActive)return;
         if(Balance>=0)ObserveRestorationWildlife();
         for(int i=restorationVisitors.Count-1;i>=0;i--){
             var visitor=restorationVisitors[i];var m=visitor.motion;var b=m.being;

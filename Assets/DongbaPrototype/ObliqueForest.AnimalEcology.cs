@@ -30,7 +30,7 @@ public partial class ObliqueForest {
         for(int n=0;n<NavN;n++){var p=NavPoint(n);navWalk[n]=AnimalTerrainClear(p);navClosed[n]=false;navCost[n]=float.PositiveInfinity;navParent[n]=-1;}
         foreach(var motion in natureMotions)if(motion.being!=animal&&motion.action!=NatureAction.Sleep&&motion.action!=NatureAction.Leave)StampNavCircle(motion.to,motion.being.animal?.99f:AnimalPlantRadius(motion.being)+.04f);
         foreach(var plant in plants)StampNavCircle(plant.home,AnimalPlantRadius(plant)+.04f);
-        foreach(var other in animals)if(other!=animal&&other.health>0&&other.migrationState!=2)StampNavCircle(other.root.position,.99f);
+        foreach(var other in animals)if(other!=animal&&other.health>0&&other.migrationState!=2)StampNavCircle(other.root.position,RestorationFinaleActive&&(animal.follow>0||other.follow>0)?1.39f:.99f);
     }
 
     void StampNavCircle(Vector3 center,float radius){
@@ -71,7 +71,7 @@ public partial class ObliqueForest {
         if(!PlanAnimalRoute(b,b.home)){b.migrationState=0;b.socialReadyAt=clock+5;}
     }
     bool TryFriendlyDestination(Being b,out Vector3 goal){
-        for(int i=0;i<32;i++){float a=b.phase*1.37f+i*2.39996f;float r=(circleAnimals.Count>=3&&!circleAnimals.Contains(b)?4.2f:1.6f)+Mathf.Repeat(b.phase*.37f+i*.41f,1.8f);goal=Feet+new Vector3(Mathf.Cos(a)*r,0,Mathf.Sin(a)*r);
+        for(int i=0;i<32;i++){float a=b.phase*1.37f+i*2.39996f;float r=(circleAnimals.Count>=CircleCapacity&&!circleAnimals.Contains(b)?4.2f:1.6f)+Mathf.Repeat(b.phase*.37f+i*.41f,1.8f);goal=Feet+new Vector3(Mathf.Cos(a)*r,0,Mathf.Sin(a)*r);
             if(!CircleStepClear(goal,b))continue;bool spaced=true;foreach(var other in animals)if(other!=b&&other.follow>0&&Vector3.Distance(goal,Feet+other.socialOffset)<1.35f){spaced=false;break;}if(spaced)return true;
         }goal=Vector3.zero;return false;
     }
@@ -80,7 +80,7 @@ public partial class ObliqueForest {
         if(requested!=friendlyWeather){friendlyTransition+=dt;if(friendlyTransition>2){friendlyWeather=requested;friendlyReleaseAt=clock;friendlyTransition=0;}}else friendlyTransition=0;
         UpdateFlourishingCircle();
         if(clock>=nextVisitAt){nextVisitAt=clock+.65f+Mathf.Repeat(migrationSequence*.71f,.55f);int participants=0;foreach(var a in animals)if(a.follow>0)participants++;
-            int limit=Mathf.Clamp(MaxFriendlyAnimals,1,6);
+            int limit=RestorationFinaleActive?6:Mathf.Clamp(MaxFriendlyAnimals,1,6);
             if(friendlyWeather&&participants>0&&participants>=limit&&clock>=nextFriendlyRotationAt){
                 // Keep a rotating group: when a new animal is attracted at capacity, the earliest
                 // arrival returns to its home range before the new one takes its place.
@@ -145,7 +145,7 @@ public partial class ObliqueForest {
         if(b.route==null)b.route=new List<Vector3>(96);b.route.Clear();b.route.Add(best);b.routeIndex=0;b.navGoal=best;b.blockedTime=0;return true;
     }
     void UpdateAnimalEcology(Being b,float dt,float hop){
-        if(b.editBusy||b.health<=0||b.migrationState==2||ManualStoryDialogueActive||fatherIntroActive)return;
+        if(b.editBusy||b.health<=0||b.migrationState==2||(ManualStoryDialogueActive&&!narrativeClosingDialogue)||fatherIntroActive)return;
         bool feeding=FeedingResponseActive(b);if(!feeding)b.birth=Mathf.MoveTowards(b.birth,b.age==0?.42f:b.age==1?.7f:1,dt*.65f);b.art.localScale=b.initialScale*b.birth;b.cooldown-=dt;
         if(b.angry){b.proximityFleeUntil=0;b.fleeing=false;if(b.follow>0||b.migrationState!=0){EndAnimalVisit(b);b.migrationState=0;b.fleeing=false;}b.socialReadyAt=clock+20;}
         if(b.follow>0){if(friendlyWeather)b.follow=1;else if(b.visitOrder>0){if(clock>=friendlyReleaseAt+Mathf.Repeat(b.phase,.8f))SendFriendlyAnimalHome(b);}else{b.follow=Mathf.Max(0,b.follow-dt);if(b.follow==0||Vector3.Distance(Feet,b.root.position)>FriendlyRadius+3)EndAnimalVisit(b);}}

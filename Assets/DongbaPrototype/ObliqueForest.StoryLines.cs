@@ -35,6 +35,18 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         "Gaolequ: Back then, I thought the forest would never run out.",
         "Gaolequ: I'll start by bringing the trees back."
     };
+    // Game adaptation: an intimate farewell, not a quotation or an instruction list.
+    static readonly string[] RestorationReflections={
+        "Gaolequ: Father, the forest is growing again. I wish you could see it.",
+        "Gaolequ: We always wanted to bring a little more home. We never looked at what we left behind.",
+        "Gaolequ: Home was never just the patch of ground beside our hearth.",
+        "Gaolequ: Trees need time to grow. Birds and beasts need somewhere to belong, too.",
+        "Gaolequ: Come back tomorrow. I'll be here."
+    };
+    string[] RestorationClosingLines(){
+        var lines=new string[RestorationReflections.Length+1];lines[0]=RestorationClosingLine();
+        System.Array.Copy(RestorationReflections,0,lines,1,RestorationReflections.Length);return lines;
+    }
     string RestorationClosingLine(){
         return RestorationAnimalInShot()?"Gaolequ: You're back.":"Gaolequ: I'll come back tomorrow.";
     }
