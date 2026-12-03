@@ -1,0 +1,114 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+namespace DongbaPrototype {public partial class ObliqueForest {
+    // Temporary authored bridge after Beat6; a future rescue level calls the same hook.
+    // Its narration is an adaptation, not a quotation or a claim of implemented rescue gameplay.
+    enum HomewardPhase {Intro,Walking,Remembering,Fade}
+    HomewardPhase homewardPhase;
+    const float HomewardTravel=48f;
+    float homewardAge,homewardStartX,homewardStartProgress,homewardProgress,homewardFade;
+    bool homewardLossSpoken,homewardPreview;
+    Material homewardFatherInk,homewardOriginalFatherInk;
+    Vector3 homewardOriginalFatherScale;
+    Text homewardGuide;
+    public bool HomewardReelActive=>StoryModeEnabled&&journeyStage==JourneyStage.HomewardReel;
+    bool HomewardInputLocked=>HomewardReelActive&&homewardPhase!=HomewardPhase.Walking;
+    float HomewardProgress=>homewardProgress;
+    float HomewardFatherAlpha=>Mathf.SmoothStep(0,1,homewardAge/.9f)*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.28f,.78f,homewardProgress)));
+    float HomewardScrollPosition=>Mathf.Lerp(homewardStartProgress,0,Mathf.Clamp01((homewardStartX-Feet.x)/HomewardTravel));
+    static readonly string[] HomewardRescueLines={
+        "Gaolequ freed his father. Together, they set out for home.",
+        "Gaolequ: Father, let's go home."
+    };
+    static readonly string[] HomewardLossLines={
+        "Gaolequ: Father?",
+        "His father's lost soul had not returned with him."
+    };
+    public void BeginHomewardReel(bool preview=false){
+        if(HomewardReelActive)return;
+        if(!StoryModeEnabled)return;
+        if(storyFatherRoot==null)CreateStoryFather();
+        RestoreJourneyInk();ResetForestSubtitles();ResetNarrativePreview();ResetRestorationEnding();
+        fatherIntroActive=false;fatherHuntTarget=null;fatherSwingAge=fatherJumpAge=-1;fatherAIFacing=-1;
+        storyOpeningState=StoryOpeningState.Off;storyFather.route.Clear();storyFatherKnifeImage.enabled=false;
+        homewardOriginalFatherInk=storyFatherImage.sharedMaterial;homewardOriginalFatherScale=storyFatherArt.localScale;
+        homewardAge=homewardProgress=homewardFade=0;homewardLossSpoken=false;homewardPreview=preview;homewardPhase=HomewardPhase.Intro;
+        if(Feet.x<JourneyReelStart+2)player.position=new Vector3(JourneyReelStart+58,0,0);
+        homewardStartX=Feet.x;homewardStartProgress=JourneyReelProgress;
+        journeyStage=JourneyStage.HomewardReel;eastPaperProgress=1;nightAmount=storyCurtain=0;
+        jumpAge=attackAge=-1;axe.gameObject.SetActive(false);playerImage.forceRenderingOff=false;
+        facing=-1;heading=Vector3.left;notice="";noticeTime=0;
+        storyFatherRoot.gameObject.SetActive(true);storyFatherImage.color=Color.clear;
+        EnsureAfterCapturePresentation();EnsureJourneyReel();EnsureEastPaperContinuation();
+        if(storyTimeSymbols!=null)storyTimeSymbols.SetActive(false);
+        if(afterCaptureCaption!=null)afterCaptureCaption.gameObject.SetActive(false);
+        storyNightShade.color=Color.clear;storyCurtainImage.color=Color.clear;
+        BeginManualStoryDialogue(HomewardRescueLines,()=>homewardPhase=HomewardPhase.Walking);
+        FollowPlayerCamera(100);
+    }
+    void ResetHomewardReel(){
+        RestoreCharacterTurnScales();
+        if(homewardOriginalFatherInk!=null&&storyFatherImage!=null){
+            storyFatherImage.sharedMaterial=homewardOriginalFatherInk;storyFatherImage.color=Color.white;
+            storyFatherArt.localScale=homewardOriginalFatherScale;storyFatherArt.localPosition=Vector3.zero;
+            storyFatherImage.forceRenderingOff=false;
+        }
+        homewardOriginalFatherInk=null;homewardProgress=homewardAge=homewardFade=0;homewardLossSpoken=homewardPreview=false;
+        if(homewardGuide!=null)homewardGuide.gameObject.SetActive(false);
+    }
+    bool UpdateHomewardReel(float dt){
+        if(!HomewardReelActive)return false;
+        homewardAge+=dt;
+        if(homewardPhase==HomewardPhase.Walking&&!ManualStoryDialogueActive){
+            // Monotonic narrative progress: backtracking never resurrects the father.
+            homewardProgress=Mathf.Max(homewardProgress,Mathf.Clamp01((homewardStartX-Feet.x)/HomewardTravel));
+            if(!homewardLossSpoken&&homewardProgress>=.82f){
+                homewardLossSpoken=true;homewardPhase=HomewardPhase.Remembering;
+                BeginManualStoryDialogue(HomewardLossLines,()=>homewardPhase=HomewardPhase.Walking);
+            }else if(homewardProgress>=.999f){homewardPhase=HomewardPhase.Fade;homewardFade=0;}
+        }
+        if(homewardPhase==HomewardPhase.Fade){
+            homewardFade+=dt;storyCurtain=Mathf.SmoothStep(0,1,homewardFade/1.2f);
+            storyCurtainImage.color=new Color(.045f,.035f,.025f,storyCurtain);storyCurtainImage.transform.SetAsLastSibling();
+            if(homewardFade>=1.2f){bool preview=homewardPreview;BeginRestorationEnding(false);restorationPreviewRun=preview;}
+        }
+        return true;
+    }
+    void ApplyHomewardPose(){
+        if(!HomewardReelActive)return;
+        storyFatherKnifeImage.enabled=false;storyFatherImage.forceRenderingOff=false;
+        if(homewardFatherInk==null){
+            homewardFatherInk=new Material(Resources.Load<Shader>("ReelPlayerInk"));
+            homewardFatherInk.SetTexture("_PaperTex",paper);homewardFatherInk.SetFloat("_GlyphEnvelope",1);
+            var size=storyFatherImage.sprite.bounds.size;homewardFatherInk.SetVector("_GlyphSize",new Vector4(size.x,size.y,0,0));
+        }
+        homewardFatherInk.SetFloat("_Blend",1);homewardFatherInk.SetFloat("_PaperDecline",groundMaterial.GetFloat("_Decline"));
+        storyFatherImage.sharedMaterial=homewardFatherInk;
+        storyFatherImage.color=new Color(1,1,1,HomewardFatherAlpha);storyFatherImage.sortingOrder=k_reelActorSortingOrder-1;
+        float height=playerImage.sprite.bounds.size.y*Mathf.Abs(body.localScale.y);
+        float scale=height*.93f/Mathf.Max(.01f,storyFatherImage.sprite.bounds.size.y);
+        storyFatherRoot.position=Feet+Vector3.right*1.5f;
+        var right=XRTrackingControlsCamera?Vector3.right:cam.transform.right;
+        var up=XRTrackingControlsCamera?Vector3.up:cam.transform.up;
+        float bounce=Mathf.Abs(Mathf.Sin(reelStepPhase+.8f))*height*.009f*reelWalkWeight;
+        storyFatherArt.position=body.position+right*(height*.90f)+up*bounce;
+        storyFatherArt.rotation=(XRTrackingControlsCamera?Quaternion.identity:billboard)*Quaternion.Euler(0,0,Mathf.Sin(reelStepPhase+.8f)*1.1f*reelWalkWeight);
+        storyFatherArt.localScale=new Vector3(scale*(facing<0?-1:1),scale,scale);
+        if(homewardGuide==null){
+            homewardGuide=UILabel("Homeward movement / only while learning",journeyReelRoot,new Vector2(.04f,.96f),new Vector2(0,1),Vector2.zero,new Vector2(580,44),24,"");
+            homewardGuide.color=new Color(.96f,.92f,.79f);homewardGuide.raycastTarget=false;
+            if(XRTrackingControlsCamera){homewardGuide.gameObject.layer=30;EnsureXRNotes();XRReadingText(homewardGuide,24);}
+        }
+        homewardGuide.gameObject.SetActive(homewardPhase==HomewardPhase.Walking&&homewardProgress<.08f);
+        homewardGuide.text=XRTrackingControlsCamera?N("Left stick left  ·  Return home","左摇杆向左  ·  归家"):N("A / ←  ·  Return home","A / ←  ·  归家");
+    }
+    IEnumerator PreviewHomewardReel(){yield return new WaitForSeconds(1);PrepareHomewardPreview();}
+    void PrepareHomewardPreview(){
+        // Only this developer entry stages damage. Normal Beat6 return never resets the forest.
+        PrepareRestorationPreview();ResetForestSubtitles();
+        player.position=new Vector3(JourneyReelStart+58,0,0);journeyReelNextDestination=JourneyDestinations.Length;
+        BeginHomewardReel(true);
+    }
+}}

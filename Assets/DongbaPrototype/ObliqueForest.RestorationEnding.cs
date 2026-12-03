@@ -19,7 +19,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     void ResetRestorationEnding(){ResetRestorationWildlife();restorationPreviewRun=false;restorationStartingBalance=0;restorationStumps.Clear();restorationReplanted.Clear();restorationAge=0;restorationSeeded=0;restorationHomeHold=false;restorationSurveyAge=0;}
     // Call after the final rescue sequence has returned control to the forest scene.
     // This deliberately does not reset the player's earlier ecological damage.
-    public void BeginRestorationEnding(){
+    public void BeginRestorationEnding(bool showArrivalNarration=true){
         if(IsRestorationEnding)return;
         StoryModeEnabled=true;if(storyFatherRoot==null)CreateStoryFather();ResetJourneyReel();ResetForestSubtitles();ResetAfterCapture();ResetNarrativePreview();ResetRestorationEnding();EnsureAfterCapturePresentation();
         fatherIntroActive=false;fatherHuntTarget=null;fatherSwingAge=-1;fatherJumpAge=-1;storyOpeningState=StoryOpeningState.Off;
@@ -39,7 +39,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         storyCurtain=1;storyCurtainImage.color=new Color(.045f,.035f,.025f,1);FollowPlayerCamera(100);
         {
             EnsureForestSubtitles();forestSubtitleAdvance.transform.SetAsLastSibling();
-            BeginManualStoryDialogue(new[]{RestorationArrivalLines[0]});
+            if(showArrivalNarration)BeginManualStoryDialogue(new[]{RestorationArrivalLines[0]});
         }
     }
     bool UpdateRestorationEnding(float dt){

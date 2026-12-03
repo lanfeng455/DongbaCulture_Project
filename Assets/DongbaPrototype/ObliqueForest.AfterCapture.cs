@@ -29,7 +29,7 @@ public partial class ObliqueForest {
     static readonly Vector3 ScrollArrival=new Vector3(96,0,70);
     bool AfterCaptureLocked { get { return StoryModeEnabled&&(journeyStage==JourneyStage.Captured||journeyStage==JourneyStage.WaitingAtHearth||journeyStage==JourneyStage.Realization||journeyStage==JourneyStage.ScrollTransition); } }
     bool InScrollWorld { get { return scrollRelocated&&(journeyStage==JourneyStage.ScrollTransition||journeyStage==JourneyStage.ScrollWalk); } }
-    bool AfterCapturePeaceful { get { return AfterCaptureLocked||InScrollWorld; } }
+    bool AfterCapturePeaceful { get { return HomewardReelActive||AfterCaptureLocked||InScrollWorld; } }
 
     Image StoryOverlay(string name,Transform parent,Color color){
         var go=new GameObject(name,typeof(RectTransform),typeof(CanvasRenderer),typeof(Image));

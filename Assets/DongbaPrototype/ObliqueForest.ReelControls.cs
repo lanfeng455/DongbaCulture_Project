@@ -4,10 +4,16 @@ using UnityEngine.UI;
 namespace DongbaPrototype {public partial class ObliqueForest {
     readonly Dictionary<Renderer,bool> reelHiddenRenderers=new();
     Button storySkipButton;Text storySkipLabel;DongbaSceneSkipButton storySkipStyle;float skipConfirmUntil,skipHold;bool skipBReleased=true;
-    public bool CanSkipSegment=>StoryModeEnabled&&enabled&&!XRPuzzleActive&&(fatherIntroActive||ManualStoryDialogueActive||NarrativeInputLocked||RestorationArrivalLocked||journeyStage==JourneyStage.BoarPass||journeyStage==JourneyStage.Invitation||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.Captured||journeyStage==JourneyStage.WaitingAtHearth||journeyStage==JourneyStage.Realization)&&(reelPortalHost==null||!reelPortalHost.IsBusy);
+    public bool CanSkipSegment=>StoryModeEnabled&&enabled&&!XRPuzzleActive&&(!HomewardReelActive||ManualStoryDialogueActive)&&(fatherIntroActive||ManualStoryDialogueActive||NarrativeInputLocked||RestorationArrivalLocked||journeyStage==JourneyStage.BoarPass||journeyStage==JourneyStage.Invitation||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.Captured||journeyStage==JourneyStage.WaitingAtHearth||journeyStage==JourneyStage.Realization)&&(reelPortalHost==null||!reelPortalHost.IsBusy);
     public void SkipCurrentSegment(){
         if(!CanSkipSegment)return;
         xrHelpOpen=false;skipHold=skipConfirmUntil=0;
+        // A return-reel click belongs only to the current speech. Never run the
+        // following arrival chapter in this loop, even if a callback changes phase.
+        if(HomewardReelActive){
+            for(int step=0;step<512&&ManualStoryDialogueActive;step++)AdvanceManualStoryDialogue();
+            RefreshForestSubtitles();return;
+        }
         // Run authored dialogue callbacks/events; never reset the world or award progress.
         for(int step=0;step<512&&CanSkipSegment;step++){
             if(fatherIntroActive){openingSurveyAge=OpeningSurveySeconds;AdvanceFatherIntro();continue;}
@@ -48,7 +54,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             XRReadingText(storySkipLabel,26);storySkipStyle.SetMaterial(xrHudInk);
             storySkipLabel.text=N("Hold B to skip","长按 B 跳过");
         }else {
-            var rect=(RectTransform)storySkipButton.transform;rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.one;rect.anchoredPosition=new Vector2(-26,-88);rect.sizeDelta=new Vector2(330,52);
+            var rect=(RectTransform)storySkipButton.transform;rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.one;rect.anchoredPosition=new Vector2(-26,HomewardReelActive?-185:-88);rect.sizeDelta=new Vector2(330,52);
             storySkipLabel.fontSize=20;storySkipStyle.SetMaterial(null);
             storySkipLabel.text=Time.unscaledTime<skipConfirmUntil?N("Click again to confirm","再次点击确认"):N("Skip scene","跳过剧情");
         }

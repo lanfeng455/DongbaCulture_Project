@@ -42,10 +42,11 @@ namespace DongbaPrototype {public sealed partial class JourneyLinksPreview {
             Check(Mathf.Abs(Time.timeScale-1)<.01f,"Normal time restored after preview skip "+i);
             Check(source.JourneyReelNextDestinationIndex==i+1&&source.JourneyReelProgress>=previous,"Reel advances exactly once without restarting at page one "+i);
             previous=source.JourneyReelProgress;
+            Check(source.HomewardReelActive==(i==3),"Only the final Beat6 exit starts the homeward journey "+i);
             if(host.InLevel)break;
             yield return new WaitForEndOfFrame();Check(Shot("reel-after-"+i),"Actual continuing reel frame is rendered "+i);
         }
-        Check(source.JourneyReelNextDestinationIndex==4&&source.JourneyReelNextScene==null,"All four chapters return to the continuing reel");
+        Check(source.JourneyReelNextDestinationIndex==4&&source.JourneyReelNextScene==null&&source.HomewardReelActive,"All four chapters finish; Beat6 return starts the shared homeward reel");
         yield return new WaitForSecondsRealtime(.5f);
         Check(Directory.GetFiles(folder,"*.png").Length>=7,"Four scene and three chapter-return screenshots saved");
         File.WriteAllText(folder+"/checks.txt",report.ToString());Application.Quit(pass?0:1);

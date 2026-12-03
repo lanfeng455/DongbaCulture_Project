@@ -75,7 +75,7 @@ namespace DongbaPrototype
             if(languageDown&&!dialogue)DongbaLanguage.Set(DongbaLanguage.Chinese?DongbaLocale.English:DongbaLocale.Chinese,true);
             if(NatureOwnsInput)return armed&&!storyLocked?XRStickMovement(stick):Vector3.zero;
             if(!storyLocked&&!dialogue&&armed){
-                if(jumpDown&&jumpAge<0){jumpAge=0;PlayForestSfx("jump",Feet);}
+                if(!HomewardReelActive&&jumpDown&&jumpAge<0){jumpAge=0;PlayForestSfx("jump",Feet);}
                 if(attackDown&&ForestDamageAvailable&&eastPaperProgress<=0&&attackAge<0){
                     var desired=XRStickMovement(stick);
                     if(desired.sqrMagnitude>0){heading=desired.normalized;if(Mathf.Abs(desired.x)>.001f)facing=desired.x>0?1:-1;}

@@ -208,10 +208,13 @@ public partial class ReelPortalHost:MonoBehaviour {
             Rect reelUv=outgoingReel?backdrop.uvRect:destinationBackdrop.uvRect;MaxReelUvError=Mathf.Max(MaxReelUvError,(reelUv.size-Vector2.one).magnitude);
             if(outgoingReel&&!directContinuation){reelScroll+=WalkInput()*dt*.055f;WalkPaper(dt,1-ease);}
             float t=Mathf.SmoothStep(0,1,time);float appearance=Mathf.SmoothStep(0,1,Mathf.InverseLerp(outgoingReel?.45f:.65f,1,time));fromActor.color=new Color(1,1,1,1-appearance);toActor.color=new Color(1,1,1,appearance);backdrop.color=new Color(1,1,1,1-t);
+            // Release the portrait on the same frame that the blend reaches the actor.
+            // Waiting another frame holds a stale portrait while the real actor keeps walking.
+            if(time>=1)break;
             yield return null;
         }
-        if(guided)brain.ManualUpdate();
-        else {destinationCamera.transform.position=nativePosition+(outgoingReel&&controller!=null?controller.transform.position-entryFeet:Vector3.zero);destinationCamera.orthographicSize=nativeZoom;}
+        // The guided camera already received its final ManualUpdate in the blend above.
+        if(!guided){destinationCamera.transform.position=nativePosition+(outgoingReel&&controller!=null?controller.transform.position-entryFeet:Vector3.zero);destinationCamera.orthographicSize=nativeZoom;}
         Rect actual=ActorRect(destinationCamera,destination);PlacePortrait(fromActor,actual);PlacePortrait(toActor,actual);
         LastPositionErrorPixels=Vector2.Scale(current.center-actual.center,new Vector2(Screen.width,Screen.height)).magnitude;LastHeightErrorPixels=Mathf.Abs(current.height-actual.height)*Screen.height;
         if(outgoingReel&&controller!=null)controller.CameraHandoff=false;
@@ -264,14 +267,15 @@ public partial class ReelPortalHost:MonoBehaviour {
         if(puzzle1Exit==null)yield return new WaitForSeconds(1);
         if(controller!=null){controller.SetStageMovementLock(true);controller.enabled=false;}
         start=ActorRect(destinationCamera,destination);BeginOverlay(destinationCamera,destination);destination.forceRenderingOff=true;UnsubscribeCompletion();
+        restorationRequested|=level.name=="Beat_6 Bird God";
         var unload=SceneManager.UnloadSceneAsync(level);while(!unload.isDone)yield return null;
         level=default;preloadedScene=null;preparedDialogue=null;preparedRoots.Clear();StopPreparation();
         SceneManager.SetActiveScene(forestScene);foreach(var root in hiddenRoots)if(root!=null)root.SetActive(true);hiddenRoots.Clear();if(forestDialogue!=null)forestDialogue.RestoreAfterSceneHandoff();
         forest.SetReelActorScale(1);forest.SetReelTransitionFocus(0);resume?.Invoke();yield return null;yield return new WaitForEndOfFrame();
-        forest.enabled=false;yield return MatchActor(start,sourceCamera,source,false);forest.enabled=true;InLevel=false;busy=false;entryRoutine=null;resume=null;if(restorationRequested)forest.BeginRestorationEnding();forest.RefreshLanguagePresentation();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
+        forest.enabled=false;yield return MatchActor(start,sourceCamera,source,false);forest.enabled=true;InLevel=false;busy=false;entryRoutine=null;resume=null;if(restorationRequested)forest.BeginHomewardReel();forest.RefreshLanguagePresentation();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
     }
     void ReleaseTextures(){destinationBackdrop.texture=backdrop.texture=fromActor.texture=toActor.texture=null;foreach(var texture in new[]{backgroundTexture,destinationBackgroundTexture,fromTexture,toTexture})if(texture!=null){texture.Release();Destroy(texture);}backgroundTexture=destinationBackgroundTexture=fromTexture=toTexture=null;}
-    // Bind only to the final rescue/death sequence, not ordinary puzzle completion.
+    // Final rescue hook: return to the shared reel first, then walk home before restoration.
     public void ReturnToForestForRestoration(){if(!InLevel)return;restorationRequested=true;completed=true;}
     void OnCompleted(){completed=true;}
     void OnDestroy(){ReleaseMRStage();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);UnsubscribeCompletion();RestoreCameraOwnership();SceneManager.sceneLoaded-=ParkPreparedScene;ReleaseTextures();if(snapshotMaterial!=null)Destroy(snapshotMaterial);}

@@ -1171,6 +1171,26 @@
       "aliases": [
         "Bird"
       ]
+    },
+    {
+      "id": "story.homeward.rescue",
+      "en": "Gaolequ freed his father. Together, they set out for home.",
+      "zh": "高勒趣终于救出了父亲。父子沿着来路返乡。"
+    },
+    {
+      "id": "story.homeward.home",
+      "en": "Gaolequ: Father, let's go home.",
+      "zh": "高勒趣：父亲，我们回家。"
+    },
+    {
+      "id": "story.homeward.call",
+      "en": "Gaolequ: Father?",
+      "zh": "高勒趣：父亲？"
+    },
+    {
+      "id": "story.homeward.soul",
+      "en": "His father's lost soul had not returned with him.",
+      "zh": "父亲失落的魂魄，终究没有随他归来。"
     }
   ]
 }

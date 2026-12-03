@@ -47,7 +47,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     public int JourneyReelNextDestinationIndex=>journeyReelNextDestination;
     public string JourneyReelNextScene=>journeyReelNextDestination<JourneyDestinations.Length?JourneyDestinations[journeyReelNextDestination]:null;
     // Hide forest-only HUD from the first paper fade, including wounded-player health.
-    bool ReelPresentationVisible=>StoryModeEnabled&&(journeyStage==JourneyStage.ScrollTransition||journeyStage==JourneyStage.ScrollWalk||(journeyStage==JourneyStage.EastJourney&&Feet.x>=JourneyReelStart));
+    bool ReelPresentationVisible=>StoryModeEnabled&&(HomewardReelActive||journeyStage==JourneyStage.ScrollTransition||journeyStage==JourneyStage.ScrollWalk||(journeyStage==JourneyStage.EastJourney&&Feet.x>=JourneyReelStart));
     void PrepareJourneyDestination(){
         if(JourneyReelNextScene==null)return;
         if(reelPortalHost==null)reelPortalHost=new GameObject("Reel level handoff").AddComponent<ReelPortalHost>();
@@ -63,7 +63,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         // Beat3 is the introduction to Beat4, not another reel chapter.
         if(journeyReelNextDestination==1)journeyReelNextDestination=2;
     }
-    void ResetJourneyReel(){RestoreReelEnvironment();reelActorScale=1;RestoreReelPlayer();journeyReelFocus=0;journeyReelNextDestination=0;journeyReelNextCheckpoint=-1;journeyReelReturnProgress=0;if(journeyReelGroup!=null)journeyReelGroup.alpha=0;}
+    void ResetJourneyReel(){ResetHomewardReel();RestoreReelEnvironment();reelActorScale=1;RestoreReelPlayer();journeyReelFocus=0;journeyReelNextDestination=0;journeyReelNextCheckpoint=-1;journeyReelReturnProgress=0;if(journeyReelGroup!=null)journeyReelGroup.alpha=0;}
     void EnsureJourneyReel(){
         if(journeyReelCanvas!=null)return;
         journeyReelData=JsonUtility.FromJson<JourneyReelLayout>(Resources.Load<TextAsset>("JourneyReel/timeline").text);
@@ -80,13 +80,13 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         journeyReelPanels=new RawImage[3];for(int i=0;i<3;i++){var panel=new GameObject("Original reel tile",typeof(RectTransform),typeof(CanvasRenderer),typeof(RawImage));panel.transform.SetParent(go.transform,false);if(XRTrackingControlsCamera)panel.layer=30;journeyReelPanels[i]=panel.GetComponent<RawImage>();journeyReelPanels[i].raycastTarget=false;}
     }
     void UpdateJourneyReel(){
-        if(!StoryModeEnabled||(journeyStage!=JourneyStage.EastJourney&&journeyStage!=JourneyStage.ScrollTransition)){RestoreReelPlayer();if(journeyReelGroup!=null)journeyReelGroup.alpha=0;return;}
-        if(Feet.x<JourneyReelStart){RestoreReelPlayer();if(journeyReelGroup!=null)journeyReelGroup.alpha=0;return;}
-        EnsureJourneyReel();float progress=JourneyReelProgress;
+        if(!StoryModeEnabled||(!HomewardReelActive&&journeyStage!=JourneyStage.EastJourney&&journeyStage!=JourneyStage.ScrollTransition)){RestoreReelPlayer();if(journeyReelGroup!=null)journeyReelGroup.alpha=0;return;}
+        if(!HomewardReelActive&&Feet.x<JourneyReelStart){RestoreReelPlayer();if(journeyReelGroup!=null)journeyReelGroup.alpha=0;return;}
+        EnsureJourneyReel();float progress=HomewardReelActive?HomewardScrollPosition:JourneyReelProgress;
         if(journeyReelNextCheckpoint<0)journeyReelNextCheckpoint=journeyReelData.beats[3].x;
-        journeyReelGroup.alpha=Mathf.SmoothStep(0,1,Mathf.InverseLerp(JourneyReelStart,35,Feet.x));
+        journeyReelGroup.alpha=HomewardReelActive?1:Mathf.SmoothStep(0,1,Mathf.InverseLerp(JourneyReelStart,35,Feet.x));
         StyleReelPlayer(journeyReelGroup.alpha);
-        if(JourneyReelNextScene!=null&&Feet.x>35&&(reelPortalHost==null||!reelPortalHost.IsBusy))PrepareJourneyDestination();
+        if(!HomewardReelActive&&JourneyReelNextScene!=null&&Feet.x>35&&(reelPortalHost==null||!reelPortalHost.IsBusy))PrepareJourneyDestination();
         float height=journeyReelRoot.rect.height*1.05f*(1+journeyReelFocus*.10f),scale=height/journeyReelData.tileHeight;
         float position=Mathf.Min(progress,Mathf.Max(0,journeyReelData.totalWidth-journeyReelRoot.rect.width/scale));int first=0;
         for(int i=0;i<journeyReelData.beats.Length;i++)if(journeyReelData.beats[i].x<=position)first=i;

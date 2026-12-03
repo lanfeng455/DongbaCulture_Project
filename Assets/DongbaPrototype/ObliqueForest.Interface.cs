@@ -9,8 +9,8 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     Image boarHealthFill;int lastBoarHealth=6;float boarHurtAt=-10;
     bool ForestCinematic=>fatherIntroActive||ManualStoryDialogueActive||NarrativeInputLocked||RestorationArrivalLocked||AfterCaptureLocked||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.BoarPass||storyOpeningState==StoryOpeningState.CaptureBeat||storyCurtain>.01f||(noticeTime>0&&!string.IsNullOrEmpty(notice));
     bool InterfaceExploring=>!ForestCinematic&&!DongbaInterface.GameplayBlocked;
-    public string InterfaceChapterNumber=>!StoryModeEnabled?"~":IsRestorationEnding?"III":journeyStage>=JourneyStage.Captured?"II":"I";
-    public string InterfaceChapter=>!StoryModeEnabled?DongbaInterface.Choose("SANDBOX MODE","沙盒模式"):IsRestorationEnding?DongbaInterface.Choose("THE RETURN","归来"):journeyStage>=JourneyStage.Captured?DongbaInterface.Choose("THE JOURNEY","寻父"):DongbaInterface.Choose("THE HUNT","入林");
+    public string InterfaceChapterNumber=>!StoryModeEnabled?"~":(IsRestorationEnding||HomewardReelActive)?"III":journeyStage>=JourneyStage.Captured?"II":"I";
+    public string InterfaceChapter=>!StoryModeEnabled?DongbaInterface.Choose("SANDBOX MODE","沙盒模式"):(IsRestorationEnding||HomewardReelActive)?DongbaInterface.Choose("THE RETURN","归来"):journeyStage>=JourneyStage.Captured?DongbaInterface.Choose("THE JOURNEY","寻父"):DongbaInterface.Choose("THE HUNT","入林");
     public bool InterfaceFatherPresent=>storyFatherRoot!=null&&storyFatherRoot.gameObject.activeInHierarchy;
     public Sprite InterfaceFatherSprite=>StoryFatherGlyph;
     public bool InterfaceEndingReady=>journeyStage==JourneyStage.RestorationComplete&&!ManualStoryDialogueActive&&narrativeBeat==NarrativeBeat.None&&!narrativeClosingDialogue&&!endingAcknowledged;
