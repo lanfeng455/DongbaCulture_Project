@@ -68,16 +68,44 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         Check(damageCount==damageBefore&&careCount==careBefore&&stumps.All(t=>t.health<=0),"Return movement and disappearance do not change ecology or stumps");
         yield return new WaitForSecondsRealtime(1.2f);yield return AdvanceHomewardDialoguePC(1f);
         until=Time.realtimeSinceStartup+15;
-        while(HomewardReelActive&&homewardPhase!=HomewardPhase.Fade&&Time.realtimeSinceStartup<until){if(!HomewardInputLocked)EndingKeys(Key.A);else EndingKeys();yield return null;}
-        EndingKeys();UpdateStorySkip();
-        Check(HomewardReelActive&&homewardPhase==HomewardPhase.Fade&&!CanSkipSegment&&!storySkipButton.gameObject.activeSelf,"Return fade hides Skip instead of offering to skip the following chapter");
-        float fadeBeforeSkip=homewardFade;SkipCurrentSegment();SkipCurrentSegment();
-        Check(HomewardReelActive&&homewardPhase==HomewardPhase.Fade&&Mathf.Approximately(homewardFade,fadeBeforeSkip)&&!ManualStoryDialogueActive,"Repeated Skip during the actual fade cannot advance arrival or consume its dialogue");
-        while(HomewardReelActive&&Time.realtimeSinceStartup<until)yield return null;
+        Vector3 previousScreen=cam.WorldToViewportPoint(body.position);float rebaseJump=0,rebaseSizeChange=0;
+        float previousHeight=playerImage.sprite.bounds.size.y*Mathf.Abs(body.localScale.y)/(2*cam.orthographicSize);
+        while(HomewardReelActive&&!HomewardRevealing&&Time.realtimeSinceStartup<until){
+            EndingKeys(Key.A);yield return new WaitForEndOfFrame();
+            var next=cam.WorldToViewportPoint(body.position);float nextHeight=playerImage.sprite.bounds.size.y*Mathf.Abs(body.localScale.y)/(2*cam.orthographicSize);
+            if(HomewardRevealing){rebaseJump=Vector2.Distance(next,previousScreen);rebaseSizeChange=Mathf.Abs(nextHeight-previousHeight);}previousScreen=next;previousHeight=nextHeight;
+        }
+        Check(HomewardRevealing&&forestReelExitRecorded&&Mathf.Abs(Feet.z-1.25f)<.01f&&Mathf.Abs(Feet.x-forestReelExit.x)<.2f,"Return uses the recorded first forest exit, including its nonzero Z");
+        Check(rebaseJump<.015f,"Opaque-reel rebase preserves visible foot position / viewport delta="+rebaseJump);
+        Check(rebaseSizeChange<.005f,"Rebase also preserves actor height / viewport delta="+rebaseSizeChange);
+        var paperSize=journeyReelRoot.rect.size;float maxCurtain=0;int blendFrames=0;bool decreasing=true;float lastAlpha=1;
+        until=Time.realtimeSinceStartup+15;
+        while(HomewardRevealing&&homewardRevealProgress<.45f&&Time.realtimeSinceStartup<until){
+            EndingKeys(Key.A);yield return new WaitForEndOfFrame();blendFrames++;
+            maxCurtain=Mathf.Max(maxCurtain,storyCurtain,storyCurtainImage.color.a);
+            decreasing&=journeyReelGroup.alpha<=lastAlpha+.001f;lastAlpha=journeyReelGroup.alpha;
+        }
+        EndingKeys();yield return null;yield return new WaitForEndOfFrame();
+        float frozenBlend=homewardRevealProgress;var frozenFeet=Feet;var frozenCamera=cam.transform.position;float frozenZoom=cam.orthographicSize;
+        yield return new WaitForSecondsRealtime(.7f);
+        Check(HomewardRevealing&&journeyReelGroup.alpha>.1f&&journeyReelGroup.alpha<.9f,"Forest and manuscript genuinely overlap during the walking transition");
+        Check(Vector3.Distance(Feet,frozenFeet)<.002f&&Mathf.Abs(homewardRevealProgress-frozenBlend)<.001f&&Vector3.Distance(cam.transform.position,frozenCamera)<.002f&&Mathf.Abs(cam.orthographicSize-frozenZoom)<.002f,"Stopping also stops the reveal and camera movement");
+        SkipCurrentSegment();SkipCurrentSegment();
+        Check(HomewardRevealing&&!CanSkipSegment&&!HomewardInputLocked&&homewardRevealProgress==frozenBlend,"Skip cannot consume the playable return or its later arrival dialogue");
+        while(HomewardRevealing&&Time.realtimeSinceStartup<until){
+            EndingKeys(Key.A);yield return new WaitForEndOfFrame();blendFrames++;
+            maxCurtain=Mathf.Max(maxCurtain,storyCurtain,storyCurtainImage.color.a);
+            decreasing&=journeyReelGroup.alpha<=lastAlpha+.001f;lastAlpha=journeyReelGroup.alpha;
+        }
         EndingKeys();yield return null;yield return null;
-        Check(IsRestorationEnding&&!HomewardReelActive,"Walking to the end transitions into the existing restoration forest");
-        Check(!storyFatherRoot.gameObject.activeSelf,"Gaolequ arrives home alone");
-        Check(Vector3.Distance(Feet,ForestSpawn)<.1f,"Return arrives at the original home foot anchor");
+        Check(HomewardForestWalk&&blendFrames>50&&decreasing&&maxCurtain<.001f,"Distance-driven continuous reveal has no blackout and finishes in ordinary forest movement");
+        Check(journeyReelRoot.rect.size==paperSize&&!reelPlayerStyled&&journeyReelGroup.alpha<.001f,"Manuscript fades at fixed size; actor and normal camera finish their continuous handoff");
+        Check(Vector3.Distance(Feet,ForestSpawn)>20&&!IsRestorationEnding&&!ForestCareAvailable,"Reentering the eastern forest never teleports home or prematurely unlocks care");
+        Check(!storyFatherRoot.gameObject.activeSelf,"Father remains absent in the original forest");
+        if(capture==null)yield return HomewardScreenShot(folder+"/04-original-exit.png");
+        yield return WalkHomeFromExitForCheck(false,Check);
+        Check(IsRestorationEnding&&!HomewardReelActive&&Vector3.Distance(Feet,ForestSpawn)<1.25f,"Player actually walks and jumps back to the original hearth");
+        Check(storyCurtain<.001f&&storyCurtainImage.color.a<.001f,"Reaching home does not introduce a second fade-to-black");
         Check(damageCount==damageBefore&&careCount==careBefore&&stumps.All(t=>t.health<=0),"Same forest retains earlier damage after the handoff");
         Check(!ManualStoryDialogueActive,"Arrival does not repeat an extra death narration");
         until=Time.realtimeSinceStartup+8;
@@ -99,6 +127,32 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         Check(!HomewardReelActive&&journeyStage==JourneyStage.Hunting&&Balance==0,"Confirmed restart clears return state and restores the opening");
         Check(storyFatherRoot.gameObject.activeSelf&&storyFatherImage.color.a>.99f&&journeyReelGroup.alpha<.01f,"Restart restores the living father and removes return presentation");
         EndingKeys();Application.logMessageReceived-=Error;File.AppendAllText(folder+"/checks.txt",passed?"RESULT PASS\n":"RESULT FAIL\n");Application.Quit(passed?0:1);
+    }
+    IEnumerator WalkHomeFromExitForCheck(bool mr,Action<bool,string> check){
+        // Real input only. Cross the same river using the existing jump, then approach
+        // the hearth. No fixture teleport, direct stage completion or collision bypass.
+        var liveTree=plants.FirstOrDefault(p=>p.tree&&p.health>0&&Mathf.Abs(p.home.x)<29);
+        check(liveTree!=null&&!Free(liveTree.home)&&!Free(new Vector3(RiverX(Feet.z),0,Feet.z)),"Returned forest restores its tree and river collision rules");
+        var start=Feet;float until=Time.realtimeSinceStartup+35;bool jumpedAcross=false;bool crossing=true;
+        while(HomewardForestWalk&&Time.realtimeSinceStartup<until){
+            var target=crossing?new Vector3(-4,0,forestReelExit.z):ForestSpawn;
+            if(crossing&&Feet.x<-3.8f){crossing=false;target=ForestSpawn;}
+            var delta=target-Feet;float x=Mathf.Abs(delta.x)>.12f?Mathf.Sign(delta.x):0,z=Mathf.Abs(delta.z)>.12f?Mathf.Sign(delta.z):0;
+            bool jump=jumpAge<0&&x<0&&Feet.x-RiverX(Feet.z)<1.45f&&Feet.x>RiverX(Feet.z)+1.0f;
+            if(mr){
+#if UNITY_EDITOR
+                xrSimStick=new Vector2(x,z).normalized;xrSimA=jump;
+#endif
+            }
+            else {var keys=new System.Collections.Generic.List<Key>();if(x<0)keys.Add(Key.A);else if(x>0)keys.Add(Key.D);if(z<0)keys.Add(Key.S);else if(z>0)keys.Add(Key.W);if(jump)keys.Add(Key.Space);EndingKeys(keys.ToArray());}
+            yield return null;jumpedAcross|=jumpAge>=0&&River(Feet);
+        }
+        if(mr){
+#if UNITY_EDITOR
+            xrSimStick=Vector2.zero;xrSimA=false;
+#endif
+        }else EndingKeys();yield return null;yield return null;
+        check(jumpedAcross&&Vector3.Distance(start,Feet)>20,"Actual return input traverses the forest and jumps across the river");
     }
     IEnumerator HomewardScreenShot(string path){
         yield return new WaitForEndOfFrame();
@@ -148,15 +202,21 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         while(HomewardReelActive&&!ManualStoryDialogueActive&&Time.realtimeSinceStartup<deadline){xrSimStick=Vector2.left;yield return null;}
         xrSimStick=Vector2.zero;yield return null;yield return null;
         check(ManualStoryDialogueActive&&HomewardFatherAlpha<.01f,"MR loss dialogue follows complete disappearance");
-        yield return AdvanceHomewardDialogueMR();deadline=Time.realtimeSinceStartup+15;
-        while(HomewardReelActive&&homewardPhase!=HomewardPhase.Fade&&Time.realtimeSinceStartup<deadline){xrSimStick=HomewardInputLocked?Vector2.zero:Vector2.left;yield return null;}
-        xrSimStick=Vector2.zero;UpdateStorySkip();
-        check(HomewardReelActive&&homewardPhase==HomewardPhase.Fade&&!CanSkipSegment&&!storySkipButton.gameObject.activeSelf,"MR return fade also hides Skip at the chapter boundary");
-        float fadeBeforeSkip=homewardFade;SkipCurrentSegment();SkipCurrentSegment();
-        check(HomewardReelActive&&homewardPhase==HomewardPhase.Fade&&Mathf.Approximately(homewardFade,fadeBeforeSkip)&&!ManualStoryDialogueActive,"MR repeated Skip cannot consume the next arrival chapter");
-        while(HomewardReelActive&&Time.realtimeSinceStartup<deadline)yield return null;
+        yield return AdvanceHomewardDialogueMR();deadline=Time.realtimeSinceStartup+18;
+        while(HomewardReelActive&&!HomewardRevealing&&Time.realtimeSinceStartup<deadline){xrSimStick=Vector2.left;yield return null;}
+        check(HomewardRevealing&&Mathf.Abs(Feet.z-forestReelExit.z)<.01f&&Mathf.Abs(forestReelExit.z-1.25f)<.01f,"MR reenters at the recorded outbound forest position");
+        while(HomewardRevealing&&homewardRevealProgress<.45f&&Time.realtimeSinceStartup<deadline){xrSimStick=Vector2.left;yield return null;}
         xrSimStick=Vector2.zero;yield return null;yield return null;
-        check(IsRestorationEnding&&!storyFatherRoot.gameObject.activeSelf&&Vector3.Distance(Feet,ForestSpawn)<.1f,"MR returns alone to the original forest home");
+        float heldReveal=homewardRevealProgress;var returnFeet=Feet;
+        yield return new WaitForSecondsRealtime(.6f);SkipCurrentSegment();SkipCurrentSegment();
+        check(HomewardRevealing&&homewardRevealProgress==heldReveal&&Vector3.Distance(Feet,returnFeet)<.001f&&!HomewardInputLocked&&!CanSkipSegment,"MR stop and Skip cannot auto-complete the walking reveal");
+        check(storyCurtain<.001f&&journeyReelGroup.alpha>.1f&&journeyReelGroup.alpha<.9f,"MR manuscript crossfades into the actual tabletop without blackout");
+        yield return shot("05-reentry-blend");
+        while(HomewardRevealing&&Time.realtimeSinceStartup<deadline){xrSimStick=Vector2.left;yield return null;}
+        xrSimStick=Vector2.zero;yield return null;yield return null;
+        check(HomewardForestWalk&&Vector3.Distance(Feet,ForestSpawn)>20&&!ForestCareAvailable&&!IsRestorationEnding,"MR returns to the forest exit, not the hearth; repair remains locked");
+        yield return WalkHomeFromExitForCheck(true,check);
+        check(IsRestorationEnding&&!storyFatherRoot.gameObject.activeSelf&&Vector3.Distance(Feet,ForestSpawn)<1.25f&&storyCurtain<.001f,"MR walks and jumps home alone with no second blackout");
         check(damageCount==damageBefore&&careCount==careBefore&&stumps.All(t=>t.health<=0),"MR preserves ecology and original damaged trees");
         check(Vector3.Distance(cam.transform.position,headPosition)<.001f&&Quaternion.Angle(cam.transform.rotation,headRotation)<.01f,"Forest return also preserves headset tracking pose");
         deadline=Time.realtimeSinceStartup+8;while(!ManualStoryDialogueActive&&Time.realtimeSinceStartup<deadline)yield return null;

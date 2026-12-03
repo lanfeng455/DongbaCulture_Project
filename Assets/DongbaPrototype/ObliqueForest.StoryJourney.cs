@@ -16,7 +16,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     void ResetStoryJourney(){
         SetKnifeShotPaper(false);
         ResetForestAudio();
-        ResetOpeningSurvey();
+        ResetOpeningSurvey();forestReelExitRecorded=false;
         ResetNarrativePreview();ResetRestorationEnding();ResetJourneyReel();ResetForestSubtitles();
         bool returningFromScroll=HomewardReelActive||scrollRelocated||journeyStage==JourneyStage.ScrollTransition||journeyStage==JourneyStage.EastJourney;ResetAfterCapture();if(returningFromScroll){player.position=ForestSpawn;lastDryPosition=ForestSpawn;jumpAge=attackAge=-1;FollowPlayerCamera(100);}
         if(storyShu!=null){Destroy(storyShu.gameObject);storyShu=null;}shuPreviewCaptured=false;carryStarted=false;

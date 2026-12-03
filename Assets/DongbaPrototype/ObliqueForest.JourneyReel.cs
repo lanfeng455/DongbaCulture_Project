@@ -47,7 +47,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     public int JourneyReelNextDestinationIndex=>journeyReelNextDestination;
     public string JourneyReelNextScene=>journeyReelNextDestination<JourneyDestinations.Length?JourneyDestinations[journeyReelNextDestination]:null;
     // Hide forest-only HUD from the first paper fade, including wounded-player health.
-    bool ReelPresentationVisible=>StoryModeEnabled&&(HomewardReelActive||journeyStage==JourneyStage.ScrollTransition||journeyStage==JourneyStage.ScrollWalk||(journeyStage==JourneyStage.EastJourney&&Feet.x>=JourneyReelStart));
+    bool ReelPresentationVisible=>StoryModeEnabled&&(HomewardPaperVisible||journeyStage==JourneyStage.ScrollTransition||journeyStage==JourneyStage.ScrollWalk||(journeyStage==JourneyStage.EastJourney&&Feet.x>=JourneyReelStart));
     void PrepareJourneyDestination(){
         if(JourneyReelNextScene==null)return;
         if(reelPortalHost==null)reelPortalHost=new GameObject("Reel level handoff").AddComponent<ReelPortalHost>();
@@ -80,12 +80,14 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         journeyReelPanels=new RawImage[3];for(int i=0;i<3;i++){var panel=new GameObject("Original reel tile",typeof(RectTransform),typeof(CanvasRenderer),typeof(RawImage));panel.transform.SetParent(go.transform,false);if(XRTrackingControlsCamera)panel.layer=30;journeyReelPanels[i]=panel.GetComponent<RawImage>();journeyReelPanels[i].raycastTarget=false;}
     }
     void UpdateJourneyReel(){
+        RememberForestReelExit();
+        if(HomewardForestWalk){RestoreReelPlayer();if(journeyReelGroup!=null)journeyReelGroup.alpha=0;return;}
         if(!StoryModeEnabled||(!HomewardReelActive&&journeyStage!=JourneyStage.EastJourney&&journeyStage!=JourneyStage.ScrollTransition)){RestoreReelPlayer();if(journeyReelGroup!=null)journeyReelGroup.alpha=0;return;}
         if(!HomewardReelActive&&Feet.x<JourneyReelStart){RestoreReelPlayer();if(journeyReelGroup!=null)journeyReelGroup.alpha=0;return;}
         EnsureJourneyReel();float progress=HomewardReelActive?HomewardScrollPosition:JourneyReelProgress;
         if(journeyReelNextCheckpoint<0)journeyReelNextCheckpoint=journeyReelData.beats[3].x;
-        journeyReelGroup.alpha=HomewardReelActive?1:Mathf.SmoothStep(0,1,Mathf.InverseLerp(JourneyReelStart,35,Feet.x));
-        StyleReelPlayer(journeyReelGroup.alpha);
+        journeyReelGroup.alpha=HomewardReelActive?(HomewardRevealing?1-HomewardRevealEase:1):Mathf.SmoothStep(0,1,Mathf.InverseLerp(JourneyReelStart,35,Feet.x));
+        if(HomewardRevealing)StyleHomewardReturnPlayer();else StyleReelPlayer(journeyReelGroup.alpha);
         if(!HomewardReelActive&&JourneyReelNextScene!=null&&Feet.x>35&&(reelPortalHost==null||!reelPortalHost.IsBusy))PrepareJourneyDestination();
         float height=journeyReelRoot.rect.height*1.05f*(1+journeyReelFocus*.10f),scale=height/journeyReelData.tileHeight;
         float position=Mathf.Min(progress,Mathf.Max(0,journeyReelData.totalWidth-journeyReelRoot.rect.width/scale));int first=0;
@@ -94,7 +96,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             if(journeyReelIndices[slot]!=idx){var previous=panel.texture;panel.texture=Resources.Load<Texture2D>("JourneyReel/page_"+(idx+1).ToString("D2"));journeyReelIndices[slot]=idx;if(previous!=null){bool shared=false;foreach(var other in journeyReelPanels)shared|=other!=panel&&other.texture==previous;if(!shared)Resources.UnloadAsset(previous);}}
             var beat=journeyReelData.beats[idx];var rect=panel.rectTransform;rect.pivot=new Vector2(0,.5f);rect.anchorMin=rect.anchorMax=new Vector2(0,.5f);rect.sizeDelta=new Vector2(beat.width*scale,height);rect.anchoredPosition=new Vector2((beat.x-position)*scale,0);
         }
-        if(eastPaperContinuation!=null&&Feet.x>38)eastPaperContinuation.transform.position=new Vector3(Feet.x,-.015f,0);
+        if(eastPaperContinuation!=null&&!HomewardRevealing&&Feet.x>38)eastPaperContinuation.transform.position=new Vector3(Feet.x,-.015f,0);
         if(JourneyReelNextScene!=null&&journeyStage==JourneyStage.EastJourney&&progress>=journeyReelNextCheckpoint&&(reelPortalHost==null||!reelPortalHost.IsBusy)){
             journeyStage=JourneyStage.ScrollTransition;jumpAge=attackAge=-1;axe.gameObject.SetActive(false);
             if(reelPortalHost==null){var host=new GameObject("Reel level handoff");reelPortalHost=host.AddComponent<ReelPortalHost>();}

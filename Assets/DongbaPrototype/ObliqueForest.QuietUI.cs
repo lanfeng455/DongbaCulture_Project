@@ -75,6 +75,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     string HuntingResourceObjective()=>N($"Gather supplies {HuntingResourceProgress}/{HuntingResourceGoal}\nAnimal kill +2 · Felled tree +1",$"收集资源 {HuntingResourceProgress}/{HuntingResourceGoal}\n击杀动物 +2 · 砍倒树木 +1");
     string QuietStoryObjective(){
         if(IsRestorationEnding)return RestorationObjective();
+        if(HomewardForestWalk)return N("Return to the hearth\nFollow the familiar riverbank home.","回到火塘旁\n沿熟悉的河岸回家。");
         switch(journeyStage){
             case JourneyStage.Hunting:return HuntingResourceObjective();
             case JourneyStage.BoarPass:return "A great boar crosses the river.";
