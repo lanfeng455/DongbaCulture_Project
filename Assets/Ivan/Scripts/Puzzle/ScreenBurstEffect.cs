@@ -33,10 +33,23 @@ namespace Ivan.Puzzle
         private Image m_ring;
         private float m_time;
         private bool m_playing;
+        private DongbaPrototype.MRPuzzleStage m_mrStage;
+        private SpriteRenderer m_mrRing;private Sprite m_ownedRing;private Material m_mrMaterial;
+        private Ivan.Diorama.DioramaPlayerController m_actor;
 
         // 供 UnityEvent 调用
         public void Play()
         {
+            m_mrStage=FindFirstObjectByType<DongbaPrototype.MRPuzzleStage>();
+            if(m_mrStage!=null){
+                m_actor=FindFirstObjectByType<Ivan.Diorama.DioramaPlayerController>();
+                if(m_mrRing==null){
+                    var node=new GameObject("Bird eye / local MR shimmer");node.transform.SetParent(m_mrStage.transform,false);node.layer=30;
+                    m_mrRing=node.AddComponent<SpriteRenderer>();m_ownedRing=CreateRingSprite(256);m_mrRing.sprite=m_ownedRing;
+                    m_mrMaterial=new Material(Resources.Load<Shader>("MRPuzzleInk"));m_mrMaterial.SetFloat("_Sprite",1);m_mrMaterial.SetFloat("_StageAlpha",1);m_mrRing.sharedMaterial=m_mrMaterial;m_mrRing.sortingOrder=120;
+                }
+                m_time=0;m_playing=true;m_mrRing.enabled=true;return;
+            }
             EnsureUi();
 
             m_time = 0f;
@@ -58,6 +71,16 @@ namespace Ivan.Puzzle
             // 用不受 timeScale 影响的时间，暂停时特效也能播完
             m_time += Time.unscaledDeltaTime;
 
+            if(m_mrStage!=null&&m_mrRing!=null){
+                float t=Mathf.Clamp01(m_time/Mathf.Max(.01f,m_ringDuration));
+                var origin=m_actor!=null?m_actor.transform.position+Vector3.up*1.8f:transform.position;
+                m_mrRing.transform.position=m_mrStage.MapPoint(origin);
+                var eyes=m_mrStage.Surface.worldCamera;
+                m_mrRing.transform.rotation=Quaternion.LookRotation(m_mrRing.transform.position-eyes.transform.position);
+                m_mrRing.transform.localScale=Vector3.one*Mathf.Lerp(.5f,3f,t);
+                var tint=m_ringColor;tint.a=.55f*(1-t)*Mathf.SmoothStep(0,1,Mathf.Clamp01(t/.12f));m_mrRing.color=tint;
+                if(t>=1){m_mrRing.enabled=false;m_playing=false;}return;
+            }
             float flashT = Mathf.Clamp01(m_time / Mathf.Max(0.01f, m_flashDuration));
             Color flash = m_flashColor;
             flash.a *= 1f - flashT * flashT;
@@ -101,7 +124,7 @@ namespace Ivan.Puzzle
             var ringGo = new GameObject("Ring", typeof(RectTransform));
             ringGo.transform.SetParent(canvasGo.transform, false);
             m_ring = ringGo.AddComponent<Image>();
-            m_ring.sprite = CreateRingSprite(256);
+            m_ownedRing=CreateRingSprite(256);m_ring.sprite=m_ownedRing;
             m_ring.raycastTarget = false;
             m_ring.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
             m_ring.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
@@ -112,6 +135,11 @@ namespace Ivan.Puzzle
             m_canvas.enabled = false;
         }
 
+        void OnDestroy(){
+            if(m_mrRing!=null)Destroy(m_mrRing.gameObject);
+            if(m_ownedRing!=null){Destroy(m_ownedRing.texture);Destroy(m_ownedRing);}
+            if(m_mrMaterial!=null)Destroy(m_mrMaterial);
+        }
         private static Image CreateFullScreenImage(Transform parent, string name, Sprite sprite)
         {
             var go = new GameObject(name, typeof(RectTransform));

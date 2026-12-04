@@ -56,7 +56,7 @@ public sealed partial class MRPuzzleStage:MonoBehaviour {
         string[] text=lastChinese?new[]{"救父之旅","卷轴展开为立体纸上场景。\n\n用左摇杆控制高勒趣。\n\nB  合上手册","操作说明","左摇杆      移动／推动","A               跳跃／继续对话","X               与身边对象互动","右扳机      挥斧","按右摇杆  切换中英文","按住 Y      重新放置舞台"}:new[]{"The rescue journey","The reel opens into a spatial paper world.\n\nMove Gaolequ with the left stick.\n\nB   Close book","Controls","Left stick     Move / push","A                   Jump / dialogue","X                   Interact nearby","Right trigger   Axe","Right stick click   Language","Hold Y           Reposition"};
         for(int i=0;i<helpLabels.Count;i++)helpLabels[i].text=text[i];
     }
-    internal void SynchronizeVisuals(){RefreshPresentation();UpdateGeometry();}
+    internal void SynchronizeVisuals(){RefreshPresentation();UpdateGeometry();UpdateSpatialCanvases();}
     void RefreshPresentation(){
         if(!scene.IsValid()||!scene.isLoaded)return;
         scene.GetRootGameObjects(roots);
@@ -69,6 +69,7 @@ public sealed partial class MRPuzzleStage:MonoBehaviour {
                 if(c==Surface||adapted.Contains(c)||c.transform.IsChildOf(eyes.transform)||c.transform.IsChildOf(Surface.transform))continue;
                 // Scene clues use the same fixed far-side sheet as forest UI.
                 if(c.GetComponentInParent<DialogueDisplay>()!=null)continue;
+                if(c.renderMode==RenderMode.WorldSpace){RegisterSpatialCanvas(c);adapted.Add(c);continue;}
                 c.renderMode=RenderMode.WorldSpace;c.worldCamera=eyes;
                 var scaler=c.GetComponent<CanvasScaler>();if(scaler!=null)scaler.enabled=false;
                 var rect=(RectTransform)c.transform;

@@ -46,26 +46,44 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     }
     IEnumerator CheckSecondPuzzle(){
         Directory.CreateDirectory(SecondCheckFolder);File.WriteAllText(SecondCheckFolder+"/checks.txt","");
+        Application.logMessageReceived+=(message,stack,type)=>{if(type==LogType.Exception||type==LogType.Error)SecondAssert(false,"Runtime error: "+message);};
         InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
         var keyboard=InputSystem.AddDevice<Keyboard>();keyboard.MakeCurrent();
         yield return new WaitForSeconds(1);Screen.SetResolution(1598,898,false);yield return new WaitForSeconds(.2f);Screen.SetResolution(1600,900,false);
-        DongbaLanguage.Set(DongbaLocale.Chinese,false);SetStoryModeEnabled(true);RestartRun();SkipOpeningForVerification();ResetForestSubtitles();
+        yield return VerifyOpeningResources();
+        VerifyForestSegmentSkip(SecondAssert);
+        DongbaLanguage.Set(DongbaLocale.Chinese,false);SetStoryModeEnabled(true);RestartRun();
         yield return null;yield return null;
         SecondAssert(storySkipButton!=null&&storySkipButton.gameObject.activeSelf,"Story skip button is visible in PC story mode");
         yield return SecondShot("skip-button");
         storySkipButton.onClick.Invoke();
         SecondAssert(journeyStage==JourneyStage.Hunting,"First skip click only asks for confirmation");
         storySkipButton.onClick.Invoke();yield return null;yield return null;
-        SecondAssert(journeyStage==JourneyStage.EastJourney&&!ManualStoryDialogueActive&&!fatherIntroActive,"Confirmed PC skip enters playable reel without dialogue locks");
+        SecondAssert(journeyStage==JourneyStage.Hunting&&!ManualStoryDialogueActive&&!fatherIntroActive&&Feet.x<0,"PC skip ends opening locally and leaves hunting playable");
+        SecondAssert(!storySkipButton.gameObject.activeSelf,"Normal play hides the entire skip hit area and label");yield return SecondShot("skip-hidden-normal-play");
+        JumpToDeveloperReel();yield return null;yield return null;
         SecondAssert(GameObject.Find("Stationary paper ground").GetComponent<Renderer>().forceRenderingOff&&!playerImage.forceRenderingOff,"PC reel hides the forest and keeps the actor visible");
         yield return SecondShot("skip-reel");
         InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return SecondWait(()=>reelPortalHost.InLevel,45);
         InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
         SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_2_Cleansing_Impurity","First three pages still enter the two-snakes level");
         if(!reelPortalHost.InLevel){Application.Quit(1);yield break;}
+        yield return SecondWait(()=>CurrentSceneSkip.Available,6);
+        SecondAssert(CurrentSceneSkip.Available,"Native introductory scene exposes current-segment skip");
+        FindFirstObjectByType<CurrentSceneSkip>().Skip();
+        yield return SecondWait(()=>!CurrentSceneSkip.Executing,15);
+        var intro=FindFirstObjectByType<ScrollPlayDirector>();var introActor=FindFirstObjectByType<DioramaPlayerController>();
+        SecondAssert(!CurrentSceneSkip.Executing&&Mathf.Abs(Time.timeScale-1)<.01f&&intro.HasFinished&&!introActor.CinematicActive,"Native skip completes authored introduction and restores normal control/time");
+        SecondAssert(!FindFirstObjectByType<PuzzleDirectorBase>().IsCompleted&&introActor.transform.position.x<80&&reelPortalHost.InLevel,"Native skip leaves the snakes puzzle unsolved and does not enter future scenes");
+        yield return VerifyFirstHillCruise();
         float firstProgress=JourneyReelProgress;
         var firstDirector=FindFirstObjectByType<PuzzleDirectorBase>();
         PreparePuzzleExitForVerification(firstDirector);yield return new WaitForSeconds(.35f);
+        var curtain=FindFirstObjectByType<InkRevealCurtain>();
+        SecondAssert(curtain!=null&&curtain.IsCovering&&Puzzle1Presentation.Blocks(firstDirector.gameObject.scene,new Vector3(96,0,0),.24f),"Unsolved exit remains locked without a visible paper curtain");
+        SecondAssert(GameObject.Find("InkCurtainFront")==null&&GameObject.Find("InkCurtainBody")==null,"Puzzle floor has no generated dark ink seam or duplicate paper rectangle");
+        yield return SecondShot("unsolved-exit-continuous-paper");
+        yield return VerifySnakeGaze();
         // Integration fixture emits solving; exit itself is still driven by actual keyboard walking.
         typeof(PuzzleDirectorBase).GetMethod("CompletePuzzle",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(firstDirector,null);
         var firstExit=firstDirector.GetComponent<Puzzle1ExitJourney>();
@@ -77,6 +95,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         var firstPlayer=FindFirstObjectByType<DioramaPlayerController>();float stillX=firstPlayer.transform.position.x;
         yield return new WaitForSeconds(1);
         SecondAssert(reelPortalHost.InLevel&&!firstExit.HasExited&&Mathf.Abs(firstPlayer.transform.position.x-stillX)<.1f,"Standing after solve does not trigger auto-walk or return");
+        yield return SecondAdvance(keyboard,.65f);
         yield return WalkSolvedPuzzleExitForVerification(firstDirector,keyboard);
         yield return SecondWait(()=>!reelPortalHost.IsBusy,25);
         SecondAssert(!reelPortalHost.InLevel&&JourneyReelNextDestinationIndex==1&&Mathf.Abs(JourneyReelProgress-firstProgress)<1,"Return preserves original reel position and advances route once");
@@ -91,8 +110,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return SecondWait(()=>reelPortalHost.IsBusy,12);float walkingSeconds=Time.realtimeSinceStartup-began;
         SecondAssert(walkingSeconds>1&&walkingSeconds<6,"Short player-controlled interlude: "+walkingSeconds.ToString("F2")+" seconds");
         yield return SecondWait(()=>reelPortalHost.InLevel,35);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
+        yield return VerifyAddedBeat(false,false,keyboard,SecondAssert,SecondShot);
+        SecondAssert(JourneyReelNextDestinationIndex==2&&reelPortalHost.InLevel,"Fox and feeding share one chapter without reel return");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return SecondWait(()=>reelPortalHost.InLevel,40);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
         var puzzle=FindFirstObjectByType<Beat4Puzzle>();var controller=FindFirstObjectByType<DioramaPlayerController>();
-        SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_4 Bear and Pig"&&puzzle!=null,"Second checkpoint enters real bear / pig level");
+        SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_4 Bear and Pig"&&puzzle!=null,"Third checkpoint enters real bear / pig level");
         if(puzzle==null||controller==null){Application.Quit(1);yield break;}
         SecondAssert(puzzle.gameObject.scene==controller.gameObject.scene,"Puzzle and player belong to destination, not parked forest");
         SecondAssert(controller.BodyRenderer!=null&&!controller.BodyRenderer.forceRenderingOff&&controller.BodyRenderer.color.a>.95f,"New level actor is visible after camera handoff");
@@ -108,7 +130,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return SecondAdvance(keyboard,.28f);yield return SecondShot("03-new-dialogue-zh");
         DongbaLanguage.Set(DongbaLocale.English,false);display.CompleteCurrentLine();yield return new WaitForSeconds(.3f);
         SecondAssert(!string.IsNullOrWhiteSpace(display.SubtitleText.text)&&display.PaperSpeakerGlyph!=null,"English dialogue retains readable text and animal portrait");yield return SecondShot("04-new-dialogue-en");
-        DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return SecondAdvance(keyboard,5);
+        DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return SecondWait(()=>CurrentSceneSkip.Available,3);FindFirstObjectByType<CurrentSceneSkip>().Skip();yield return SecondWait(()=>!CurrentSceneSkip.Executing,15);SecondAssert(!display.IsPlaying&&!puzzle.IsSolved&&Time.timeScale==1,"Bear/pig conversation skip preserves unsolved puzzle and releases dialogue");
         if(SecondResetCheck){
             // Use the actual menu confirmation, with an independent runner surviving host disposal.
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.R));yield return null;yield return null;
@@ -127,6 +149,16 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         var halves=(IList)SecondField(puzzle,"m_halves");
         SecondAssert(halves.Count==2,"Real axe/nut trigger splits fruit into two pushable halves");
         if(halves.Count!=2){yield return SecondShot("failed-fruit-split");Application.Quit(1);yield break;}
+        var pushedHalf=(Transform)SecondField(halves[0],"Root");
+        var pushedBody=pushedHalf.GetComponent<Rigidbody>();PutBody(pushedBody,new Vector3(58,pushedBody.position.y,-5));
+        var pushedCollider=pushedHalf.GetComponent<DioramaObstacle>().Collider;
+        var pushedGlyph=pushedHalf.GetComponentInChildren<SpriteRenderer>();var idleColour=pushedGlyph.color;
+        PutBody(rb,new Vector3(pushedCollider.bounds.min.x-.4f,0,pushedCollider.bounds.center.z));
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return new WaitForSeconds(.7f);
+        SecondAssert(pushedBody.position.x>58.05f&&Vector4.Distance(pushedGlyph.color,idleColour)>.15f,"Actual keyboard push moves chestnut and changes its ink colour");
+        yield return SecondShot("chestnut-pushing");InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        PutBody(rb,new Vector3(55,0,-8));yield return new WaitForSeconds(.7f);
+        SecondAssert(Vector4.Distance(pushedGlyph.color,idleColour)<.08f,"Chestnut restores its own ink after pushing stops");
         var beasts=(IList)SecondField(puzzle,"m_beasts");
         for(int i=0;i<halves.Count;i++){
             var half=halves[i];
@@ -134,6 +166,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             var root=(Transform)SecondField(half,"Root");var foodBody=root.GetComponent<Rigidbody>();
             foodBody.position=targetZone.transform.TransformPoint(sphere.center);foodBody.linearVelocity=Vector3.zero;Physics.SyncTransforms();yield return new WaitForFixedUpdate();yield return new WaitForSeconds(.25f);
             SecondAssert((bool)SecondField(target,"HasFood"),"Either chestnut half feeds the opposite beast");
+            SecondAssert(!root.GetComponent<PushableRock>().IsPushHighlighted,"Delivered food stops being highlighted as a pushable object");
             SecondAssert(display.IsPlaying,"Feeding starts the authored acknowledgement dialogue");
             display.CompleteCurrentLine();yield return SecondAdvance(keyboard,.2f);display.CompleteCurrentLine();yield return null;
             SecondAssert(display.SubtitleText.text.Contains(i==0?"垫垫肚子":"好心人"),"Correct beast responds to receiving chestnut");
@@ -150,13 +183,36 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return new WaitForSeconds(2);yield return SecondShot("06-golden-grain");
         rb.position=grain.transform.position;Physics.SyncTransforms();yield return new WaitForFixedUpdate();yield return new WaitForSeconds(.4f);
         SecondAssert((bool)SecondField(puzzle,"m_hasGrain")&&!puzzle.IsJourneyCompleted,"Pickup waits for closing dialogue before completing journey");
-        float secondProgress=JourneyReelProgress;yield return SecondAdvance(keyboard,2);
+        float secondProgress=JourneyReelProgress;yield return SecondAdvance(keyboard,3);
+        var feedingExit=controller.GetComponent<NativeBeatExit>();yield return SecondWait(()=>feedingExit.Ready,10);
+        yield return new WaitForSeconds(.8f);
+        SecondAssert(puzzle.IsJourneyCompleted&&feedingExit.Ready&&reelPortalHost.InLevel&&!feedingExit.HasExited,"Collected grain and farewell open the path but never auto-return");
+        yield return SecondShot("feeding-exit-ready");
+        // Follow the open side of the central rock, using normal keyboard movement throughout.
+        // A held D-only input deliberately runs into the stone at x=94; this is not an input lock.
+        float exitDeadline=Time.realtimeSinceStartup+30;
+        int walkLeg=0;
+        while(reelPortalHost.InLevel&&!feedingExit.HasExited&&Time.realtimeSinceStartup<exitDeadline){
+            keyboard.MakeCurrent();
+            if(walkLeg==0&&rb.position.x>=90)walkLeg=1;
+            if(walkLeg==1&&rb.position.z>=1.5f)walkLeg=2;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(walkLeg==1?Key.W:Key.D));yield return null;
+        }
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        if(!feedingExit.HasExited){
+            Debug.Log("FEEDING EXIT BLOCKED position="+rb.position+" exit="+feedingExit.ExitX+" manual="+controller.IsWalkingEastManually+" cinematic="+controller.CinematicActive+" move="+SecondField(controller,"m_moveInput")+" stageLock="+SecondField(controller,"m_stageMovementLocked")+" auto="+SecondField(controller,"m_useAutoMoveInput")+" dialogue="+DialogueAdvanceInput.GameplayInputBlocked);
+            yield return SecondShot("feeding-exit-blocked");SecondAssert(false,"Player must be able to walk to feeding exit");Application.Quit(1);yield break;
+        }
         yield return SecondWait(()=>!reelPortalHost.IsBusy,25);
-        SecondAssert(!reelPortalHost.InLevel&&JourneyReelNextDestinationIndex==2&&Mathf.Abs(JourneyReelProgress-secondProgress)<1,"Second completion returns to the next continuous reel position");
+        Debug.Log("FEEDING RETURN bookmark="+JourneyReelReturnProgress+" current="+JourneyReelProgress+" before="+secondProgress+" index="+JourneyReelNextDestinationIndex);
+        SecondAssert(!reelPortalHost.InLevel&&JourneyReelNextDestinationIndex==3&&Mathf.Abs(JourneyReelProgress-secondProgress)<1,"Second completion returns to the next continuous reel position");
         SecondAssert(!SceneManager.GetSceneByName("Beat_4 Bear and Pig").isLoaded,"Completed second level unloads cleanly");
         yield return SecondShot("07-continued-reel-after-grain");
         InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return new WaitForSeconds(1);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
         SecondAssert(!reelPortalHost.IsBusy&&JourneyReelProgress>secondProgress+200,"Player continues reel without repeating second level");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return SecondWait(()=>reelPortalHost.InLevel,40);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
+        yield return VerifyAddedBeat(true,false,keyboard,SecondAssert,SecondShot);
+        SecondAssert(JourneyReelNextDestinationIndex==4&&JourneyReelNextScene==null,"All four beats complete in order; reel awaits future chapters");
         RestartRun();yield return null;
         SecondAssert(JourneyReelNextDestinationIndex==0&&JourneyReelNextScene=="Beat_2_Cleansing_Impurity","Restart clears both checkpoint completions");
         File.AppendAllText(SecondCheckFolder+"/checks.txt","First puzzle completion simulated. Second puzzle tested with physics-body placement fixtures plus actual triggers, dialogue and return; not a full manual solve.\n");

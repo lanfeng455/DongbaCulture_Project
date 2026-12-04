@@ -139,7 +139,7 @@ public partial class ObliqueForest {
         ui.CheckLayout("English interaction and chapter",forestCanvas.transform);
         DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return null;yield return ui.Snap("03b-tended-tree-zh");ui.CheckLayout("Chinese interaction and chapter",forestCanvas.transform);DongbaLanguage.Set(DongbaLocale.English,false);yield return null;
         chapterTab.Reveal();float expandedHeight=((RectTransform)uiObjectivePanel.transform).rect.height;
-        yield return new WaitForSecondsRealtime(6.3f);ui.Check("Chapter note folds without losing objective",!chapterTab.Expanded&&journeyObjective.text=="Hunt with Father"&&((RectTransform)uiObjectivePanel.transform).rect.height<expandedHeight-20);
+        yield return new WaitForSecondsRealtime(6.3f);ui.Check("Chapter note folds without losing objective",!chapterTab.Expanded&&journeyObjective.text.Contains("Gather supplies")&&((RectTransform)uiObjectivePanel.transform).rect.height<expandedHeight-20);
         yield return ui.Snap("03c-chapter-folded");yield return ui.KeyPress(Key.Tab);yield return new WaitForSecondsRealtime(.3f);ui.Check("Tab expands the chapter note",chapterTab.Expanded);yield return ui.Snap("03d-chapter-open");
         yield return ui.KeyPress(Key.Tab);yield return new WaitForSecondsRealtime(.3f);ui.Check("Tab folds the chapter note",!chapterTab.Expanded);
         ui.Open(DongbaInterface.Page.Pause);yield return null;ui.Close();yield return new WaitForSecondsRealtime(.4f);ui.Check("Returning from a hidden HUD reveals the chapter note",chapterTab.Expanded);

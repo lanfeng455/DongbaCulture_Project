@@ -6,16 +6,20 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     readonly List<Being> restorationStumps=new List<Being>();
     readonly HashSet<Being> restorationReplanted=new HashSet<Being>();
     float restorationAge,restorationWildlifeAt;Vector3 restorationClearing;int restorationSeeded;
-    bool restorationHomeHold;float restorationSurveyAge;
+    bool restorationSeamlessArrival;bool restorationHomeHold;float restorationSurveyAge;int restorationStartingBalance;bool restorationPreviewRun;
+    public bool IsRestorationPreviewRun=>restorationPreviewRun;
+    int RestorationLivingReplants {get {int n=0;foreach(var t in restorationStumps)if(t.health>0)n++;return n;}}
+    int RestorationGrownReplants {get {int n=0;foreach(var t in restorationStumps)if(t.health>0&&t.targetScale>=.85f&&t.art.localScale.y>=t.initialScale.y*.84f)n++;return n;}}
+    bool RestorationReadyToClose=>RestorationLivingReplants>=RestorationRequiredReplants&&RestorationGrownReplants>=RestorationRequiredReplants&&Balance>=FlourishThreshold&&ecologyVisual>.95f;
     int RestorationRequiredReplants=>Mathf.Min(2,restorationStumps.Count);
     string restorationReturnCheck="not requested";
     bool IsRestorationEnding=>StoryModeEnabled&&(journeyStage==JourneyStage.RestorationArrival||journeyStage==JourneyStage.RestorationPlay||journeyStage==JourneyStage.RestorationComplete);
     bool RestorationArrivalLocked=>StoryModeEnabled&&journeyStage==JourneyStage.RestorationArrival;
     public event Action ForestRestorationCompleted;
-    void ResetRestorationEnding(){restorationStumps.Clear();restorationReplanted.Clear();restorationAge=0;restorationSeeded=0;restorationHomeHold=false;restorationSurveyAge=0;}
+    void ResetRestorationEnding(){restorationSeamlessArrival=false;ResetRestorationWildlife();restorationPreviewRun=false;restorationStartingBalance=0;restorationStumps.Clear();restorationReplanted.Clear();restorationAge=0;restorationSeeded=0;restorationHomeHold=false;restorationSurveyAge=0;}
     // Call after the final rescue sequence has returned control to the forest scene.
     // This deliberately does not reset the player's earlier ecological damage.
-    public void BeginRestorationEnding(){
+    public void BeginRestorationEnding(bool showArrivalNarration=true,bool seamlessArrival=false){
         if(IsRestorationEnding)return;
         StoryModeEnabled=true;if(storyFatherRoot==null)CreateStoryFather();ResetJourneyReel();ResetForestSubtitles();ResetAfterCapture();ResetNarrativePreview();ResetRestorationEnding();EnsureAfterCapturePresentation();
         fatherIntroActive=false;fatherHuntTarget=null;fatherSwingAge=-1;fatherJumpAge=-1;storyOpeningState=StoryOpeningState.Off;
@@ -24,22 +28,26 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         Being closest=null;float distance=float.MaxValue;
         foreach(var tree in plants)if(tree.tree&&tree.health<=0){restorationStumps.Add(tree);float d=Vector3.Distance(tree.home,ForestSpawn);if(d<distance){distance=d;closest=tree;}}
         restorationClearing=closest!=null?closest.home:ForestSpawn+Vector3.left*4;
-        Vector3 arrival=ForestSpawn;for(int i=0;i<24;i++){float angle=i*2.39996f;var candidate=restorationClearing+new Vector3(Mathf.Cos(angle)*2.2f,0,Mathf.Sin(angle)*2.2f);if(candidate.x<RiverX(candidate.z)-2&&Free(candidate)){arrival=candidate;break;}}
-        if(NarrativePreview)arrival=ForestSpawn;
-        player.position=arrival;lastDryPosition=arrival;jumpAge=attackAge=-1;axe.gameObject.SetActive(false);body.localPosition=Vector3.zero;playerImage.forceRenderingOff=false;
-        facing=NarrativePreview?-1:1;heading=Vector3.right*facing;journeyStage=JourneyStage.RestorationArrival;restorationWildlifeAt=clock+5;notice="";noticeTime=0;
-        restorationHomeHold=NarrativePreview;
-        storyCurtain=1;storyCurtainImage.color=new Color(.045f,.035f,.025f,1);FollowPlayerCamera(100);
-        if(NarrativePreview){
+        Vector3 arrival=ForestSpawn;
+        // Return to the same hearth composition as the opening, with the father absent.
+        arrival=ForestSpawn;restorationStartingBalance=Balance;endingAcknowledged=false;
+        foreach(var animal in animals){animal.angry=false;animal.fleeing=false;animal.proximityFleeUntil=0;EndAnimalVisit(animal);}
+        // Ecological departures and all permanent care/growth/death records remain intact.
+        if(!seamlessArrival)player.position=arrival;lastDryPosition=Feet;jumpAge=attackAge=-1;axe.gameObject.SetActive(false);body.localPosition=Vector3.zero;playerImage.forceRenderingOff=false;
+        facing=-1;heading=Vector3.right*facing;journeyStage=JourneyStage.RestorationArrival;restorationWildlifeAt=clock+5;notice="";noticeTime=0;
+        restorationHomeHold=true;
+        restorationSeamlessArrival=seamlessArrival;restorationAge=seamlessArrival?1.2f:0;
+        storyCurtain=seamlessArrival?0:1;storyCurtainImage.color=new Color(.045f,.035f,.025f,storyCurtain);if(!seamlessArrival)FollowPlayerCamera(100);
+        {
             EnsureForestSubtitles();forestSubtitleAdvance.transform.SetAsLastSibling();
-            BeginManualStoryDialogue(new[]{RestorationArrivalLines[0]});
+            if(showArrivalNarration)BeginManualStoryDialogue(new[]{RestorationArrivalLines[0]});
         }
     }
     bool UpdateRestorationEnding(float dt){
         if(!IsRestorationEnding)return false;
         if(journeyStage==JourneyStage.RestorationArrival){
-            restorationAge+=dt;storyCurtain=1-Mathf.SmoothStep(0,1,restorationAge/1.2f);storyCurtainImage.color=new Color(.045f,.035f,.025f,storyCurtain);storyCurtainImage.transform.SetAsLastSibling();
-            if(NarrativePreview){
+            restorationAge+=dt;storyCurtain=restorationSeamlessArrival?0:1-Mathf.SmoothStep(0,1,restorationAge/1.2f);storyCurtainImage.color=new Color(.045f,.035f,.025f,storyCurtain);storyCurtainImage.transform.SetAsLastSibling();
+            {
                 // After the transition narration: reveal the identical home shot, then leave
                 // the father's empty place readable for two seconds before surveying the damage.
                 if(restorationAge>=3.2f){restorationHomeHold=false;restorationSurveyAge+=dt;}
@@ -49,74 +57,28 @@ namespace DongbaPrototype {public partial class ObliqueForest {
                         new[]{"Gaolequ: It's so quiet here.","Gaolequ: I'll care for this forest."};
                     BeginManualStoryDialogue(lines,()=>journeyStage=JourneyStage.RestorationPlay);
                 }
-            }else if(restorationAge>3){
-                var lines=restorationStumps.Count>0?RestorationArrivalLines:new[]{RestorationArrivalLines[0],"Gaolequ: It's so quiet here.","Gaolequ: I'll care for this forest."};
-                BeginManualStoryDialogue(lines,()=>journeyStage=JourneyStage.RestorationPlay);
             }
             return true;
         }
-        int grown=0;
-        foreach(var tree in restorationStumps)if(tree.health>0){restorationReplanted.Add(tree);if(tree.targetScale>=.85f)grown++;}
-        if(clock>=restorationWildlifeAt){restorationWildlifeAt=clock+(TryRestoreWildlife(grown)?12:3);}
-        if(journeyStage==JourneyStage.RestorationPlay&&restorationReplanted.Count>=RestorationRequiredReplants&&grown>=RestorationRequiredReplants&&Balance>=FlourishThreshold&&ecologyVisual>.8f){
-            journeyStage=JourneyStage.RestorationComplete;if(NarrativePreview)BeginNarrativeClosing();else BeginManualStoryDialogue(new[]{RestorationClosingLine()});ForestRestorationCompleted?.Invoke();
+        int grown=RestorationGrownReplants;
+        foreach(var tree in restorationStumps)if(tree.health>0)restorationReplanted.Add(tree);
+        if(clock>=restorationWildlifeAt){restorationWildlifeAt=clock+(TryRestoreWildlife(grown)?(RestorationFinaleActive?3.5f:12):3);}
+        if(journeyStage==JourneyStage.RestorationPlay&&RestorationReadyToClose&&Vector3.Distance(Feet,ForestSpawn)<6){
+            journeyStage=JourneyStage.RestorationComplete;BeginNarrativeClosing();ForestRestorationCompleted?.Invoke();
         }
         return true;
     }
-    bool TryRestoreWildlife(int grown){
-        restorationReturnCheck="eligibility: grown="+grown+", balance="+Balance+", guided="+restorationSeeded;
-        if(grown<RestorationRequiredReplants||Balance<0||restorationSeeded>=2||animals.Count==0)return false;
-        int local=0,living=0;Being returning=null,template=null;
-        foreach(var a in animals)if(a.health>0){living++;if(template==null)template=a;
-            if(a.migrationState!=2&&Vector3.Distance(a.root.position,restorationClearing)<15)local++;
-            if(a.migrationState==2&&Vector3.Distance(a.home,restorationClearing)<22&&(returning==null||a.renderer.bounds.size.sqrMagnitude<returning.renderer.bounds.size.sqrMagnitude))returning=a;
-        }
-        restorationReturnCheck="nearby="+local;
-        if(local>=2)return false;if(template==null)template=animals[0];if(returning!=null)template=returning;
-        Vector3 entry=Vector3.zero,goal=Vector3.zero;bool foundEntry=false,foundGoal=false;
-        for(int i=0;i<240;i++){
-            float angle=i*2.39996f;float radius=17+(i%9)*.55f;var point=restorationClearing+new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
-            if((point.x-RiverX(point.z))*(restorationClearing.x-RiverX(restorationClearing.z))>0&&ClearAnimalStep(point,template)&&AnimalOutsideViewAt(template,point)){entry=point;foundEntry=true;break;}
-        }
-        for(int i=0;i<180;i++){
-            float angle=i*2.39996f;float radius=2+(i%14)*.75f;var point=restorationClearing+new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
-            if(ClearAnimalStep(point,template)){goal=point;foundGoal=true;break;}
-        }
-        restorationReturnCheck="entry="+foundEntry+", goal="+foundGoal;
-        if(!foundEntry||!foundGoal)return false;
-        bool created=returning==null;
-        if(returning==null){
-            if(living>=AnimalPopulationLimit)return false;
-            AddAnimal(entry,template.speciesIndex);returning=animals[animals.Count-1];populationCapacity[returning.populationRegion]++;
-        }
-        var oldPosition=returning.root.position;var oldHome=returning.home;
-        // Find an offscreen entry connected to the clearing, rather than choosing
-        // two individually clear points that may lie in disconnected forest pockets.
-        bool connected=false;
-        for(int i=0;i<56;i++){
-            float angle=i*2.39996f,radius=2+(i%14)*.75f;
-            var candidate=restorationClearing+new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
-            if(!ClearAnimalStep(candidate,returning))continue;
-            returning.root.position=candidate;
-            if(!PlanAnimalRoute(returning,candidate,true)||returning.route.Count==0)continue;
-            entry=returning.route[returning.route.Count-1];
-            if(!ClearAnimalStep(entry,returning))continue;
-            returning.root.position=entry;
-            if(!PlanAnimalRoute(returning,candidate))continue;
-            goal=candidate;connected=true;break;
-        }
-        returning.home=goal;
-        if(!connected){restorationReturnCheck="route failed: "+entry+" -> "+goal;if(created){populationCapacity[returning.populationRegion]=Mathf.Max(0,populationCapacity[returning.populationRegion]-1);animals.Remove(returning);Destroy(returning.root.gameObject);}else{returning.root.position=oldPosition;returning.home=oldHome;}return false;}
-        int region=PopulationRegion(goal.x);if(region!=returning.populationRegion){populationCapacity[returning.populationRegion]=Mathf.Max(0,populationCapacity[returning.populationRegion]-1);populationCapacity[region]++;returning.populationRegion=region;}
-        EndAnimalVisit(returning);PlanAnimalRoute(returning,goal);returning.migrationState=3;returning.opacity=1;returning.root.gameObject.SetActive(true);returning.fleeing=false;returning.angry=false;returning.protectedUntil=clock+20;returning.navRefresh=clock+2;
-        restorationSeeded++;returnsStarted++;restorationReturnCheck="return started";return true;
-    }
+    bool TryRestoreWildlife(int grown)=>TryRestoreEndingWildlife(grown);
     string RestorationObjective(){
-        if(journeyStage==JourneyStage.RestorationArrival)return "Back to the clearing";
-        if(journeyStage==JourneyStage.RestorationComplete)return "The forest is renewed\nYou can keep caring for it.";
-        if(restorationReplanted.Count<RestorationRequiredReplants)return "Restore the clearing\nE  Replant the stumps.";
-        if(Balance<0)return "Let the forest recover\nReplant and tend the trees.";
-        return "Life is returning\nCare for plants and animals.";
+        if(journeyStage==JourneyStage.RestorationArrival)return N("Back to the clearing","重返林地");
+        if(journeyStage==JourneyStage.RestorationComplete)return N("Life is returning\nStay a while. The forest is still growing.","生命归来\n再停一会儿，林子还在生长。");
+        if(RestorationReadyToClose)return N("Return to the hearth\nSee the clearing you have brought back to life.","回到火塘旁\n再看看亲手修复的林地。");
+        string key=XRTrackingControlsCamera?"X":"E";
+        int replanted=RestorationLivingReplants,grown=RestorationGrownReplants,required=RestorationRequiredReplants;
+        if(replanted<required)return N($"Bring the trees back  {replanted}/{required}\n{key}  Replant the old stumps.",$"让树重新长起来  {replanted}/{required}\n{key}  在原来的树桩旁补种。");
+        if(grown<required)return N($"New trees are growing  {grown}/{required}\nKeep tending the surrounding life.",$"新树正在生长  {grown}/{required}\n也去照料周围的草木和动物吧。");
+        int progress=Mathf.FloorToInt(Mathf.InverseLerp(restorationStartingBalance,FlourishThreshold,Balance)*100);
+        return N($"The clearing recovers  {progress}%\n{key}  Tend trees; feed young animals to adulthood.",$"林地渐渐恢复  {progress}%\n{key}  照料树木，将幼兽喂养长大。");
     }
     void PrepareRestorationPreview(){
         SetStoryModeEnabled(true);RestartRun();fatherIntroActive=false;
@@ -124,7 +86,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         trees.Sort((a,b)=>Vector3.Distance(a.home,ForestSpawn).CompareTo(Vector3.Distance(b.home,ForestSpawn)));
         for(int i=0;i<Mathf.Min(8,trees.Count);i++){while(trees[i].health>0)ApplyEcologyHit(trees[i]);trees[i].fall=1;}
         int killed=0;foreach(var a in animals)if(killed<2){while(a.health>0)ApplyEcologyHit(a);a.root.gameObject.SetActive(false);killed++;}
-        ecologyVisual=-1;greenHeight=0;greenVelocity=0;UpdateFlourish(0);BeginRestorationEnding();
+        ecologyVisual=-1;greenHeight=0;greenVelocity=0;UpdateFlourish(0);BeginRestorationEnding();restorationPreviewRun=true;
         // Preview bootstrap only: place already-departed animals outside the first shot.
         // Actual story entry never removes animals on screen; existing migration still handles it.
         foreach(var animal in animals)if(animal.health>0&&!AnimalOutsideViewAt(animal,animal.root.position)){

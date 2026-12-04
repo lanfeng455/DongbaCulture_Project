@@ -547,6 +547,19 @@ public partial class DialogueDisplay : MonoBehaviour
                 StageActorRegistry.Find(speaker)?.StopMove();
                 break;
 
+            case StageCommandType.AroundPlayerLeft:
+            {
+                var actor = StageActorRegistry.Find(speaker);
+                if (actor == null) break;
+                actor.MoveAroundPlayerLeft();
+                while (actor != null && !actor.HasReachedMoveTarget)
+                {
+                    if (token.IsCancellationRequested) { actor.StopMove(); return; }
+                    await Awaitable.NextFrameAsync(token);
+                }
+                break;
+            }
+
             case StageCommandType.MoveTo:
             {
                 if (float.IsNaN(command.Value))
@@ -615,7 +628,7 @@ public partial class DialogueDisplay : MonoBehaviour
     // 打字机：逐字符填充
     private bool AdvancePressed()
     {
-        return TryConsumeAdvanceInput();
+        return DongbaPrototype.CurrentSceneSkip.Executing || TryConsumeAdvanceInput();
     }
 
     private async Awaitable TypeLineAsync(string fullLine, CancellationToken token, bool manual = false)
@@ -644,7 +657,7 @@ public partial class DialogueDisplay : MonoBehaviour
 
         while (shown < totalVisible)
         {
-            if (m_revealCurrentLine || (manual && AdvancePressed())) break;
+            if (DongbaPrototype.CurrentSceneSkip.Executing || m_revealCurrentLine || (manual && AdvancePressed())) break;
             if (token.IsCancellationRequested)
             {
                 return;

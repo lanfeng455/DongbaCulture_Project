@@ -3,20 +3,33 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 namespace DongbaPrototype {public partial class ObliqueForest {
-    readonly List<Being> circleAnimals=new List<Being>(3);
+    readonly List<Being> circleAnimals=new List<Being>(6);
     const float CircleRadius=2.8f,CircleSpeed=.48f;
+    // The final restored forest celebrates more fully; ordinary play retains three orbiters.
+    bool RestorationFinaleActive=>IsRestorationEnding&&journeyStage==JourneyStage.RestorationComplete&&RestorationReadyToClose;
+    int CircleCapacity=>RestorationFinaleActive?6:3;
+    float finaleCircleBlend;
+    // A shallow foreground arc leaves the hearth/house behind the actors. The player
+    // remains inside the ellipse; navigation still rejects every obstacle and neighbour.
+    Vector3 CircleOffset(float angle)=>new Vector3(Mathf.Cos(angle)*Mathf.Lerp(CircleRadius,4.2f,finaleCircleBlend),0,
+        Mathf.Sin(angle)*Mathf.Lerp(CircleRadius,2.2f,finaleCircleBlend)-1.25f*finaleCircleBlend);
+    int VisibleFinaleCircleCount {
+        get {int n=0;foreach(var animal in circleAnimals)if(RestorationVisibleAnimal(animal)&&Vector3.Distance(animal.root.position,Feet)<5.4f)n++;return n;}
+    }
     void UpdateFlourishingCircle(){
+        finaleCircleBlend=Mathf.MoveTowards(finaleCircleBlend,RestorationFinaleActive?1:0,Time.deltaTime/3);
+        while(circleAnimals.Count>CircleCapacity)circleAnimals.RemoveAt(circleAnimals.Count-1);
         for(int i=circleAnimals.Count-1;i>=0;i--){var a=circleAnimals[i];if(a.editBusy||a.editResident||!friendlyWeather||!animals.Contains(a)||a.health<=0||a.angry||a.follow<=0||a.migrationState!=0||Vector3.Distance(a.root.position,Feet)>FriendlyRadius+4)circleAnimals.RemoveAt(i);}
         if(!friendlyWeather)return;
-        while(circleAnimals.Count<3){Being nearest=null;float distance=FriendlyRadius;
+        while(circleAnimals.Count<CircleCapacity){Being nearest=null;float distance=FriendlyRadius;
             foreach(var a in animals){if(a.editBusy||a.editResident||a.health<=0||a.angry||a.follow<=0||a.migrationState!=0||circleAnimals.Contains(a))continue;float d=Vector3.Distance(a.root.position,Feet);if(d<distance){nearest=a;distance=d;}}
             if(nearest==null)break;circleAnimals.Add(nearest);
         }
     }
     void UpdateCircleDestination(Being b){
         int slot=circleAnimals.IndexOf(b);if(slot<0||!friendlyWeather||b.angry||b.follow<=0||b.migrationState!=0)return;
-        float angle=clock*CircleSpeed+slot*Mathf.PI*2/3;
-        var offset=new Vector3(Mathf.Cos(angle)*CircleRadius,0,Mathf.Sin(angle)*CircleRadius);
+        float angle=clock*CircleSpeed+slot*Mathf.Lerp(Mathf.PI*2/3,Mathf.PI/3,finaleCircleBlend);
+        var offset=CircleOffset(angle);
         var goal=Feet+offset;b.socialOffset=offset;
         // Follow the moving arc continuously when clear; retain the existing navigation
         // around trees, river banks and other animals when the straight segment is blocked.
@@ -27,7 +40,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             // around the obstacle instead of keeping a stale, already completed destination.
             b.navRefresh=clock+.55f;
             for(int i=0;i<6;i++){
-                float a=angle+i*.22f;var candidate=Feet+new Vector3(Mathf.Cos(a)*CircleRadius,0,Mathf.Sin(a)*CircleRadius);
+                float a=angle+i*.22f;var candidate=Feet+CircleOffset(a);
                 if(CircleStepClear(candidate,b)&&PlanFriendlyRoute(b,candidate))break;
             }
         }
@@ -49,11 +62,12 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         if(!AnimalTerrainClear(p)||NatureReserved(p,b))return false;
         foreach(var plant in plants)if(Vector3.Distance(p,plant.home)<AnimalPlantRadius(plant))return false;
         foreach(var other in animals)if(other!=b&&other.health>0&&other.migrationState!=2){
-            float distance=Vector3.Distance(p,other.root.position);if(distance>=.95f)continue;
+            float clearance=RestorationFinaleActive&&(b.follow>0||other.follow>0)?1.35f:.95f;
+            float distance=Vector3.Distance(p,other.root.position);if(distance>=clearance)continue;
             // A youngster can grow inside an adult's clearance. Permit only steps that
             // increase existing separation, so the pair can untangle without teleporting.
             float current=Vector3.Distance(b.root.position,other.root.position);
-            if(current>=.95f||distance<=current+.0001f)return false;
+            if(current>=clearance||distance<=current+.0001f)return false;
         }
         return true;
     }

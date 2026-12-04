@@ -24,6 +24,8 @@ namespace Ivan.Puzzle
         [Tooltip("淡完后隐藏对应物体")]
         [SerializeField] private bool m_disableWhenDone = true;
 
+        public bool HasFinished { get; private set; }
+        private bool started; private int remaining;
         public void FadeOut()
         {
             if (m_targets == null || m_targets.Length == 0)
@@ -32,7 +34,9 @@ namespace Ivan.Puzzle
                 return;
             }
 
+            if(started)return;started=true;
             var ordered = new List<SpriteRenderer>(m_targets);
+            ordered.RemoveAll(t=>t==null);remaining=ordered.Count;HasFinished=remaining==0;
             if (m_sortByX)
             {
                 ordered.Sort((a, b) => a.transform.position.x.CompareTo(b.transform.position.x));
@@ -44,8 +48,9 @@ namespace Ivan.Puzzle
                 if (target == null) continue;
 
                 float delay = i * m_stagger;
-                target.DOFade(0f, m_duration).SetDelay(delay).OnComplete(() =>
+                DOTween.To(() => target.color.a, alpha => {var tint=target.color;tint.a=alpha;target.color=tint;}, 0f, m_duration).SetDelay(delay).SetLink(target.gameObject).OnComplete(() =>
                 {
+                    HasFinished=--remaining<=0;
                     if (m_disableWhenDone && target != null)
                     {
                         target.gameObject.SetActive(false);

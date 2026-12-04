@@ -75,13 +75,13 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         // Closing fixture: no teleporting a visitor; wait for an existing route to enter the shot.
         ResetNarrativePreview();ResetForestSubtitles();tonePreviewFreezeAnimals=true;foreach(var a in animals)a.root.gameObject.SetActive(false);
         BeginNarrativeClosing();float startZoom=cam.orthographicSize;yield return new WaitForSeconds(3);
-        check("Closing waits before greeting and pulling back",narrativeBeat==NarrativeBeat.AwaitWildlife&&!NarrativeInputLocked&&!ManualStoryDialogueActive&&cam.orthographicSize<8.6f);
+        check("Closing waits for wildlife with control available",narrativeBeat==NarrativeBeat.AwaitWildlife&&!NarrativeInputLocked&&!ManualStoryDialogueActive);
         var returned=animals[0];returned.health=2;returned.root.position=Feet+Vector3.right*3;returned.root.gameObject.SetActive(true);returned.migrationState=0;
-        yield return null;yield return new WaitForEndOfFrame();
+        yield return new WaitForSeconds(30);yield return new WaitForEndOfFrame();
         check("Visible visitor is greeted before wide shot",narrativeClosingDialogue&&manualStoryLines[0]=="Gaolequ: You're back."&&narrativeBeat==NarrativeBeat.None);
         DongbaLanguageCapture.Write(cam,folder+"/greeting-before-wide.png");
-        yield return PressStoryKey(Key.Enter);yield return new WaitForSeconds(3);
-        check("Wide home shot follows greeting",narrativeBeat==NarrativeBeat.RenewedForest&&cam.orthographicSize>startZoom+1&&!ManualStoryDialogueActive);
+        for(int i=0;i<6;i++){yield return new WaitForSeconds(.1f);yield return PressStoryKey(Key.Enter);}yield return new WaitForSeconds(3);
+        check("Living forest hold follows the full reflection",narrativeBeat==NarrativeBeat.RenewedForest&&cam.orthographicSize>8&&!ManualStoryDialogueActive);
         DongbaLanguageCapture.Write(cam,folder+"/closing-wide.png");
         yield return new WaitForSeconds(3);check("Closing returns free control",!NarrativeInputLocked);
         yield return PressStoryKey(Key.R);check("R clears all new beats and local reactions",fatherIntroActive&&restorationStumps.Count==0&&!restorationHomeHold&&animalMoments.Count==0&&sproutRevealStarts.Count==0&&Balance==0);

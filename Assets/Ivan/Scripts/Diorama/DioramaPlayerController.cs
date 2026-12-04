@@ -86,6 +86,9 @@ namespace Ivan.Diorama
                 }
             }
         }
+        public bool CinematicActive => CameraHandoff || m_stageMovementLocked || m_useAutoMoveInput;
+        public bool IsWalkingEastManually => !CinematicActive && m_moveInput.x > .05f;
+
         public SpriteRenderer BodyRenderer=>m_bodyImage;
         private SpriteRenderer m_bodyImage;
         private SpriteRenderer m_axeImage;
@@ -125,9 +128,11 @@ namespace Ivan.Diorama
 
         // 演出系统（ScrollPlayDirector）注入自动移动：激活期间替代键盘输入。
         // 传 Vector2.zero 表示原地停住（仍处于接管状态）
-        public void SetAutoMoveInput(Vector2 input)
+        private float m_directedWalkSpeed;
+        public void SetAutoMoveInput(Vector2 input, float speed = 0f)
         {
             m_autoMoveInput = input;
+            m_directedWalkSpeed = Mathf.Max(0f, speed);
             m_useAutoMoveInput = true;
         }
 
@@ -136,6 +141,7 @@ namespace Ivan.Diorama
         {
             m_useAutoMoveInput = false;
             m_autoMoveInput = Vector2.zero;
+            m_directedWalkSpeed = 0f;
         }
 
         // 外部撞退：给定初速度与持续时间，FixedUpdate 内按线性衰减驱动刚体。
@@ -441,8 +447,8 @@ namespace Ivan.Diorama
 
             // FixedUpdate can run before this frame's Update; do not replay a cached movement
             // sample after a subtitle has claimed keyboard input. Directed cinematic motion remains valid.
-            if (!m_useAutoMoveInput && DongbaPrototype.DialogueAdvanceInput.GameplayInputBlocked) m_moveInput = Vector3.zero;
-            Vector3 velocity = m_moveInput * m_moveSpeed;
+            if (!m_useAutoMoveInput && (DongbaPrototype.DialogueAdvanceInput.GameplayInputBlocked || DongbaPrototype.CurrentSceneSkip.Executing)) m_moveInput = Vector3.zero;
+            Vector3 velocity = m_moveInput * (m_useAutoMoveInput && m_directedWalkSpeed > 0f ? m_directedWalkSpeed : m_moveSpeed);
 
             // 演出定点移动：比键盘输入和移动锁优先级高，是"导演让你走你就得走"
             if (m_hasStageMoveTarget)
@@ -590,7 +596,7 @@ namespace Ivan.Diorama
 
         private bool IsFree(Vector3 p)
         {
-            if (Ivan.Puzzle.Puzzle1Presentation.Blocks(gameObject.scene, p, m_capsuleRadius)) return false;
+            if (Ivan.Puzzle.Puzzle1Presentation.Blocks(gameObject.scene, p, m_capsuleRadius) || DongbaPrototype.NativeBeatExit.Blocks(gameObject.scene,p,m_capsuleRadius)) return false;
             // 指定了多边形可行走区域则以它为准；否则退回按地面推导的矩形边界
             if (m_walkableArea != null)
             {

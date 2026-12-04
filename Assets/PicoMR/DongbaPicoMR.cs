@@ -35,6 +35,7 @@ namespace DongbaXR
         Text message;
         RectTransform scanReadingFrame;
         bool scanReadingAnchored;
+        bool placementGuideOpen;
         readonly List<SpriteRenderer> forestRenderers = new List<SpriteRenderer>();
         readonly List<SpriteRenderer> titleTrees = new List<SpriteRenderer>();
         CanvasGroup titleGroup;
@@ -118,6 +119,8 @@ namespace DongbaXR
             marker.transform.localScale = Vector3.one * .025f * worldUnitsPerMetre;
             marker.SetActive(false);
             BuildPlacementManuscript();
+            BuildPlacementGuide();
+            BuildPlacementMarker();
             PXR_Manager.EnableVideoSeeThrough = true;
             status = titleActive ? "Press right A to begin" : ScanPrompt;
             if (!titleActive) RequestSpatialAccess();
@@ -257,11 +260,8 @@ namespace DongbaXR
             }
             var left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
             bool reposition = left.TryGetFeatureValue(CommonUsages.secondaryButton, out bool y) && y;
-            ProcessModeChoice(left.TryGetFeatureValue(CommonUsages.primaryButton,out bool x)&&x);
-            bool confirm = trigger && !triggerHeld;
-            if (titleActive && start && !startHeld) StartCoroutine(BeginTitleTransition());
+            bool confirm=ProcessEntryButtons(trigger,start,left.TryGetFeatureValue(CommonUsages.primaryButton,out bool x)&&x);
             if (UpdateRepositionInput(reposition, Time.unscaledDeltaTime)) confirm = false;
-            triggerHeld = trigger; startHeld = start;
             var head = InputDevices.GetDeviceAtXRNode(XRNode.Head);
             bool tracked = head.TryGetFeatureValue(CommonUsages.isTracked, out bool tracking) && tracking;
 #if UNITY_EDITOR
@@ -269,18 +269,7 @@ namespace DongbaXR
 #endif
             if(tracked&&!placed&&!scanReadingAnchored)AnchorScanReadingFrame();
             UpdatePlacementVisibility(tracked);
-            marker.SetActive(false);
-            if (!titleActive && !placed && permission && tracked)
-            {
-                status = ScanPrompt;
-                if (Physics.Raycast(xrCamera.transform.position, xrCamera.transform.forward, out var hit, 8 * worldUnitsPerMetre, 1 << ScanLayer)
-                    && Vector3.Dot(hit.normal, Vector3.up) > .9f)
-                {
-                    status = PlacePrompt;
-                    marker.SetActive(true); marker.transform.position = hit.point;
-                    if (confirm) PlaceOnSurface(hit.point);
-                }
-            }
+            UpdateSurfaceTarget(tracked,confirm);
             if (placed) status = tracked ? RepositionPrompt : "Tracking lost: look around slowly";
             RefreshPlacementMessage();
         }
@@ -330,16 +319,18 @@ namespace DongbaXR
 
         void AnchorScanReadingFrame(){
             if(scanReadingFrame==null)return;
-            var forward=xrCamera.transform.forward;var up=Vector3.ProjectOnPlane(Vector3.up,forward);
-            if(up.sqrMagnitude<.001f)up=xrCamera.transform.up;
-            var rotation=Quaternion.LookRotation(forward,up);
-            scanReadingFrame.SetPositionAndRotation(xrCamera.transform.position+rotation*new Vector3(0,-.08f,1.15f)*worldUnitsPerMetre,rotation);
+            // Only the entrance is head-relative. Parenting also receives the final
+            // before-render tracking pose, unlike chasing a stale Update camera pose.
+            scanReadingFrame.SetParent(xrCamera.transform,false);
+            scanReadingFrame.localPosition=new Vector3(0,-.015f,1.25f);
+            scanReadingFrame.localRotation=Quaternion.identity;
+            scanReadingFrame.localScale=Vector3.one*(1.05f/970);
             scanReadingAnchored=true;
         }
 
         void ResetPlacement()
         {
-            placed = false;scanReadingAnchored=false;
+            placed = false;scanReadingAnchored=false;placementGuideOpen=true;
             Debug.Log("[DongbaPICO] Forest reposition requested");
             origin.transform.SetPositionAndRotation(scanningOrigin, scanningRotation);
             Physics.SyncTransforms();
@@ -356,15 +347,15 @@ namespace DongbaXR
         }
 
         void ProcessModeChoice(bool held) {
-            if(!forestStarted&&!titleActive&&held&&!modeHeld)startInSandbox=!startInSandbox;
+            if(!forestStarted&&!titleActive&&!placementGuideOpen&&held&&!modeHeld)startInSandbox=!startInSandbox;
             modeHeld=held;
         }
         void RefreshPlacementMessage()
         {
-            string prompt=status==ScanPrompt?DongbaInterface.Choose("Look at a clear spot on the floor or table.","看向地面或桌面的一块空处。"):status==PlacePrompt?DongbaInterface.Choose("Right Trigger · Place forest","右扳机 · 放置森林"):status;
             RefreshPlacementManuscript();
-            message.text=prompt;
-            scanReadingFrame.gameObject.SetActive(!titleActive && !placed && scanReadingAnchored);
+            message.text=DongbaInterface.Choose("A  Continue to placement\nX  Change mode", "右手 A  选择此模式\n左手 X  切换模式");
+            scanReadingFrame.gameObject.SetActive(!titleActive && !placed && scanReadingAnchored && !placementGuideOpen);
+            RefreshPlacementGuide();
         }
 
 #if UNITY_EDITOR
@@ -374,6 +365,7 @@ namespace DongbaXR
         public void SimulateSurfacePlacementForVerification(Vector3 point)
         {
             simulateTracking = true;
+            placementGuideOpen=true;
             PlaceOnSurface(point);
             RefreshPlacementMessage();
         }
@@ -388,6 +380,7 @@ namespace DongbaXR
         void OnDestroy()
         {
             if (entryInk != null) Destroy(entryInk);
+            if (placementMarkerInk != null) Destroy(placementMarkerInk);
             if (marker != null) Destroy(marker);
             foreach (var go in surfaces.Values) if (go != null) { Destroy(go.GetComponent<MeshCollider>().sharedMesh); Destroy(go); }
         }

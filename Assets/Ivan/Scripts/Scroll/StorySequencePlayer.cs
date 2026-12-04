@@ -28,6 +28,7 @@ namespace Ivan.Scroll
         {
             CrossX,       // 玩家 X 越过本物体 X
             EnterTrigger, // 玩家进入本物体触发器
+            Manual,       // Invoked only by authored completion events.
         }
 
         public enum StepKind
@@ -148,8 +149,10 @@ namespace Ivan.Scroll
             _ = RunSequenceAsync();
         }
 
+        public bool SequenceRunning {get;private set;}
         private async Awaitable RunSequenceAsync()
         {
+            SequenceRunning=true;
             // 演出期间锁玩家移动（可选）；用 try/finally 保证序列提前结束也恢复
             if (m_lockPlayerMovement && m_player != null)
             {
@@ -219,6 +222,7 @@ namespace Ivan.Scroll
             }
             finally
             {
+                SequenceRunning=false;
                 if (m_lockPlayerMovement && m_player != null)
                 {
                     m_player.SetStageMovementLock(false);

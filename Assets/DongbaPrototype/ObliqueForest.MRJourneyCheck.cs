@@ -24,18 +24,49 @@ public sealed class MRJourneyCheckRunner:MonoBehaviour{
 }
 public partial class ObliqueForest {
     IEnumerator CheckMRJourney(){
-        const string folder="Verification/mr-journey";Directory.CreateDirectory(folder);
+        bool homewardOnly=Array.IndexOf(Environment.GetCommandLineArgs(),"--mr-homeward-only")>=0;
+        bool endingOnly=Array.IndexOf(Environment.GetCommandLineArgs(),"--mr-ending-only")>=0;
+        bool skipUIOnly=Array.IndexOf(Environment.GetCommandLineArgs(),"--mr-skip-ui-only")>=0;
+        string folder=homewardOnly?"Verification/mr-homeward":endingOnly?"Verification/mr-ending":skipUIOnly?"Verification/mr-skip-ui":"Verification/mr-journey";Directory.CreateDirectory(folder);
         var report=new StringBuilder();bool passed=true;
         void Check(bool ok,string text){passed&=ok;report.AppendLine((ok?"PASS ":"FAIL ")+text);File.WriteAllText(folder+"/checks.txt",report.ToString());Debug.Log((ok?"PASS ":"FAIL ")+text);}
+        void RuntimeError(string message,string stack,LogType type){if(type==LogType.Exception||type==LogType.Error)Check(false,"Runtime error: "+message);}
+        Application.logMessageReceived+=RuntimeError;
         IEnumerator Wait(Func<bool> condition,float timeout=30){float until=Time.realtimeSinceStartup+timeout;while(!condition()&&Time.realtimeSinceStartup<until)yield return null;}
         IEnumerator Shot(string name){var runner=FindFirstObjectByType<MRJourneyCheckRunner>();runner.View=cam;runner.Actor=body;runner.Pending=folder+"/"+name+".png";while(runner.Pending!=null)yield return null;}
+        if(homewardOnly){
+            yield return VerifyHomewardMR(Check,Shot);
+            report.AppendLine("Editor simulated head/controller only; no worn-headset verification.");
+            File.WriteAllText(folder+"/checks.txt",report.ToString());
+            Application.logMessageReceived-=RuntimeError;UnityEditor.EditorApplication.Exit(passed?0:1);yield break;
+        }
+        if(endingOnly){
+            yield return VerifyRestorationMR(Check,Shot);
+            report.AppendLine("Editor simulated head/controller only; no worn-headset verification. Completion surface is isolated from recovery progression, which is tested by ordinary PC input.");
+            File.WriteAllText(folder+"/checks.txt",report.ToString());
+            Application.logMessageReceived-=RuntimeError;UnityEditor.EditorApplication.Exit(passed?0:1);yield break;
+        }
+        if(skipUIOnly){
+            yield return VerifyMRSkipUI(Check,Shot);
+            report.AppendLine("Editor simulated headset/controller input only. No worn-headset claim. Forest hold calls its existing reader; native hold uses MRPuzzleInput.TestB. Existing skip flow and 1.3-second threshold unchanged.");
+            File.WriteAllText(folder+"/checks.txt",report.ToString());
+            Application.logMessageReceived-=RuntimeError;UnityEditor.EditorApplication.Exit(passed?0:1);yield break;
+        }
         SetStoryModeEnabled(true);RestartRun();SkipOpeningForVerification();ResetForestSubtitles();
         cam.transform.position=new Vector3(0,46,-55);cam.transform.LookAt(new Vector3(0,2,0));cam.fieldOfView=63;
         yield return VerifyLivingWeather(Check);
         SetStoryModeEnabled(true);RestartRun();SkipOpeningForVerification();ResetForestSubtitles();
+        DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return new WaitForSeconds(.5f);RefreshXRChapter(true);
+        Check(xrObjectiveNote.gameObject.activeInHierarchy&&journeyObjective.text.Contains("0/10")&&objectiveDetail.text.Contains("动物 +2"),"MR chapter shows opening supplies and weights in Chinese");
+        var resourceViewRotation=cam.transform.rotation;cam.transform.LookAt(xrObjectiveNote.TransformPoint(xrObjectiveNote.rect.center));
+        yield return Shot("resources-zh");DongbaLanguage.Set(DongbaLocale.English,false);yield return new WaitForSeconds(.3f);RefreshXRChapter(true);
+        Check(journeyObjective.text.Contains("0/10")&&objectiveDetail.text.Contains("Felled tree +1"),"MR chapter switches resource guidance to English");yield return Shot("resources-en");cam.transform.rotation=resourceViewRotation;
         BeginHearthWaiting();yield return new WaitForSeconds(HearthHalfDaySeconds*.52f);
         Check(xrDayNightSlot!=null&&storyTimeSymbols.transform.parent==xrDayNightSlot&&!xrDayNightSlot.IsChildOf(cam.transform),"Sun/moon hang in the fixed UI side, outside tracked eye hierarchy");
-        yield return Shot("day-hanging-ui");yield return new WaitForSeconds(HearthHalfDaySeconds);
+        yield return Shot("day-hanging-ui");
+        yield return Wait(()=>waitingBeat==1,5);
+        Check(storyMoonImage.gameObject.activeInHierarchy&&nightAmount<.1f,"Moon enters before the first night begins dimming");
+        yield return Wait(()=>waitingBeat==1&&nightAmount>.9f,3);
         Check(nightAmount>.7f&&storyMoonImage.gameObject.activeInHierarchy&&Shader.GetGlobalFloat("_DongbaMRNight")>.7f,"Moon appears before tabletop darkening; room and UI are not shaded");
         yield return Shot("night-hanging-ui");yield return Wait(()=>journeyStage==JourneyStage.Realization,18);
         Check(waitingBeatsShown==6,"Three days and three nights retain six sequential beats");
@@ -44,7 +75,7 @@ public partial class ObliqueForest {
         Check(!File.Exists(DeveloperCheckpointPath)&&journeyStage==JourneyStage.Realization,"Unknown local checkpoint is rejected without moving the player");
         ReadStorySkipHold(false,true);
         float holdUntil=Time.realtimeSinceStartup+1.5f;while(Time.realtimeSinceStartup<holdUntil){ReadStorySkipHold(true,true);yield return null;}
-        Check(journeyStage==JourneyStage.EastJourney,"Public MR hold skips the opening to the reel");
+        Check(journeyStage==JourneyStage.EastJourney&&Feet.x<JourneyReelStart,"MR skip ends hearth scene without teleporting to the reel");
         File.WriteAllText(DeveloperCheckpointPath,"reel");
         yield return new WaitForSecondsRealtime(.7f);
         yield return Wait(()=>journeyStage==JourneyStage.EastJourney,4);yield return null;yield return null;
@@ -66,13 +97,18 @@ public partial class ObliqueForest {
         if(reelPortalHost==null||!reelPortalHost.InLevel){UnityEditor.EditorApplication.Exit(1);yield break;}
         MRPuzzleInput.Simulate=true;yield return null;yield return null;
         var origin=cam.transform.root;Vector3 originPosition=origin.position;Quaternion originRotation=origin.rotation;
-        for(int index=0;index<2;index++){
+        for(int index=0;index<4;index++){
             var host=reelPortalHost;var stage=host.MRStage;
             Check(stage!=null&&stage.Surface.renderMode==RenderMode.WorldSpace&&!stage.Surface.transform.IsChildOf(cam.transform),"Level "+index+" uses fixed world-space surface");
             Check(!stage.ViewCamera.enabled&&stage.SpatialVisualCount>20&&cam.targetTexture==null,"Level "+index+" uses spatial geometry, no camera texture or replacement eye camera");
             Check(cam.gameObject.activeInHierarchy&&origin.gameObject.activeInHierarchy&&XRTrackingControlsCamera,"Tracking origin survives scene handoff "+index);
             var stagePosition=stage.Surface.transform.position;cam.transform.rotation*=Quaternion.Euler(0,18,0);yield return null;
             Check(Vector3.Distance(stage.Surface.transform.position,stagePosition)<.001f,"Level "+index+" does not follow head turns");cam.transform.rotation=eyeRotation;
+            float addedBefore=JourneyReelProgress;
+            if(index==1||index==3){
+                yield return VerifyAddedBeat(index==3,true,null,Check,Shot);
+                if(index==1){Check(XRPuzzleActive&&MRPuzzleInput.Active&&host.MRStage!=null,"Fox continuation keeps a spatial MR stage");Check(Vector3.Distance(origin.position,originPosition)<.001f&&Quaternion.Angle(origin.rotation,originRotation)<.001f,"Direct fox transition keeps physical tracking origin fixed");continue;}
+            }else{
             var actor=FindFirstObjectByType<DioramaPlayerController>();
             foreach(var sequence in FindObjectsByType<StorySequencePlayer>(FindObjectsSortMode.None))sequence.enabled=false;
             foreach(var wire in FindObjectsByType<StoryTripwire>(FindObjectsSortMode.None))wire.enabled=false;
@@ -137,21 +173,33 @@ public partial class ObliqueForest {
                 var puzzle=FindFirstObjectByType<PuzzleDirectorBase>();PreparePuzzleExitForVerification(puzzle);
                 typeof(PuzzleDirectorBase).GetMethod("CompletePuzzle",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(puzzle,null);
                 var exit=puzzle.GetComponent<Puzzle1ExitJourney>();yield return Wait(()=>exit.ExitReady,16);
-                MRPuzzleInput.TestMove=Vector2.right;yield return Wait(()=>!host.IsBusy,18);MRPuzzleInput.TestMove=Vector2.zero;
+                yield return FinishAuthoredDialogue();MRPuzzleInput.TestMove=Vector2.right;yield return Wait(()=>!host.IsBusy,18);MRPuzzleInput.TestMove=Vector2.zero;
                 Check(!host.InLevel&&!host.IsBusy,"After solve, controller walks through real exit before return");
             }else{
                 // Existing PC second-puzzle regression exercises actual fruit/grain triggers.
-                typeof(ReelPortalHost).GetMethod("OnCompleted",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(host,null);yield return Wait(()=>!host.IsBusy,15);
-                Check(!host.InLevel,"Second puzzle completion uses MR return path");
+                var feeding=FindFirstObjectByType<Beat4Puzzle>();
+                // Match the whole completed-feeding state in this MR input fixture;
+                // PC separately exercises real nut delivery and grain pickup triggers.
+                typeof(Beat4Puzzle).GetField("m_isSolved",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(feeding,true);
+                typeof(Beat4Puzzle).GetField("m_hasGrain",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(feeding,true);
+                foreach(var beast in (System.Collections.IEnumerable)SecondField(feeding,"m_beasts"))beast.GetType().GetField("HasFood").SetValue(beast,true);
+                var airWall=(BoxCollider)SecondField(feeding,"m_airWall");if(airWall!=null)airWall.enabled=false;
+                typeof(Beat4Puzzle).GetProperty("IsJourneyCompleted").SetValue(feeding,true);
+                var exit=actor.GetComponent<NativeBeatExit>();yield return Wait(()=>exit.Ready,5);yield return new WaitForSeconds(.8f);
+                Check(host.InLevel&&!exit.HasExited,"MR feeding farewell waits for manual exit walking");
+                PutBody(rb,new Vector3(exit.ExitX-6,0,0));MRPuzzleInput.TestMove=Vector2.right;
+                yield return Wait(()=>!host.InLevel,12);MRPuzzleInput.TestMove=Vector2.zero;yield return Wait(()=>!host.IsBusy,15);
+                Check(!host.InLevel,"Second puzzle returns only after controller walks through path end");
+            }
             }
             Check(!XRPuzzleActive&&!MRPuzzleInput.Active&&cam.CompareTag("MainCamera")&&cam.targetTexture==null,"Return releases input and restores eye ownership "+index);
             Check(Vector3.Distance(origin.position,originPosition)<.001f&&Quaternion.Angle(origin.rotation,originRotation)<.001f,"Scene transitions never move the physical origin "+index);
-            Check(JourneyReelNextDestinationIndex==index+1&&Mathf.Abs(JourneyReelProgress-before)<1,"Reel returns to preserved progress after level "+index);
-            if(index==0){yield return Shot("03-continuing-reel");Check(Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.x)<XRStageWidth*.5f&&Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.z-ForestHalfDepth)<2,"Returned paper actor stays on fixed reel after all LateUpdate poses");xrSimStick=Vector2.right;yield return Wait(()=>host.InLevel,30);xrSimStick=Vector2.zero;Check(host.InLevel&&host.MRStage!=null&&SceneManager.GetActiveScene().name=="Beat_4 Bear and Pig","Short continuing reel enters second authored level");if(!host.InLevel)break;}
+            Check(JourneyReelNextDestinationIndex==index+1&&Mathf.Abs(JourneyReelProgress-addedBefore)<1,"Reel returns to preserved progress after level "+index);
+            if(index<3){yield return Shot("03-continuing-reel");Check(Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.x)<XRStageWidth*.5f&&Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.z-ForestHalfDepth)<2,"Returned paper actor stays on fixed reel after all LateUpdate poses");xrSimStick=Vector2.right;yield return Wait(()=>host.InLevel,30);xrSimStick=Vector2.zero;Check(host.InLevel&&host.MRStage!=null&&SceneManager.GetActiveScene().name==JourneyDestinations[index+1],"Short continuing reel enters next authored level");if(!host.InLevel)break;}
         }
         MRPuzzleInput.Simulate=false;yield return Shot("05-returned-reel");
         report.AppendLine("Editor simulated headset/controllers. First solve state injected; actual first exit walked. Second completion injected; native PC regression covers fruit/grain mechanics. No worn-headset claim.");File.WriteAllText(folder+"/checks.txt",report.ToString());
-        UnityEditor.EditorApplication.Exit(passed?0:1);
+        Application.logMessageReceived-=RuntimeError;UnityEditor.EditorApplication.Exit(passed?0:1);
     }
 }}
 #endif

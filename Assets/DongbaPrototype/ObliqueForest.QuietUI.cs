@@ -69,10 +69,15 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         advance=UILabel("Continue hint",panel,new Vector2(1,0),new Vector2(1,0),new Vector2(-28,15),new Vector2(320,25),16,"ANY KEY   Continue");advance.alignment=TextAnchor.MiddleRight;advance.color=uiMuted;
         progress=UILabel("Dialogue progress",panel,Vector2.zero,Vector2.zero,new Vector2(28,15),new Vector2(180,25),16,"");progress.color=uiMuted;return panel;
     }
+    // The opening already locks care: ecology loss is the shared father/son harvest.
+    int HuntingResourceGoal=>Mathf.Max(1,-StoryCaptureBalanceThreshold);
+    int HuntingResourceProgress=>Mathf.Clamp(-Balance,0,HuntingResourceGoal);
+    string HuntingResourceObjective()=>N($"Gather supplies {HuntingResourceProgress}/{HuntingResourceGoal}\nAnimal kill +2 · Felled tree +1",$"收集资源 {HuntingResourceProgress}/{HuntingResourceGoal}\n击杀动物 +2 · 砍倒树木 +1");
     string QuietStoryObjective(){
         if(IsRestorationEnding)return RestorationObjective();
+        if(HomewardForestWalk)return N("Return to the hearth\nFollow the familiar riverbank home.","回到火塘旁\n沿熟悉的河岸回家。");
         switch(journeyStage){
-            case JourneyStage.Hunting:return "Hunt with Father\nExplore the western woods.";
+            case JourneyStage.Hunting:return HuntingResourceObjective();
             case JourneyStage.BoarPass:return "A great boar crosses the river.";
             case JourneyStage.Invitation:return "Return to Father\nHe wants to speak about the boar.";
             case JourneyStage.Boar:return "Hunt the great boar\nCross the river to the eastern clearing.";

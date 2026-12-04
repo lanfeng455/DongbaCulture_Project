@@ -27,6 +27,7 @@ public partial class ObliqueForest {
     void FollowPlayerCamera(float dt){
         if(XRTrackingControlsCamera)return;
         if(player==null||cam==null)return;
+        if(ApplyHomewardReturnCamera())return;
         if(OpeningSurveyActive){OpeningSurveyPose(out var openingCenter,out var openingZoom);cam.orthographicSize=openingZoom;cam.transform.position=openingCenter+CameraOffset;return;}
         if(InScrollWorld){cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,7f,1-Mathf.Exp(-dt*3));var scrollGoal=new Vector3(Mathf.Clamp(Feet.x,96,124),0,70)+CameraOffset;cam.transform.position=dt>50?scrollGoal:Vector3.Lerp(cam.transform.position,scrollGoal,1-Mathf.Exp(-dt*5.5f));return;}
         float visibleHalfWidth=cam.orthographicSize*cam.aspect;
@@ -34,7 +35,7 @@ public partial class ObliqueForest {
         var center=player.position;
         center.x=Mathf.Clamp(center.x,-ForestHalfWidth+visibleHalfWidth,ForestHalfWidth-visibleHalfWidth);
         center.z=Mathf.Clamp(center.z,-ForestHalfDepth+visibleHalfDepth,ForestHalfDepth-visibleHalfDepth);
-        if(StoryModeEnabled&&(journeyStage==JourneyStage.Leaving||journeyStage==JourneyStage.EastJourney||journeyStage==JourneyStage.ScrollTransition))center.x=player.position.x;
+        if(StoryModeEnabled&&(HomewardPaperVisible||journeyStage==JourneyStage.Leaving||journeyStage==JourneyStage.EastJourney||journeyStage==JourneyStage.ScrollTransition))center.x=player.position.x;
         if(StoryModeEnabled&&journeyStage==JourneyStage.ReturnForKnife&&storyFatherRoot!=null)center=shuConfrontationStarted||captureBeatAge>0?captureCameraCenter:returnWait>0?Vector3.Lerp(player.position,storyFatherRoot.position,.5f):storyFatherRoot.position+Vector3.ClampMagnitude((knifeDropPoint-storyFatherRoot.position)*.20f,2.5f);
         if(StoryModeEnabled&&(fatherIntroActive||journeyStage==JourneyStage.WaitingAtHearth||journeyStage==JourneyStage.Realization))center=HearthPosition+Vector3.forward*1.5f;
         float targetZoom=StoryModeEnabled&&(fatherIntroActive||journeyStage==JourneyStage.WaitingAtHearth||journeyStage==JourneyStage.Realization)?6.6f:StoryModeEnabled&&journeyStage==JourneyStage.ReturnForKnife?6.8f:8.5f;NarrativeCamera(ref center,ref targetZoom);

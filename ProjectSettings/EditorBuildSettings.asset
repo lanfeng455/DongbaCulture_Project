@@ -20,6 +20,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Ivan/Scenes/Beat_4 Bear and Pig.unity
     guid: 3af32b3d6894b5541943202ae1b1f8fe
+  - enabled: 1
+    path: Assets/Ivan/Scenes/Beat_3 Fox 1.unity
+    guid: c14d3d8a88fe32b43a136bed22c94f66
+  - enabled: 1
+    path: Assets/Ivan/Scenes/Beat_6 Bird God.unity
+    guid: 0cd9a20187a3e4d4da9a2209ce8a2dfc
   - enabled: 0
     path: Assets/PicoMR/DongbaPicoMR.unity
     guid: 0a275acc106adbf478dcdc77c76df91c

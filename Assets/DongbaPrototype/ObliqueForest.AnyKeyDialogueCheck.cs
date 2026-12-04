@@ -18,7 +18,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return new WaitForSeconds(1);
         DongbaInterface.Instance?.Close(false);
         SetStoryModeEnabled(true); RestartRun(); SkipOpeningForVerification();
-        Key[] inputs = { Key.J, Key.D, Key.Space, Key.E, Key.H, Key.Escape, Key.F8, Key.R, Key.Tab };
+        Key[] inputs = { Key.J, Key.D, Key.Space, Key.E, Key.H, Key.F8, Key.R, Key.Tab };
         string[] lines = new string[inputs.Length + 1];
         for (int i = 0; i < lines.Length; i++) lines[i] = "Gaolequ: Any-key input verification " + i;
         BeginManualStoryDialogue(lines);
@@ -45,6 +45,12 @@ namespace DongbaPrototype { public partial class ObliqueForest {
 
         BeginManualStoryDialogue(new[] { "Gaolequ: Menu input verification.", "Gaolequ: Still waiting." });
         yield return null; yield return null;
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));yield return null;yield return null;
+        check("Escape pauses forest dialogue without advancing",manualStoryIndex==0&&DongbaInterface.Instance.CurrentPage==DongbaInterface.Page.Pause&&Time.timeScale==0);
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState());yield return null;yield return null;
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));yield return null;yield return null;
+        check("Escape resumes the same forest line",manualStoryIndex==0&&DongbaInterface.Instance.CurrentPage==DongbaInterface.Page.None&&Time.timeScale>0);
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState());yield return null;yield return null;
         DongbaInterface.Instance.Open(DongbaInterface.Page.Help);
         InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
         yield return null; yield return null;
@@ -72,6 +78,12 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         check("Revealing a row does not acknowledge it or auto-repeat", forestSubtitles.IsPlaying);
         InputSystem.QueueStateEvent(keyboard, new KeyboardState());
         yield return null; yield return null;
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Escape));yield return null;yield return null;
+        check("Escape pauses teammate dialogue without acknowledging",forestSubtitles.IsPlaying&&DongbaInterface.Instance.CurrentPage==DongbaInterface.Page.Pause&&Time.timeScale==0);
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;yield return null;
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Escape));yield return null;yield return null;
+        check("Escape resumes teammate dialogue on the same row",forestSubtitles.IsPlaying&&DongbaInterface.Instance.CurrentPage==DongbaInterface.Page.None&&Time.timeScale>0);
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;yield return null;
         InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
         yield return null; yield return null;
         check("Fresh press after reveal acknowledges the row", !forestSubtitles.IsPlaying);

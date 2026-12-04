@@ -28,6 +28,18 @@ namespace Ivan.Puzzle
 
         [SerializeField] private Color m_pushColor;
 
+        public Color PushColor => m_pushColor;
+        public Color RestColor => m_oriColor;
+        public bool IsPushHighlighted => m_spriteRenderer != null && m_spriteRenderer.color == m_pushColor;
+
+        // Runtime-generated chestnut halves use the same collision feedback as stones.
+        public void SetPushColor(Color color)
+        {
+            bool wasHighlighted = IsPushHighlighted;
+            m_pushColor = color;
+            if (wasHighlighted && m_enablePushHighlight) ChangeColorToPush();
+        }
+
         // 挂组件的瞬间（编辑器）就把刚体配好：关重力、锁 Y 与旋转。
         // 否则默认重力开着，一进 Play 就掉进虚空
         private void Reset()
@@ -91,15 +103,33 @@ namespace Ivan.Puzzle
         {
             m_enablePushHighlight = highlight;
             m_enablePushSound = sound;
+            // A clone may inherit disabled feedback. Rebind once so enabling it after
+            // Awake works as well as disabling it; never accumulate duplicate handlers.
+            var obstacle = GetComponent<DioramaObstacle>();
+            if (obstacle != null)
+            {
+                obstacle.OnBeingPushed -= PlaySound;
+                obstacle.OnBeingPushed -= ChangeColorToPush;
+                obstacle.OnFinishPushed -= ChangeColorToOri;
+                if (sound) obstacle.OnBeingPushed += PlaySound;
+                if (highlight && m_spriteRenderer != null)
+                {
+                    obstacle.OnBeingPushed += ChangeColorToPush;
+                    obstacle.OnFinishPushed += ChangeColorToOri;
+                }
+            }
+            if (!highlight) ChangeColorToOri();
         }
 
         private void PlaySound()
         {
+            if (!m_enablePushSound || AudioManager.Instance == null) return;
             AudioManager.Instance.PlaySe("Assets/Ivan/Audio/SE/MoveStone");
         }
 
         private void ChangeColorToPush()
         {
+            if (!m_enablePushHighlight) return;
             if (m_spriteRenderer != null)
             {
                 m_spriteRenderer.color = m_pushColor;

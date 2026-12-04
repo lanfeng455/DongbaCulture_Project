@@ -60,10 +60,10 @@ namespace Ivan.Puzzle
             slot.position = new Vector3(target.x, k_groundHeight, target.z + m_zOffset);
         }
 
-        private static Transform FindSlot(string name)
+        private Transform FindSlot(string name)
         {
-            var go = GameObject.Find(name);
-            return go != null ? go.transform : null;
+            foreach(var t in transform.GetComponentsInChildren<Transform>(true))if(t.name==name)return t;
+            return null;
         }
     }
 }

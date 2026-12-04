@@ -9,8 +9,8 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     Image boarHealthFill;int lastBoarHealth=6;float boarHurtAt=-10;
     bool ForestCinematic=>fatherIntroActive||ManualStoryDialogueActive||NarrativeInputLocked||RestorationArrivalLocked||AfterCaptureLocked||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.BoarPass||storyOpeningState==StoryOpeningState.CaptureBeat||storyCurtain>.01f||(noticeTime>0&&!string.IsNullOrEmpty(notice));
     bool InterfaceExploring=>!ForestCinematic&&!DongbaInterface.GameplayBlocked;
-    public string InterfaceChapterNumber=>!StoryModeEnabled?"~":IsRestorationEnding?"III":journeyStage>=JourneyStage.Captured?"II":"I";
-    public string InterfaceChapter=>!StoryModeEnabled?DongbaInterface.Choose("SANDBOX MODE","沙盒模式"):IsRestorationEnding?DongbaInterface.Choose("THE RETURN","归来"):journeyStage>=JourneyStage.Captured?DongbaInterface.Choose("THE JOURNEY","寻父"):DongbaInterface.Choose("THE HUNT","入林");
+    public string InterfaceChapterNumber=>!StoryModeEnabled?"~":(IsRestorationEnding||HomewardReelActive)?"III":journeyStage>=JourneyStage.Captured?"II":"I";
+    public string InterfaceChapter=>!StoryModeEnabled?DongbaInterface.Choose("SANDBOX MODE","沙盒模式"):(IsRestorationEnding||HomewardReelActive)?DongbaInterface.Choose("THE RETURN","归来"):journeyStage>=JourneyStage.Captured?DongbaInterface.Choose("THE JOURNEY","寻父"):DongbaInterface.Choose("THE HUNT","入林");
     public bool InterfaceFatherPresent=>storyFatherRoot!=null&&storyFatherRoot.gameObject.activeInHierarchy;
     public Sprite InterfaceFatherSprite=>StoryFatherGlyph;
     public bool InterfaceEndingReady=>journeyStage==JourneyStage.RestorationComplete&&!ManualStoryDialogueActive&&narrativeBeat==NarrativeBeat.None&&!narrativeClosingDialogue&&!endingAcknowledged;
@@ -101,7 +101,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             else if(!taughtJump&&Mathf.Abs(Feet.x-RiverX(Feet.z))<4)hint="SPACE   Jump across the river";
             else if(!taughtAxe&&journeyStage==JourneyStage.Hunting)hint="J   Swing the axe";
             else if(!taughtCare&&!StoryModeEnabled)hint="Approach a plant or animal, then press E to care.";
-            else if(!taughtCare&&IsRestorationEnding)hint="Approach a stump, then press E to replant.";
+            else if(!taughtCare&&IsRestorationEnding)hint=RestorationRequiredReplants>0?"Approach a stump, then press E to replant.":"Approach a plant or animal, then press E to care.";
         }
         if(firstStepHint!=null)firstStepHint.text=hint;uiCoreHints.SetActive(hint.Length>0);
         if(uiBoarPlate!=null&&(!explore||DongbaInterface.GameplayBlocked))uiBoarPlate.SetActive(false);

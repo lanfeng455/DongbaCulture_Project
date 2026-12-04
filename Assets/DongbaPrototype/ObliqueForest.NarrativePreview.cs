@@ -8,13 +8,19 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     bool? narrativePreviewEnabled;
     bool NarrativePreview {get {if(!narrativePreviewEnabled.HasValue)narrativePreviewEnabled=Array.IndexOf(Environment.GetCommandLineArgs(),"--narrative-preview")>=0||File.Exists(Path.Combine(Application.dataPath,"../narrative-preview.flag"));return narrativePreviewEnabled.Value;}}
     enum NarrativeBeat {None,MissingKnife,Depart,Silence,EmptyClearing,AwaitWildlife,RenewedForest}
-    NarrativeBeat narrativeBeat;float narrativeBeatAge;bool narrativeClosingDialogue;
+    NarrativeBeat narrativeBeat;float narrativeBeatAge,finaleGatheredAge;bool narrativeClosingDialogue;
     bool NarrativeInputLocked=>(GraphRunning||(narrativeBeat!=NarrativeBeat.None&&narrativeBeat!=NarrativeBeat.AwaitWildlife)||narrativeClosingDialogue);
     void ResetNarrativePreview(){ResetDialogueGraph();narrativeBeat=NarrativeBeat.None;narrativeBeatAge=0;narrativeClosingDialogue=false;if(storyFatherArt!=null)storyFatherArt.rotation=billboard;}
     void StartNarrativeBeat(NarrativeBeat beat){narrativeBeat=beat;narrativeBeatAge=0;notice="";noticeTime=0;}
     void BeginMissingKnifeBeat(){if(!BeginForestDialogueGraph(ForestDialogueGraph.Entry.MissingKnife))StartNarrativeBeat(NarrativeBeat.MissingKnife);}
     void BeginNarrativeConfrontation(){if(!BeginForestDialogueGraph(ForestDialogueGraph.Entry.ShuConfrontation))BeginManualStoryDialogue(ShuQuestionLines,()=>StartNarrativeBeat(NarrativeBeat.Silence));}
-    void BeginNarrativeClosing(){StartNarrativeBeat(NarrativeBeat.AwaitWildlife);}
+    void BeginNarrativeClosing(){
+        finaleGatheredAge=0;restorationWildlifeAt=clock;restorationFinaleSeeded=0;
+        // A follower stranded in the distant grove must not reserve a slot forever.
+        // Invite local wildlife at home; distant visitors walk back using their own routes.
+        foreach(var animal in animals)if(animal.follow>0&&Vector3.Distance(animal.root.position,Feet)>10)SendFriendlyAnimalHome(animal);
+        nextVisitAt=clock;StartNarrativeBeat(NarrativeBeat.AwaitWildlife);
+    }
     bool UpdateNarrativeBeat(float dt){
         if(UpdateForestDialogueGraph(dt))return true;
         if(narrativeBeat==NarrativeBeat.None)return false;
@@ -32,18 +38,19 @@ namespace DongbaPrototype {public partial class ObliqueForest {
                 // Let the existing return/follow AI enter the shot before greeting it.
                 // If no route is available, use the honest alternative instead of spawning an actor.
                 if(IsRestorationEnding&&Balance<FlourishThreshold-2){narrativeBeat=NarrativeBeat.None;journeyStage=JourneyStage.RestorationPlay;return false;}
-                if(narrativeBeatAge>=2f&&(RestorationAnimalInShot()||narrativeBeatAge>=24f)){
+                finaleGatheredAge=VisibleFinaleCircleCount>=6?finaleGatheredAge+dt:0;
+                if(narrativeBeatAge>=6f&&(finaleGatheredAge>=2.5f||narrativeBeatAge>=32f)){
                     narrativeBeat=NarrativeBeat.None;narrativeClosingDialogue=true;
-                    BeginManualStoryDialogue(new[]{RestorationClosingLine()},()=>{narrativeClosingDialogue=false;StartNarrativeBeat(NarrativeBeat.RenewedForest);});
+                    BeginManualStoryDialogue(RestorationClosingLines(),()=>{narrativeClosingDialogue=false;StartNarrativeBeat(NarrativeBeat.RenewedForest);});
                 }break;
             case NarrativeBeat.RenewedForest:
-                if(narrativeBeatAge>=5.5f)narrativeBeat=NarrativeBeat.None;break;
+                if(narrativeBeatAge>=4.5f)narrativeBeat=NarrativeBeat.None;break;
         }
         // Waiting for wildlife is still playable. Keep the existing restoration return routes active.
         return narrativeBeat!=NarrativeBeat.AwaitWildlife;
     }
     void NarrativeCamera(ref Vector3 center,ref float zoom){
-        if(!NarrativePreview)return;
+        if(!NarrativePreview&&!IsRestorationEnding)return;
         if(fatherIntroActive){center=HomeStoryCenter;zoom=HomeStoryZoom;}
         if(journeyStage==JourneyStage.RestorationArrival){
             float survey=restorationHomeHold?0:Mathf.SmoothStep(0,1,restorationSurveyAge/1.15f);
@@ -52,11 +59,11 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         }
         if(narrativeBeat==NarrativeBeat.EmptyClearing){center=captureCameraCenter;zoom=6.8f;}
         if(journeyStage==JourneyStage.ReturnForKnife&&shuConfrontationStarted)zoom=5.8f;
-        if(narrativeBeat==NarrativeBeat.RenewedForest){
-            center=(Feet+HearthPosition)*.5f+Vector3.forward;
-            var span=Feet-HearthPosition;
-            zoom=Mathf.Max(10.2f,Mathf.Abs(Vector3.Dot(span,cam.transform.up))*.5f+4,
-                Mathf.Abs(Vector3.Dot(span,cam.transform.right))*.5f/cam.aspect+4);
+        if(narrativeBeat==NarrativeBeat.RenewedForest||narrativeBeat==NarrativeBeat.AwaitWildlife||narrativeClosingDialogue||(IsRestorationEnding&&DongbaInterface.EndingModalOpen)){
+            // Keep the renewed grove and the player readable; never zoom out to a distant home.
+            Vector3 nearby=Vector3.Distance(Feet,restorationClearing)<12?restorationClearing:Feet;
+            center=Vector3.Lerp(Feet,nearby,.24f)+Vector3.forward*.4f;
+            zoom=9.2f;
         }
     }
     DialogueDisplay narrativeSubtitleDisplay;
@@ -66,7 +73,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     }
     void ApplyNarrativePose(){
         RefreshLanguagePresentation();
-        if(!NarrativePreview)return;
+        if(!NarrativePreview&&!IsRestorationEnding)return;
         bool cinematic=StoryModeEnabled&&(NarrativeInputLocked||ManualStoryDialogueActive||fatherIntroActive||RestorationArrivalLocked||journeyStage==JourneyStage.ReturnForKnife);
         // RefreshContextHUD owns visibility; a narrative pose must never reopen hidden HUD.
         if(cinematic||ReelPresentationVisible){if(hudHealth!=null)hudHealth.transform.parent.gameObject.SetActive(false);if(hudArea!=null)hudArea.transform.parent.gameObject.SetActive(false);}
@@ -101,11 +108,11 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         log.AppendLine("Abduction leaves an empty shot="+(journeyStage==JourneyStage.Captured&&narrativeBeat==NarrativeBeat.EmptyClearing&&!ManualStoryDialogueActive));CaptureSceneToTexture(folder+"/empty-clearing.png");
         // Closing shot fixture only; ecological scoring/growth is checked separately.
         RestartRun();fatherIntroActive=false;ResetForestSubtitles();journeyStage=JourneyStage.RestorationComplete;storyOpeningState=StoryOpeningState.Off;storyFatherRoot.gameObject.SetActive(false);restorationClearing=Feet;careCount=FlourishThreshold;ecologyVisual=1;float startZoom=cam.orthographicSize;tonePreviewFreezeAnimals=true;foreach(var a in animals)a.root.gameObject.SetActive(false);BeginNarrativeClosing();
-        yield return new WaitForSeconds(3);log.AppendLine("Closing remains playable while awaiting wildlife="+(cam.orthographicSize<startZoom+.3f&&!NarrativeInputLocked));CaptureSceneToTexture(folder+"/closing-camera.png");
-        yield return new WaitForSeconds(22);log.AppendLine("Closing line waits for player="+(ManualStoryDialogueActive&&narrativeClosingDialogue));log.AppendLine("Empty clearing does not claim animals returned="+(manualStoryLines!=null&&manualStoryLines[0]=="Gaolequ: I'll come back tomorrow."));CaptureSceneToTexture(folder+"/closing-empty.png");AdvanceManualStoryDialogue();yield return new WaitForSeconds(6);
+        yield return new WaitForSeconds(3);log.AppendLine("Closing remains playable while awaiting wildlife="+(!NarrativeInputLocked&&!ManualStoryDialogueActive));CaptureSceneToTexture(folder+"/closing-camera.png");
+        yield return new WaitForSeconds(31);log.AppendLine("Closing reflection waits for player="+(ManualStoryDialogueActive&&narrativeClosingDialogue&&manualStoryLines.Length==6));log.AppendLine("Greeting matches actual wildlife visibility="+(manualStoryLines!=null&&manualStoryLines[0]==RestorationClosingLine()));CaptureSceneToTexture(folder+"/closing-empty.png");while(ManualStoryDialogueActive)AdvanceManualStoryDialogue();yield return new WaitForSeconds(5);
         log.AppendLine("Closing returns control="+!NarrativeInputLocked);
         var returned=animals[0];returned.root.position=Feet+Vector3.right*2;returned.root.gameObject.SetActive(true);returned.health=2;returned.migrationState=0;BeginNarrativeClosing();
-        yield return new WaitForSeconds(6);log.AppendLine("Visible returning animal receives personal greeting="+(manualStoryLines!=null&&manualStoryLines[0]=="Gaolequ: You're back."));CaptureSceneToTexture(folder+"/closing-returned.png");AdvanceManualStoryDialogue();RestartRun();log.AppendLine("Restart clears preview beats="+(narrativeBeat==NarrativeBeat.None&&!narrativeClosingDialogue));
+        yield return new WaitForSeconds(33);log.AppendLine("Visible returning animal receives personal greeting="+(manualStoryLines!=null&&manualStoryLines[0]=="Gaolequ: You're back."));CaptureSceneToTexture(folder+"/closing-returned.png");while(ManualStoryDialogueActive)AdvanceManualStoryDialogue();RestartRun();log.AppendLine("Restart clears preview beats="+(narrativeBeat==NarrativeBeat.None&&!narrativeClosingDialogue));
         File.WriteAllText(folder+"/checks.txt",log.ToString());Application.Quit();
     }
 }}

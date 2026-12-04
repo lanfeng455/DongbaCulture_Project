@@ -1,0 +1,137 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Ivan.Puzzle;
+using Ivan.Scroll;
+using Ivan.Diorama;
+namespace DongbaPrototype { public partial class ObliqueForest {
+    static void AddedMove(bool mr,Keyboard keyboard,bool moving){
+#if UNITY_EDITOR
+        if(mr){MRPuzzleInput.TestMove=moving?Vector2.right:Vector2.zero;return;}
+#endif
+        if(keyboard!=null)InputSystem.QueueStateEvent(keyboard,moving?new KeyboardState(Key.D):new KeyboardState());
+    }
+    IEnumerator AddedWait(Func<bool> condition,float timeout=30){float until=Time.realtimeSinceStartup+timeout;while(!condition()&&Time.realtimeSinceStartup<until)yield return null;}
+    IEnumerator FinishAuthoredDialogue(){
+        float until=Time.realtimeSinceStartup+30;
+        while(Time.realtimeSinceStartup<until){
+            bool running=false;foreach(var s in FindObjectsByType<StorySequencePlayer>(FindObjectsSortMode.None))running|=s.SequenceRunning;
+            if(!running&&(DialogueDisplay.Instance==null||!DialogueDisplay.Instance.IsPlaying)&&!CurrentSceneSkip.Executing)break;
+            if(CurrentSceneSkip.Available&&!CurrentSceneSkip.Executing)FindFirstObjectByType<CurrentSceneSkip>()?.Skip();
+            yield return null;
+        }
+    }
+    static StorySequencePlayer AddedSequence(string name){foreach(var s in FindObjectsByType<StorySequencePlayer>(FindObjectsInactive.Include,FindObjectsSortMode.None))if(s.name==name)return s;return null;}
+    static void PutBody(Rigidbody body,Vector3 point){body.linearVelocity=Vector3.zero;body.position=point;body.transform.position=point;Physics.SyncTransforms();}
+    IEnumerator EnterAddedSequence(string name,Action<bool,string> check){
+        var s=AddedSequence(name);check(s!=null&&s.gameObject.activeInHierarchy,"Active authored Beat6 cue: "+name);if(s==null)yield break;
+        var actor=FindFirstObjectByType<DioramaPlayerController>();var body=actor.GetComponent<Rigidbody>();
+        var col=s.GetComponent<Collider>();var p=col!=null?col.bounds.center:s.transform.position;p.y=0;
+        PutBody(body,p+Vector3.left*3);yield return new WaitForFixedUpdate();PutBody(body,p);yield return new WaitForFixedUpdate();
+        yield return AddedWait(()=>s.HasFired,3);check(s.HasFired,"Walking into trigger fires "+name);
+        yield return null;yield return FinishAuthoredDialogue();
+    }
+    IEnumerator VerifyAddedBeat(bool sixth,bool mr,Keyboard keyboard,Action<bool,string> check,Func<string,IEnumerator> shot){
+        string sceneName=sixth?"Beat_6 Bird God":"Beat_3 Fox 1";
+        check(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name==sceneName,"Route enters "+sceneName);
+        var actor=FindFirstObjectByType<DioramaPlayerController>();var body=actor.GetComponent<Rigidbody>();var gate=actor.GetComponent<NativeBeatExit>();
+        bool bilingual=true;foreach(var row in DialogueDisplay.Instance.Library.Entries)if(!string.IsNullOrWhiteSpace(row.chineseContent)&&string.IsNullOrWhiteSpace(row.content))bilingual=false;
+        check(bilingual,"All authored spoken lines have English and Chinese in "+sceneName);
+        foreach(var speaker in sixth?new[]{"松鼠","神鸟"}:new[]{"狐狸"}){
+            object[] args={speaker,Color.white};var portrait=typeof(DialogueDisplay).GetMethod("ResolvePaperSpeakerGlyph",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(DialogueDisplay.Instance,args);
+            check(portrait is Sprite,"Existing scene glyph supplies subtitle portrait: "+speaker);
+        }
+        check(gate!=null&&!gate.Ready,"Authored ending gates exit before puzzle completion: "+sceneName);
+        check(NativeBeatExit.Blocks(actor.gameObject.scene,new Vector3(gate.ExitX+1,0,0),.24f),"Unsolved route cannot walk out of "+sceneName);
+        if(!sixth){
+            var puzzle=FindFirstObjectByType<Beat3Puzzle>();
+            // Cross the authored introduction threshold, then run its real dialogue/events.
+            PutBody(body,new Vector3(-104,0,0));yield return new WaitForSeconds(.3f);yield return FinishAuthoredDialogue();
+            if(!(bool)SecondField(puzzle,"m_started")){PutBody(body,new Vector3(-92.5f,0,0));yield return new WaitForSeconds(.3f);yield return FinishAuthoredDialogue();}
+            check((bool)SecondField(puzzle,"m_started"),"Fox conversation starts the high/low puzzle");
+            if(mr)check(reelPortalHost.MRStage.SpatialCanvasCount>0,"Authored puzzle question has a world-positioned MR canvas");
+            yield return new WaitForSeconds(1.1f);
+            var foxClue=puzzle.GetComponent<Beat3CluePresentation>();
+            check(foxClue!=null&&foxClue.HintAlpha>.95f,"Fox puzzle shows acquired high/low clue after introduction");
+            var question=GameObject.Find("题目 Canvas");
+            check(question!=null,"High/low puzzle retains its authored canvas and glyph targets");
+            yield return shot("beat3-question"+(mr?"-mr":"-pc"));
+            if(mr&&foxClue!=null){
+                // A normal tabletop gaze intentionally leaves the fixed reading wall
+                // above the view. Verify it by looking up, without moving the wall.
+                yield return new WaitForSeconds(2.7f);
+                var savedHead=cam.transform.rotation;bool wasChinese=DongbaLanguage.Chinese;
+                var label=(UnityEngine.UI.Text)SecondField(foxClue,"text");
+                cam.transform.LookAt(label.rectTransform.TransformPoint(label.rectTransform.rect.center));
+                foreach(var lang in new[]{DongbaLocale.Chinese,DongbaLocale.English}){
+                    DongbaLanguage.Set(lang,false);yield return null;yield return null;
+                    var corners=new Vector3[4];label.rectTransform.GetWorldCorners(corners);bool fits=true;
+                    foreach(var c in corners){var v=cam.WorldToViewportPoint(c);fits&=v.z>0&&v.x>0&&v.x<1&&v.y>0&&v.y<1;}
+                    check(fits&&label.preferredHeight<=label.rectTransform.rect.height+1,"Looking up reveals readable fixed fox clue "+lang);
+                    yield return shot("fox-clue-reading-"+lang);
+                }
+                DongbaLanguage.Set(wasChinese?DongbaLocale.Chinese:DongbaLocale.English,false);cam.transform.rotation=savedHead;
+            }
+            var white=(Transform)SecondField(puzzle,"m_whiteBody");var black=(Transform)SecondField(puzzle,"m_blackBody");
+            var whiteSlot=(Beat4TriggerZone)SecondField(puzzle,"m_whiteSlot");var blackSlot=(Beat4TriggerZone)SecondField(puzzle,"m_blackSlot");
+            check(whiteSlot.gameObject.scene==puzzle.gameObject.scene&&blackSlot.gameObject.scene==puzzle.gameObject.scene,"Runtime slots belong to Beat3 and unload with it");
+            PutBody(white.GetComponent<Rigidbody>(),blackSlot.transform.position);PutBody(black.GetComponent<Rigidbody>(),whiteSlot.transform.position);yield return new WaitForSeconds(.3f);
+            check(!puzzle.IsCompleted,"Reversed high/low arrangement does not solve");
+            var foxProbe=FoxBlockingProbe.Begin(actor);
+            PutBody(white.GetComponent<Rigidbody>(),whiteSlot.transform.position);PutBody(black.GetComponent<Rigidbody>(),blackSlot.transform.position);yield return new WaitForSeconds(.3f);
+            check(puzzle.IsCompleted&&reelPortalHost.InLevel&&!gate.Ready,"Correct real colliders solve but keep the closing fox scene running");
+            yield return shot("beat3-correct-positions"+(mr?"-mr":"-pc"));
+            float reelBefore=JourneyReelProgress;
+            yield return FinishAuthoredDialogue();
+            foxProbe.Report(check);
+            yield return AddedWait(()=>reelPortalHost.InLevel&&!reelPortalHost.DirectContinuationActive&&SceneManager.GetActiveScene().name=="Beat_4 Bear and Pig",30);
+            check(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_4 Bear and Pig"&&!SceneManager.GetSceneByName("Beat_3 Fox 1").isLoaded,"Fox closing dialogue directly enters feeding scene without walking to another exit");
+            check(JourneyReelNextDestinationIndex==2&&Mathf.Abs(JourneyReelProgress-reelBefore)<.01f,"Direct continuation preserves reel position and advances only internal scene index");
+            check(!gameObject.activeInHierarchy,"Forest/reel source stays inactive through the internal scene change");
+            yield return shot("fox-direct-feeding"+(mr?"-mr":"-pc"));yield break;
+        }else{
+            var arrival=FindFirstObjectByType<Beat6Arrival>();float arrivalX=body.position.x;
+            yield return AddedWait(()=>arrival!=null&&arrival.HasStarted,8);
+            DialogueDisplay.Instance.CompleteCurrentLine();yield return new WaitForSecondsRealtime(.65f);
+            check(arrival!=null&&arrival.HasStarted&&(DialogueDisplay.Instance.SubtitleText.text.Contains("第四座山")||DialogueDisplay.Instance.SubtitleText.text.ToLowerInvariant().Contains("fourth")),"Fourth-hill line begins on arrival without player walking");
+            yield return shot("beat6-arrival"+(mr?"-mr":"-pc"));yield return FinishAuthoredDialogue();
+            check(arrival.HasFinished&&Mathf.Abs(body.position.x-arrivalX)<.15f,"Arrival dialogue releases control without scripted travel");
+            var delivered=AddedSequence("Beat 6 Nuts Delivered");
+            PutBody(body,new Vector3(77.5f,0,0));yield return new WaitForSeconds(.3f);
+            check(!delivered.HasFired,"Walking past delivery area cannot bypass three pine nuts");
+            yield return EnterAddedSequence("Beat 6 Fog Approach",check);
+            yield return EnterAddedSequence("Beat 6 Squirrel Meeting",check);
+            yield return shot("beat6-squirrel"+(mr?"-mr":"-pc"));
+            PushCollector collector=null;foreach(var c in FindObjectsByType<PushCollector>(FindObjectsSortMode.None))if(c.RequiredCount==3)collector=c;
+            var nuts=new System.Collections.Generic.List<PushCollectible>();foreach(var n in FindObjectsByType<PushCollectible>(FindObjectsSortMode.None))if(n.Kind=="Nut")nuts.Add(n);
+            check(collector!=null&&nuts.Count==3,"Squirrel encounter exposes three distinct pine nuts");
+            if(collector==null||nuts.Count!=3)yield break;
+            PutBody(body,new Vector3(60,0,-5));
+            for(int i=0;i<nuts.Count;i++){
+                var rb=nuts[i].GetComponentInParent<Rigidbody>()??nuts[i].GetComponentInChildren<Rigidbody>();
+                PutBody(rb,collector.GetComponent<Collider>().bounds.center);yield return new WaitForFixedUpdate();yield return new WaitForSeconds(.3f);
+                check(collector.Count==i+1,"Actual nut trigger counts unique nut "+(i+1));
+                if(i<2)check(!delivered.HasFired&&!gate.Ready,"Partial delivery cannot advance to bird");
+            }
+            yield return FinishAuthoredDialogue();check(delivered.HasFired,"Third nut starts authored thanks and bird reveal");
+            yield return EnterAddedSequence("Beat 6 Bird Meeting",check);
+            yield return EnterAddedSequence("Beat 6 Bird Approach",check);
+            yield return shot("beat6-bird-eye"+(mr?"-mr":"-pc"));
+            yield return EnterAddedSequence("Beat 6 Fog Cleared",check);yield return AddedWait(()=>gate.Ready,15);
+            var fog=FindFirstObjectByType<FadeOutGroup>();check(fog.HasFinished,"Exit waits until actual fog sprites finish fading");
+        }
+        check(gate.Ready&&reelPortalHost.InLevel&&!gate.HasExited,"Completed ending restores control and waits for eastward walking");
+        yield return shot("beat"+(sixth?6:3)+"-exit-ready"+(mr?"-mr":"-pc"));
+        yield return new WaitForSecondsRealtime(.8f);
+        check(reelPortalHost.InLevel&&!gate.HasExited,"Standing still after final bird dialogue does not return to reel");
+        if(sixth)PutBody(body,new Vector3(gate.ExitX-8,0,0));
+        float until=Time.realtimeSinceStartup+15;
+        while(reelPortalHost.InLevel&&Time.realtimeSinceStartup<until){AddedMove(mr,keyboard,true);yield return null;}
+        AddedMove(mr,keyboard,false);
+        yield return AddedWait(()=>!reelPortalHost.IsBusy,25);
+        check(!reelPortalHost.InLevel&&!reelPortalHost.IsBusy&&!SceneManager.GetSceneByName(sceneName).isLoaded,"Actual eastward exit returns and unloads "+sceneName);
+    }
+}}

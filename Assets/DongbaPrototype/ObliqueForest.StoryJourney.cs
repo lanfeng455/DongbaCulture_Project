@@ -4,7 +4,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
 namespace DongbaPrototype {public partial class ObliqueForest {
-    enum JourneyStage { Off, Hunting, BoarPass, Invitation, Boar, Leaving, ReturnForKnife, Captured, WaitingAtHearth, Realization, EastJourney, ScrollTransition, ScrollWalk, RestorationArrival, RestorationPlay, RestorationComplete }
+    enum JourneyStage { Off, Hunting, BoarPass, Invitation, Boar, Leaving, ReturnForKnife, Captured, WaitingAtHearth, Realization, EastJourney, ScrollTransition, ScrollWalk, RestorationArrival, RestorationPlay, RestorationComplete, HomewardReel }
     JourneyStage journeyStage;Transform storyShu;bool shuPreviewCaptured; Vector3 captureCameraCenter;bool carryStarted;Vector3 carryOffset;
     Material fatherKnifeInk;
     Material FatherKnifeInk {get {if(fatherKnifeInk==null)fatherKnifeInk=new Material(Resources.Load<Shader>("KnifeBloodInk"));return fatherKnifeInk;}}
@@ -16,9 +16,9 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     void ResetStoryJourney(){
         SetKnifeShotPaper(false);
         ResetForestAudio();
-        ResetOpeningSurvey();
+        ResetOpeningSurvey();forestReelExitRecorded=false;
         ResetNarrativePreview();ResetRestorationEnding();ResetJourneyReel();ResetForestSubtitles();
-        bool returningFromScroll=scrollRelocated||journeyStage==JourneyStage.ScrollTransition||journeyStage==JourneyStage.EastJourney;ResetAfterCapture();if(returningFromScroll){player.position=ForestSpawn;lastDryPosition=ForestSpawn;jumpAge=attackAge=-1;FollowPlayerCamera(100);}
+        bool returningFromScroll=HomewardReelActive||scrollRelocated||journeyStage==JourneyStage.ScrollTransition||journeyStage==JourneyStage.EastJourney;ResetAfterCapture();if(returningFromScroll){player.position=ForestSpawn;lastDryPosition=ForestSpawn;jumpAge=attackAge=-1;FollowPlayerCamera(100);}
         if(storyShu!=null){Destroy(storyShu.gameObject);storyShu=null;}shuPreviewCaptured=false;carryStarted=false;
         if(storyBoar!=null){Destroy(storyBoar.root.gameObject);storyBoar=null;}
         if(droppedKnife!=null){Destroy(droppedKnife.gameObject);droppedKnife=null;}
@@ -35,6 +35,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     void UpdateStoryJourney(float dt){
         if(!StoryModeEnabled)return;
         if(journeyStage==JourneyStage.Off)ResetStoryJourney();
+        if(UpdateHomewardReel(dt))return;
         if(UpdateNarrativeBeat(dt))return;
         if(fatherIntroActive||ManualStoryDialogueActive)return;
         if(UpdateRestorationEnding(dt))return;

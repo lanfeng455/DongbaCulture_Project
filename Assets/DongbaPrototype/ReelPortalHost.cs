@@ -71,12 +71,12 @@ public partial class ReelPortalHost:MonoBehaviour {
     }
     static float WalkInput(){if(DongbaInterface.GameplayBlocked||DialogueAdvanceInput.GameplayInputBlocked)return 0;var k=Keyboard.current;return k==null?0:(k.dKey.isPressed||k.rightArrowKey.isPressed?1:0)-(k.aKey.isPressed||k.leftArrowKey.isPressed?1:0);}
     void WalkPaper(float dt,float weight){walkingPhase+=dt*Mathf.Abs(WalkInput())*11.2f;float angle=Mathf.Sin(walkingPhase)*1.25f*weight;fromActor.rectTransform.localRotation=Quaternion.Euler(0,0,angle);}
-    Material snapshotMaterial;bool busy,completed,restorationRequested;PuzzleDirectorBase director;Puzzle1ExitJourney puzzle1Exit;Beat4Puzzle beat4Director;ObliqueForest forest;Action resume;
+    Material snapshotMaterial;bool busy,completed,restorationRequested;PuzzleDirectorBase director;Puzzle1ExitJourney puzzle1Exit;NativeBeatExit nativeBeatExit;Beat4Puzzle beat4Director;ObliqueForest forest;Action resume;
     readonly List<GameObject> hiddenRoots=new List<GameObject>();Scene level,forestScene;DialogueDisplay forestDialogue;
     RawImage destinationBackdrop,backdrop,fromActor,toActor;Canvas overlay;RenderTexture backgroundTexture,destinationBackgroundTexture,fromTexture,toTexture;
     CinemachineBrain handoffBrain;CinemachineBrain.UpdateMethods previousBrainUpdate;
     public bool InLevel {get;private set;} public bool IsBusy=>busy||restarting||discardingPrepared||leavingForInterface;
-    public bool PresentationTransitionActive=>busy&&(!InLevel||completed);
+    public bool PresentationTransitionActive=>busy&&(!InLevel||completed||directContinuation);
     public float MaxReelUvError {get;private set;}
     public float LastPositionErrorPixels {get;private set;} public float LastHeightErrorPixels {get;private set;}
     void Awake(){
@@ -108,14 +108,15 @@ public partial class ReelPortalHost:MonoBehaviour {
         if(director!=null)director.PuzzleCompleted-=OnCompleted;
         if(puzzle1Exit!=null)puzzle1Exit.ExitReached-=OnCompleted;
         if(beat4Director!=null)beat4Director.JourneyCompleted-=OnCompleted;
-        director=null;puzzle1Exit=null;beat4Director=null;
+        if(nativeBeatExit!=null)nativeBeatExit.ExitReached-=OnCompleted;
+        director=null;puzzle1Exit=null;beat4Director=null;nativeBeatExit=null;
     }
     void RestoreCameraOwnership(){
         if(handoffBrain!=null)handoffBrain.UpdateMethod=previousBrainUpdate;
         handoffBrain=null;
     }
     IEnumerator RestartForestSession(){
-        restarting=true;if(entryRoutine!=null){StopCoroutine(entryRoutine);entryRoutine=null;}
+        directContinuation=false;restarting=true;if(entryRoutine!=null){StopCoroutine(entryRoutine);entryRoutine=null;}
         UnsubscribeCompletion();StopPreparation();RestoreCameraOwnership();ReleaseMRStage();
         // An asynchronous load cannot be cancelled. Finish activation before unloading;
         // never leave Unity's scene-operation queue stalled at allowSceneActivation=false.
@@ -180,7 +181,7 @@ public partial class ReelPortalHost:MonoBehaviour {
         handoffPhase="camera blend";float time=0;Rect current=start;
         while(time<1){
             float dt=DongbaInterface.Instance!=null&&DongbaInterface.Instance.ModalOpen?0:Time.captureFramerate>0?1f/Time.captureFramerate:Time.unscaledDeltaTime;
-            time+=dt/(outgoingReel?2.8f:1.8f);
+            time+=dt/(directContinuation?1.25f:outgoingReel?2.8f:1.8f);
             Vector3 travel=outgoingReel&&controller!=null?controller.transform.position-entryFeet:Vector3.zero;
             if(outgoingReel)EntryTravel=travel.magnitude;
             // Keep the new scene's camera framing, follow damping, and bounds alive,
@@ -205,12 +206,15 @@ public partial class ReelPortalHost:MonoBehaviour {
             Place(backdrop,new Rect(0,0,1,1));backdrop.uvRect=outgoingReel?new Rect(reelScroll,0,1,1):new Rect(Vector2.one*.5f-oldCenter/oldScale,Vector2.one/oldScale);
             Place(destinationBackdrop,new Rect(0,0,1,1));destinationBackdrop.uvRect=outgoingReel?new Rect(Vector2.one*.5f-newCenter/newScale,Vector2.one/newScale):new Rect(0,0,1,1);
             Rect reelUv=outgoingReel?backdrop.uvRect:destinationBackdrop.uvRect;MaxReelUvError=Mathf.Max(MaxReelUvError,(reelUv.size-Vector2.one).magnitude);
-            if(outgoingReel){reelScroll+=WalkInput()*dt*.055f;WalkPaper(dt,1-ease);}
+            if(outgoingReel&&!directContinuation){reelScroll+=WalkInput()*dt*.055f;WalkPaper(dt,1-ease);}
             float t=Mathf.SmoothStep(0,1,time);float appearance=Mathf.SmoothStep(0,1,Mathf.InverseLerp(outgoingReel?.45f:.65f,1,time));fromActor.color=new Color(1,1,1,1-appearance);toActor.color=new Color(1,1,1,appearance);backdrop.color=new Color(1,1,1,1-t);
+            // Release the portrait on the same frame that the blend reaches the actor.
+            // Waiting another frame holds a stale portrait while the real actor keeps walking.
+            if(time>=1)break;
             yield return null;
         }
-        if(guided)brain.ManualUpdate();
-        else {destinationCamera.transform.position=nativePosition+(outgoingReel&&controller!=null?controller.transform.position-entryFeet:Vector3.zero);destinationCamera.orthographicSize=nativeZoom;}
+        // The guided camera already received its final ManualUpdate in the blend above.
+        if(!guided){destinationCamera.transform.position=nativePosition+(outgoingReel&&controller!=null?controller.transform.position-entryFeet:Vector3.zero);destinationCamera.orthographicSize=nativeZoom;}
         Rect actual=ActorRect(destinationCamera,destination);PlacePortrait(fromActor,actual);PlacePortrait(toActor,actual);
         LastPositionErrorPixels=Vector2.Scale(current.center-actual.center,new Vector2(Screen.width,Screen.height)).magnitude;LastHeightErrorPixels=Mathf.Abs(current.height-actual.height)*Screen.height;
         if(outgoingReel&&controller!=null)controller.CameraHandoff=false;
@@ -247,23 +251,31 @@ public partial class ReelPortalHost:MonoBehaviour {
             if(puzzle1Exit!=null){puzzle1Exit.ExitReached+=OnCompleted;completed=puzzle1Exit.HasExited;}
             else Debug.LogError("Snake puzzle has no player-driven exit; refusing an immediate return on solve.",director);
         }
+        else if((nativeBeatExit=NativeBeatExit.Attach(level))!=null){nativeBeatExit.ExitReached+=OnCompleted;completed=nativeBeatExit.HasExited;}
         else if(director!=null){director.PuzzleCompleted+=OnCompleted;completed=director.IsCompleted;}
-        if(beat4Director!=null){beat4Director.JourneyCompleted+=OnCompleted;completed|=beat4Director.IsJourneyCompleted;}
+        if(beat4Director!=null&&nativeBeatExit==null){beat4Director.JourneyCompleted+=OnCompleted;completed|=beat4Director.IsJourneyCompleted;}
         if(destination!=null&&destinationCamera!=null)yield return MatchActor(start,destinationCamera,destination,true);else {Debug.LogError("Missing destination actor/camera for reel match");HideOverlay();ReleaseTextures();}
         if(controller!=null){controller.enabled=true;controller.SetStageMovementLock(false);}InLevel=true;DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
         while(!completed){yield return null;}
+        if(level.name=="Beat_3 Fox 1"&&!restorationRequested){
+            yield return ContinueFoxToFeeding(false);
+            if(!InLevel)yield break;
+            controller=FindFirstObjectByType<DioramaPlayerController>();destination=controller.BodyRenderer;destinationCamera=Camera.main;
+            while(!completed)yield return null;
+        }
         DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,true);
         if(puzzle1Exit==null)yield return new WaitForSeconds(1);
         if(controller!=null){controller.SetStageMovementLock(true);controller.enabled=false;}
         start=ActorRect(destinationCamera,destination);BeginOverlay(destinationCamera,destination);destination.forceRenderingOff=true;UnsubscribeCompletion();
+        restorationRequested|=level.name=="Beat_6 Bird God";
         var unload=SceneManager.UnloadSceneAsync(level);while(!unload.isDone)yield return null;
         level=default;preloadedScene=null;preparedDialogue=null;preparedRoots.Clear();StopPreparation();
         SceneManager.SetActiveScene(forestScene);foreach(var root in hiddenRoots)if(root!=null)root.SetActive(true);hiddenRoots.Clear();if(forestDialogue!=null)forestDialogue.RestoreAfterSceneHandoff();
         forest.SetReelActorScale(1);forest.SetReelTransitionFocus(0);resume?.Invoke();yield return null;yield return new WaitForEndOfFrame();
-        forest.enabled=false;yield return MatchActor(start,sourceCamera,source,false);forest.enabled=true;InLevel=false;busy=false;entryRoutine=null;resume=null;if(restorationRequested)forest.BeginRestorationEnding();forest.RefreshLanguagePresentation();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
+        forest.enabled=false;yield return MatchActor(start,sourceCamera,source,false);forest.enabled=true;InLevel=false;busy=false;entryRoutine=null;resume=null;if(restorationRequested)forest.BeginHomewardReel();forest.RefreshLanguagePresentation();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
     }
     void ReleaseTextures(){destinationBackdrop.texture=backdrop.texture=fromActor.texture=toActor.texture=null;foreach(var texture in new[]{backgroundTexture,destinationBackgroundTexture,fromTexture,toTexture})if(texture!=null){texture.Release();Destroy(texture);}backgroundTexture=destinationBackgroundTexture=fromTexture=toTexture=null;}
-    // Bind only to the final rescue/death sequence, not ordinary puzzle completion.
+    // Final rescue hook: return to the shared reel first, then walk home before restoration.
     public void ReturnToForestForRestoration(){if(!InLevel)return;restorationRequested=true;completed=true;}
     void OnCompleted(){completed=true;}
     void OnDestroy(){ReleaseMRStage();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);UnsubscribeCompletion();RestoreCameraOwnership();SceneManager.sceneLoaded-=ParkPreparedScene;ReleaseTextures();if(snapshotMaterial!=null)Destroy(snapshotMaterial);}

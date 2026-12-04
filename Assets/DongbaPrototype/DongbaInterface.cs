@@ -13,6 +13,13 @@ public sealed partial class DongbaInterface : MonoBehaviour {
     public enum Page {None,Pause,Help,Settings,Restart,ReturnTitle,Quit,Ending,Loading}
     public static DongbaInterface Instance {get;private set;}
     public static bool GameplayBlocked=>Instance!=null&&(Instance.page!=Page.None||Instance.onTitle||Time.frameCount<=Instance.consumeThroughFrame);
+    public static bool EndingModalOpen=>Instance!=null&&Instance.page==Page.Ending;
+    bool SpatialEnding=>page==Page.Ending&&forest!=null&&forest.XRTrackingControlsCamera;
+    bool endingInputArmed;
+#if UNITY_EDITOR
+    internal bool endingControllerSimulation;
+#endif
+    float endingOpenedAt;
     public bool ModalOpen=>page!=Page.None;
     public Page CurrentPage=>page;
     public static string Choose(string en,string zh)=>DongbaLanguage.Chinese?zh:en;
@@ -42,7 +49,9 @@ public sealed partial class DongbaInterface : MonoBehaviour {
             titleTransition=FindFirstObjectByType<InkBloomTransition>();
             if(titleTransition!=null){var old=titleTransition.GetComponent<Button>();if(old!=null){old.interactable=false;foreach(var graphic in old.GetComponentsInChildren<Graphic>())graphic.enabled=false;}}
             BuildTitleMenu();
-        }else if(scene.name=="ObliqueForest"){
+        }else{
+            // MR has its own scene name, but hosts the same live forest. Bind the
+            // active component after scene initialization, not a PC-only scene label.
             forest=FindFirstObjectByType<ObliqueForest>();
             if(startStoryOnLoad&&forest!=null){startStoryOnLoad=false;forest.StartForestMode(PendingForestMode??true);PendingForestMode=null;}
         }
@@ -55,15 +64,16 @@ public sealed partial class DongbaInterface : MonoBehaviour {
     public void AttachForest(ObliqueForest value){forest=value;onTitle=false;}
     void Update(){
         var area=Screen.safeArea;safe.anchorMin=new Vector2(area.xMin/Screen.width,area.yMin/Screen.height);safe.anchorMax=new Vector2(area.xMax/Screen.width,area.yMax/Screen.height);
-        if(panel!=null){float scale=Mathf.Min(1,(safe.rect.width-32)/panel.sizeDelta.x,(safe.rect.height-32)/panel.sizeDelta.y);panel.localScale=Vector3.one*Mathf.Max(.5f,scale);}
+        if(panel!=null&&!SpatialEnding){float scale=Mathf.Min(1,(safe.rect.width-32)/panel.sizeDelta.x,(safe.rect.height-32)/panel.sizeDelta.y);panel.localScale=Vector3.one*Mathf.Max(.5f,scale);}
         if(loading)return;
-        // A displayed manual line owns every keyboard press; an already open menu owns its own keys.
-        if(page==Page.None&&!onTitle&&DialogueAdvanceInput.GameplayInputBlocked)return;
+        if(SpatialEnding){ReadEndingController();return;}
         var kb=Keyboard.current;if(kb==null)return;
         if(kb.escapeKey.wasPressedThisFrame){
             if(page==Page.None&&forest!=null&&(forest.DismissNatureWelcome()||forest.CancelNatureEditor()))return;
             if(page!=Page.None)Back();else if(onTitle)Open(Page.Quit);else Open(Page.Pause);return;
         }
+        // Dialogue owns other gameplay keys; Escape remains the documented pause action.
+        if(page==Page.None&&!onTitle&&DialogueAdvanceInput.GameplayInputBlocked)return;
         if(page!=Page.None){if(page==Page.Help&&kb.hKey.wasPressedThisFrame)Back();return;}
         if(onTitle)return;
         if(kb.rKey.wasPressedThisFrame){Open(Page.Restart);return;}
@@ -75,8 +85,11 @@ public sealed partial class DongbaInterface : MonoBehaviour {
     }
     public void Open(Page next){
         if(next==Page.None){Close();return;}if(loading&&next!=Page.Loading)return;
-        if(page==Page.None){savedTimeScale=Time.timeScale;Time.timeScale=0;AudioListener.pause=true;}
-        returnPage=page;page=next;consumeThroughFrame=Time.frameCount+1;BuildModal();
+        if(page==Page.None)savedTimeScale=Time.timeScale;
+        returnPage=page;page=next;
+        ApplyModalPause();
+        if(page==Page.Ending){endingInputArmed=false;endingOpenedAt=Time.unscaledTime;}
+        consumeThroughFrame=Time.frameCount+1;BuildModal();
         if(titleMenu!=null)titleMenu.SetActive(false);
     }
     public void Close(bool focus=true){
@@ -91,7 +104,35 @@ public sealed partial class DongbaInterface : MonoBehaviour {
         var next=returnPage;
         if(next==Page.None){Close();return;}
         if(next==Page.Settings||next==Page.Help||next==Page.Restart||next==Page.ReturnTitle||next==Page.Quit)next=onTitle?Page.None:Page.Pause;
-        if(next==Page.None)Close();else{page=next;returnPage=Page.None;BuildModal();}
+        if(next==Page.None)Close();else{page=next;returnPage=Page.None;ApplyModalPause();BuildModal();}
+    }
+    void ApplyModalPause(){
+        // Only the ending choice leaves the world and its audio alive.
+        bool freeze=page!=Page.Ending;
+        Time.timeScale=freeze?0:savedTimeScale;
+        AudioListener.pause=freeze;
+    }
+    void ReadEndingController(){
+#if UNITY_EDITOR
+        if(endingControllerSimulation)return;
+#endif
+        var right=UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.RightHand);
+        bool a=false,trigger=false;
+        if(right.isValid){
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton,out a);
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.triggerButton,out trigger);
+            if(right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger,out float pressure))trigger|=pressure>.65f;
+        }
+        ProcessEndingController(a,trigger,right.isValid&&forest.XRExperienceReady);
+    }
+    internal void ProcessEndingController(bool a,bool trigger,bool ready){
+        // Keep the ordinary action edge state in sync before closing this modal.
+        // Otherwise the same A/trigger press can become a jump/attack on resume.
+        if(forest!=null)forest.PrimeEndingController(a,trigger);
+        if(!SpatialEnding)return;
+        if(!ready){endingInputArmed=false;return;}
+        if(!a&&!trigger){if(Time.unscaledTime-endingOpenedAt>=.35f)endingInputArmed=true;return;}
+        if(endingInputArmed){endingInputArmed=false;Close();}
     }
     void BuildTitleMenu(){
         var root=DongbaUIStyle.Rect("Story title actions",safe,new Vector2(.075f,.33f),new Vector2(0,.5f),Vector2.zero,new Vector2(340,312));titleMenu=root.gameObject;
@@ -111,12 +152,17 @@ public sealed partial class DongbaInterface : MonoBehaviour {
     }
     void BuildModal(){
         if(modal!=null){modal.SetActive(false);Destroy(modal);}volumeSlider=null;volumeReadout=null;muteButton=null;
-        var root=DongbaUIStyle.Rect("Modal "+page,canvas.transform,Vector2.zero,Vector2.zero,Vector2.zero,Vector2.zero);root.anchorMax=Vector2.one;
-        modal=root.gameObject;var shade=modal.AddComponent<Image>();shade.color=new Color(.12f,.095f,.065f,page==Page.Loading?1:.62f);
+        bool spatial=SpatialEnding;
+        var parent=spatial?forest.EndingReadingSurface:canvas.transform;
+        var root=DongbaUIStyle.Rect(spatial?"PICO ending manuscript":"Modal "+page,parent,Vector2.zero,Vector2.zero,Vector2.zero,Vector2.zero);root.anchorMax=Vector2.one;
+        modal=root.gameObject;var shade=modal.AddComponent<Image>();
+        shade.color=new Color(.12f,.095f,.065f,spatial?0:page==Page.Ending?.16f:page==Page.Loading?1:.62f);
+        shade.raycastTarget=!spatial;
         panel=DongbaUIStyle.OpenManuscript(root,"Open manuscript",Vector2.one*.5f,Vector2.zero,out var left,out menuPage);
+        if(spatial){panel.anchorMin=panel.anchorMax=new Vector2(.5f,1);panel.anchoredPosition=new Vector2(0,-350);}
         BuildStoryLeaf(left);
         var small=DongbaUIStyle.Label("Page caption",menuPage,"DONGBA  /  THE LIVING SCRIPT",new Vector2(38,-27),new Vector2(550,24),13);small.color=DongbaUIStyle.Muted;
-        string title=page==Page.Pause?"Paused":page==Page.Help?"Controls":page==Page.Settings?"Settings":page==Page.Restart?(Sandbox?"Restart the forest?":"Restart the story?"):page==Page.ReturnTitle?"Return to the title?":page==Page.Quit?"Quit game?":page==Page.Ending?"Story complete":"Opening the story…";
+        string title=page==Page.Pause?"Paused":page==Page.Help?"Controls":page==Page.Settings?"Settings":page==Page.Restart?(Sandbox?"Restart the forest?":"Restart the story?"):page==Page.ReturnTitle?"Return to the title?":page==Page.Quit?"Quit game?":page==Page.Ending?(forest!=null&&forest.IsRestorationPreviewRun?Choose("Restoration preview","归来段预览"):Choose("The clearing lives again","林地重获生机")):"Opening the story…";
         var heading=DongbaUIStyle.Label("Heading",menuPage,title,new Vector2(36,-57),new Vector2(554,66),40);DongbaUIStyle.Serif(heading);
         DongbaUIStyle.Stroke(menuPage,new Vector2(36,-128),new Vector2(550,2),new Color(.33f,.23f,.13f,.55f));
         if(page==Page.Pause){
@@ -151,13 +197,18 @@ public sealed partial class DongbaInterface : MonoBehaviour {
             var hint=DongbaUIStyle.Label("Audio scope",menuPage,"Controls all game audio. Settings are saved on this computer.",new Vector2(54,-441),new Vector2(510,74),18);hint.color=DongbaUIStyle.Muted;
             MenuButton("Back",566,Back);RefreshVolume();
         }else if(page==Page.Ending){
-            DongbaUIStyle.Label("Ending",menuPage,"You can stay in the forest and keep exploring.",new Vector2(40,-163),new Vector2(540,105),26);
-            MenuButton("Keep exploring",358,()=>Close(),1);MenuButton("Return to title",438,()=>Open(Page.ReturnTitle),2);
+            DongbaUIStyle.Label("Ending",menuPage,forest!=null&&forest.IsRestorationPreviewRun?Choose("This preview ends here.\nStay a while and care for the forest.","归来段预览到此结束。\n你可以留在林中，继续照料自然。"):Choose("Life has returned to the clearing.\nThe forest is still yours to care for.","林地重新有了生机。\n这片森林，仍等着你去照料。"),new Vector2(40,-163),new Vector2(540,150),28);
+            MenuButton(Choose("Stay in the forest","留在林中"),358,()=>Close(),1);
+            if(spatial){
+                var prompt=DongbaUIStyle.Label("Continue controls",menuPage,Choose("A / Right trigger\nContinue exploring","A / 右扳机\n继续在林中活动"),new Vector2(48,-440),new Vector2(530,104),28);
+                prompt.color=DongbaUIStyle.Accent;
+            }else MenuButton("Return to title",438,()=>Open(Page.ReturnTitle),2);
         }else if(page!=Page.Loading){
             string warning=page==Page.Restart?(Sandbox?"Reset the forest, animals and ecology to their initial state. This run will be lost.":"Return to the opening by the hearth. All progress in this run will be lost."):onTitle?"Close the game?":"There is no saved progress. Leaving will end this run.";
             DongbaUIStyle.Label("Consequence",menuPage,warning,new Vector2(40,-174),new Vector2(540,160),25);
             MenuButton("Cancel",389,Back,1);MenuButton("Confirm",465,Confirm,2);
         }
+        if(spatial)forest.StyleEndingReadingSurface(modal.transform);
         EnsureEventSystem();SelectFirst(modal);
     }
     internal void BuildStoryLeaf(RectTransform leaf,ObliqueForest source=null){

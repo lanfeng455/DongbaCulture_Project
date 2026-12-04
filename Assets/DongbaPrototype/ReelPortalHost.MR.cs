@@ -37,21 +37,29 @@ namespace DongbaPrototype {public partial class ReelPortalHost {
         if(preparedDialogue!=null)preparedDialogue.RestoreAfterSceneHandoff();
         controller.SetStageMovementLock(true);yield return null;yield return null;
         if(director is Puzzle1Director){puzzle1Exit=director.GetComponent<Puzzle1ExitJourney>();if(puzzle1Exit!=null){puzzle1Exit.ExitReached+=OnCompleted;completed=puzzle1Exit.HasExited;}}
+        else if((nativeBeatExit=NativeBeatExit.Attach(level))!=null){nativeBeatExit.ExitReached+=OnCompleted;completed=nativeBeatExit.HasExited;}
         else if(director!=null){director.PuzzleCompleted+=OnCompleted;completed=director.IsCompleted;}
-        if(beat4Director!=null){beat4Director.JourneyCompleted+=OnCompleted;completed|=beat4Director.IsJourneyCompleted;}
+        if(beat4Director!=null&&nativeBeatExit==null){beat4Director.JourneyCompleted+=OnCompleted;completed|=beat4Director.IsJourneyCompleted;}
         for(float t=0;t<1.1f;t+=Time.unscaledDeltaTime){mrStage.SetAlpha(Mathf.SmoothStep(0,1,t/1.1f));yield return null;}
         mrStage.SetAlpha(1);if(forest.XRReelSheet!=null)forest.XRReelSheet.SetActive(false);mrStage.Ready=true;controller.SetStageMovementLock(false);InLevel=true;
         Debug.Log("[MRJourney] Playable fixed stage: "+destinationName);
         while(!completed)yield return null;
+        if(level.name=="Beat_3 Fox 1"&&!restorationRequested){
+            yield return ContinueFoxToFeeding(true);
+            if(!InLevel)yield break;
+            controller=FindFirstObjectByType<DioramaPlayerController>();
+            while(!completed)yield return null;
+        }
         mrStage.Ready=false;controller.SetStageMovementLock(true);UnsubscribeCompletion();
         for(float t=0;t<.7f;t+=Time.unscaledDeltaTime){mrStage.SetAlpha(1-Mathf.SmoothStep(0,1,t/.7f));yield return null;}
-        ReleaseMRStage();var unload=SceneManager.UnloadSceneAsync(level);while(!unload.isDone)yield return null;
+        ReleaseMRStage();restorationRequested|=level.name=="Beat_6 Bird God";
+        var unload=SceneManager.UnloadSceneAsync(level);while(!unload.isDone)yield return null;
         level=default;preloadedScene=null;preparedDialogue=null;preparedRoots.Clear();StopPreparation();
         SceneManager.SetActiveScene(forestScene);foreach(var root in hiddenRoots)if(root!=null)root.SetActive(true);hiddenRoots.Clear();
         if(forestDialogue!=null)forestDialogue.RestoreAfterSceneHandoff();
         forest.SetReelActorScale(1);forest.SetReelTransitionFocus(0);resume?.Invoke();
         InLevel=false;busy=false;entryRoutine=null;resume=null;
-        if(restorationRequested)forest.BeginRestorationEnding();forest.RefreshLanguagePresentation();
+        if(restorationRequested)forest.BeginHomewardReel();forest.RefreshLanguagePresentation();
         DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
         Debug.Log("[MRJourney] Returned to continuing reel");
     }

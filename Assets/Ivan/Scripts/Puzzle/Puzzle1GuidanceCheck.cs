@@ -157,7 +157,7 @@ namespace Ivan.Puzzle
             yield return new WaitForSeconds(.8f);
             Check("both snakes active", director.WhiteSnake.gameObject.activeInHierarchy && director.BlackSnake.gameObject.activeInHierarchy);
             Check("not solved by separating snakes", presentation.Locked && !director.IsCompleted);
-            Check("physical puzzle progress does not unlock dialogue clues", presentation.HintAlpha < .01f && presentation.LearnedClueCount == 0);
+            Check("split pair reveals path objective but no unread solution clue", presentation.HintAlpha > .98f && presentation.LearnedClueCount == 0 && presentation.Instruction.Contains("道路尽头") && !presentation.Instruction.Contains("白归"));
             yield return Shot("02-no-unread-hints");
             foreach (var cave in FindObjectsByType<CaveSlot>(FindObjectsSortMode.None))
                 report.AppendLine("CAVE " + cave.RequiredSide + " position=" + cave.transform.position + " rim=" + cave.GetComponentsInChildren<SpriteRenderer>().Count(r => r.name == "Cave breathing ink edge"));
@@ -168,7 +168,7 @@ namespace Ivan.Puzzle
             yield return Key(UnityEngine.InputSystem.Key.Enter);
             Check("Enter to reveal text is not Enter to acknowledge", display.IsPlaying && !display.IsTyping && presentation.LearnedClueCount == 0);
             display.HideDialogue(); yield return new WaitForSeconds(.25f);
-            Check("cancelling an unacknowledged line does not acquire it", !display.HasCompletedLibraryLine(library, 26) && presentation.HintAlpha < .01f);
+            Check("cancelling an unacknowledged line does not acquire it", !display.HasCompletedLibraryLine(library, 26) && !presentation.Instruction.Contains("白归"));
             display.SetCharactersPerSecond(1000f);
             display.PlayRange(35, 35); yield return new WaitForSeconds(.3f);
             display.PlayLine("Gao", "A passing thought."); yield return new WaitForSeconds(.8f);
@@ -198,6 +198,8 @@ namespace Ivan.Puzzle
             Check("clue is acquired but waits for lingering subtitle to disappear", presentation.LearnedClueCount == 1 && presentation.HintAlpha < .01f);
             yield return new WaitForSeconds(2.9f);
             Check("only acknowledged height clue appears", presentation.LearnedClueCount == 1 && presentation.HintAlpha > .98f && presentation.Instruction.Contains("白归高处") && !presentation.Instruction.Contains("相望"));
+            var corners = new Vector3[4]; presentation.HintCard.GetWorldCorners(corners);
+            Check("remembered clue stays in the original upper-left corner", corners[0].x > 0 && corners[2].x < Screen.width*.35f && corners[1].y > Screen.height*.94f && corners[1].y < Screen.height && corners[0].y > Screen.height*.75f);
             yield return Shot("03-one-learned-clue");
             display.PlayRange(26, 26); yield return new WaitForSeconds(.3f); yield return Key(UnityEngine.InputSystem.Key.Enter);
             Check("replaying a line does not duplicate clues", presentation.LearnedClueCount == 1);
@@ -281,6 +283,13 @@ namespace Ivan.Puzzle
                 yield return null;
             }
             Check("camera reveal opens the gate and visibly moves both original stones", exit != null && exit.ExitReady && !presentation.Locked && exit.UpperStoneTravel > 4f && exit.LowerStoneTravel > 4f);
+            display.CompleteCurrentLine();yield return null;
+            Check("opened stones start Gaolequ departure line", exit.DepartureDialogueShown && display.IsPlaying && display.SubtitleText.text.Contains("下一座山"));
+            yield return new WaitForSecondsRealtime(.65f); yield return Shot("08-next-hill-subtitle");
+            DongbaLanguage.Set(DongbaLocale.English,false);yield return null;display.CompleteCurrentLine();yield return null;
+            Check("departure line switches to English", display.SubtitleText.text.Contains("next hill"));
+            DongbaLanguage.Set(DongbaLocale.Chinese,false);display.CompleteCurrentLine();yield return null;yield return Key(UnityEngine.InputSystem.Key.Enter);yield return new WaitForSeconds(3.2f);
+            Check("opened path retains a clear exit objective after dialogue", presentation.HintAlpha>.98f && presentation.Instruction.Contains("继续向东"));
             float stoppedX = body.position.x; yield return new WaitForSeconds(1.3f);
             Check("standing after solving does not auto-walk or auto-exit", Mathf.Abs(body.position.x-stoppedX) < .1f && exit != null && !exit.HasExited);
             yield return Shot("08-exit-awaits-player");

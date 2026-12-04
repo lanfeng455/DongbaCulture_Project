@@ -55,7 +55,7 @@ public sealed partial class DongbaPicoMR {
         entryCaption.text=sandbox?DongbaInterface.Choose("A living forest","林间生息"):DongbaInterface.Choose("The Father and Son","父与子");
         entryCopy.text=sandbox?DongbaInterface.Choose("Explore, care and shape\nyour own pictographic forest.","自由探索、照料万物，\n布置自己的字形森林。"):DongbaInterface.Choose("Walk with Gaolequ\ninto a Naxi tale.","跟随高勒趣，\n走进纳西神话的故事。");
         entryFather.enabled=!sandbox&&entryFather.sprite!=null;
-        entryHint.text=forestStarted?DongbaInterface.Choose("Your progress stays with the forest.","本局进度与森林一起保留。"):DongbaInterface.Choose("X   Choose Story / Sandbox","X   切换剧情／沙盒");
+        entryHint.text=forestStarted?DongbaInterface.Choose("Your progress stays with the forest.","本局进度与森林一起保留。"):DongbaInterface.Choose("Next: choose a spot in your room.","下一步：在房间里选择落点。");
     }
 }
 }

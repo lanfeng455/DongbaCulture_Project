@@ -86,6 +86,7 @@ namespace Ivan.Puzzle
         private bool m_whiteWasPlaced;   // 第一次入位后不再重复触发事件
         private bool m_blackWasPlaced;
         private bool m_started;
+        public bool HasStarted => m_started;
         private bool m_completed;
         private bool m_hasFadedOut;     // 防止 FadeOutCanvas 被调两次（自动 + 手动）
 
@@ -94,6 +95,7 @@ namespace Ivan.Puzzle
 
         private void Start()
         {
+            if(gameObject.scene.name=="Beat_3 Fox 1" && GetComponent<Beat3CluePresentation>()==null)gameObject.AddComponent<Beat3CluePresentation>();
             var canvas = FindTransform(k_canvasName);
             m_whiteRoot = FindTransform(k_whiteRootName);
             m_blackRoot = FindTransform(k_blackRootName);
@@ -242,6 +244,7 @@ namespace Ivan.Puzzle
         private Beat4TriggerZone CreateSlot(Vector3 center, string slotName)
         {
             var host = new GameObject(slotName);
+            host.transform.SetParent(transform, false);
             host.transform.position = center;
 
             var sphere = host.AddComponent<SphereCollider>();
@@ -316,7 +319,7 @@ namespace Ivan.Puzzle
                 if (sr != null)
                 {
                     Color c = sr.color;
-                    sr.DOColor(new Color(c.r, c.g, c.b, 0f), dur).SetEase(Ease.OutQuad)
+                    DOTween.To(() => sr.color.a, alpha => {var tint=sr.color;tint.a=alpha;sr.color=tint;}, 0f, dur).SetLink(sr.gameObject).SetEase(Ease.OutQuad)
                       .OnComplete(() => m_whiteRoot.gameObject.SetActive(false));
                 }
                 else
@@ -330,7 +333,7 @@ namespace Ivan.Puzzle
                 if (sr != null)
                 {
                     Color c = sr.color;
-                    sr.DOColor(new Color(c.r, c.g, c.b, 0f), dur).SetEase(Ease.OutQuad)
+                    DOTween.To(() => sr.color.a, alpha => {var tint=sr.color;tint.a=alpha;sr.color=tint;}, 0f, dur).SetLink(sr.gameObject).SetEase(Ease.OutQuad)
                       .OnComplete(() => m_blackRoot.gameObject.SetActive(false));
                 }
                 else
@@ -387,10 +390,11 @@ namespace Ivan.Puzzle
             return null;
         }
 
-        private static Transform FindTransform(string name)
+        private Transform FindTransform(string name)
         {
-            var go = GameObject.Find(name);
-            return go != null ? go.transform : null;
+            foreach(var root in gameObject.scene.GetRootGameObjects())
+                foreach(var t in root.GetComponentsInChildren<Transform>(true)) if(t.name==name)return t;
+            return null;
         }
     }
 }

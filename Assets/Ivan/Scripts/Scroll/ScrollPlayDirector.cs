@@ -33,6 +33,10 @@ namespace Ivan.Scroll
         [Tooltip("自动行走速度（米/秒），0 = 沿用玩家自身移速")]
         [SerializeField] private float m_autoWalkSpeed = 0f;
 
+        [Tooltip("Optional faster travel after a dialogue marker; zero keeps legacy speed.")]
+        [SerializeField] private float m_cruiseFromX;
+        [SerializeField] private float m_cruiseSpeed;
+        private float m_currentCruiseSpeed;
         private DioramaPlayerController m_player;
         private PuzzleDirectorBase m_puzzle;
         private InkRevealCurtain m_curtain;
@@ -89,6 +93,7 @@ namespace Ivan.Scroll
         {
             if (overrideEndX >= 0f) m_endX = overrideEndX;
             m_finished = false;
+            m_currentCruiseSpeed = 0f;
             m_mode = PlayMode.Auto;
             if (m_player != null)
             {
@@ -168,6 +173,7 @@ namespace Ivan.Scroll
             // 两阶段判定 + 超时兜底，避免与 DialogueDisplay 的帧级时序竞态
             if (m_holdForDialogue)
             {
+                m_currentCruiseSpeed = m_player.MoveSpeed;
                 m_player.SetAutoMoveInput(Vector2.zero);
 
                 var display = DialogueDisplay.Instance;
@@ -204,6 +210,15 @@ namespace Ivan.Scroll
                 }
             }
 
+            if (!m_scrollTransitionStarted && m_cruiseSpeed > 0f && m_player.transform.position.x >= m_cruiseFromX &&
+                (DialogueDisplay.Instance == null || !DialogueDisplay.Instance.IsPlaying))
+            {
+                if (m_currentCruiseSpeed <= 0f) m_currentCruiseSpeed = m_player.MoveSpeed;
+                m_currentCruiseSpeed = Mathf.MoveTowards(m_currentCruiseSpeed, m_cruiseSpeed, Time.deltaTime * 7f);
+                m_player.SetAutoMoveInput(Vector2.right, m_currentCruiseSpeed);
+                return;
+            }
+            m_currentCruiseSpeed = m_player.MoveSpeed;
             // 每帧持续注入：速度差异通过按玩家实际移速折算输入幅度实现，0 表示全速
             if (m_autoWalkSpeed > 0f && m_player.MoveSpeed > 0f)
             {
