@@ -7,6 +7,8 @@ namespace DongbaXR { public sealed partial class DongbaPicoMR {
     Text placementGuideTitle,placementGuideCopy;
     Material placementMarkerInk;
     LineRenderer placementRing;
+    float missedPlacementUntil;
+    bool loggedFirstSurface;
 
     bool ProcessEntryButtons(bool trigger,bool start,bool chooseMode){
         ProcessModeChoice(chooseMode);
@@ -21,8 +23,11 @@ namespace DongbaXR { public sealed partial class DongbaPicoMR {
         status=ScanPrompt;
         if(Physics.Raycast(xrCamera.transform.position,xrCamera.transform.forward,out var hit,8*worldUnitsPerMetre,1<<ScanLayer)&&Vector3.Dot(hit.normal,Vector3.up)>.9f){
             status=PlacePrompt;marker.SetActive(true);marker.transform.position=hit.point+Vector3.up*(.002f*worldUnitsPerMetre);
+            if(!loggedFirstSurface){Debug.Log("[DongbaPICO] Horizontal surface acquired");loggedFirstSurface=true;}
+            missedPlacementUntil=0;
             if(confirm)PlaceOnSurface(hit.point);
         }
+        else if(confirm)missedPlacementUntil=Time.unscaledTime+2f;
     }
     void BeginSurfaceSelection(){
         if(titleActive||placed||!scanReadingAnchored)return;
@@ -49,7 +54,9 @@ namespace DongbaXR { public sealed partial class DongbaPicoMR {
         // The ring marks the centre, not a fake miniature footprint of the entire map.
         marker.GetComponent<MeshRenderer>().enabled=false;
         marker.transform.localScale=Vector3.one;
-        placementMarkerInk=new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+        // Reuse the bundled stereo paper shader. Android can strip unused URP Unlit.
+        // Clone it so the cursor tint never changes the menu.
+        placementMarkerInk=new Material(entryInk);
         placementMarkerInk.color=new Color(.42f,.26f,.12f);
         placementRing=marker.AddComponent<LineRenderer>();placementRing.sharedMaterial=placementMarkerInk;
         placementRing.useWorldSpace=false;placementRing.loop=true;placementRing.positionCount=64;
@@ -67,6 +74,8 @@ namespace DongbaXR { public sealed partial class DongbaPicoMR {
         if(status.Contains("denied")){en="Spatial access is off. Enable it in app permissions, then return.";zh="空间权限未开启。请在应用权限中允许空间访问后返回。";}
         else if(!permission){en="Allow spatial access when prompted. Then look at a clear floor or table.";zh="请允许空间访问，再看向空旷的地面或桌面。";}
         else if(target){en="Press RIGHT TRIGGER to place.\nLook elsewhere to move the circle.";zh="按右手扳机，放置森林。\n转动视线，可以移动地面圆圈。";}
+        else if(Time.unscaledTime<missedPlacementUntil){en="No surface here yet. Slowly scan the floor or table.\nPress RIGHT TRIGGER when the circle appears.";zh="这里还没有识别到平面。请缓慢转头，扫过地面或桌面。\n看到圆圈后，再按右手扳机。";}
+        else if(surfaces.Count==0){en="Scanning the room. Slowly look across a floor or table.\nPress RIGHT TRIGGER when the circle appears.";zh="正在扫描房间。请缓慢转头，扫过地面或桌面。\n看到圆圈后，按右手扳机放置。";}
         else {en="Look down at a clear floor or table until a circle appears.\nThen press RIGHT TRIGGER.";zh="低头看向空旷的地面或桌面，等待圆圈出现。\n再按右手扳机放置。";}
         placementGuideCopy.text=DongbaInterface.Choose(en,zh);
     }

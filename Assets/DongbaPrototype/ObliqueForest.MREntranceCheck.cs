@@ -40,12 +40,19 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         foreach(var language in new[]{DongbaLocale.Chinese,DongbaLocale.English}){
             DongbaLanguage.Set(language,false);pico.SimulateTargetForVerification(false);Canvas.ForceUpdateCanvases();
             Check(pico.MarkerVisibleForVerification,"Horizontal scanned surface provides visible placement circle");
+            var cursor=GameObject.Find("PICO surface placement cursor")?.GetComponent<LineRenderer>();
+            var ink=Resources.Load<Shader>("HeadsetPaperUI");
+            Check(cursor!=null&&ink!=null&&ink.isSupported&&cursor.sharedMaterial!=null&&cursor.sharedMaterial.shader==ink,
+                "Placement ring uses the bundled stereo shader, including when URP Unlit is stripped");
             foreach(var t in guide.GetComponentsInChildren<Text>())Check(t.preferredHeight<=t.rectTransform.rect.height+1,"Guide text fits "+language+" / "+t.name);
             CaptureSceneToTexture(folder+"/target-"+language+".png");
         }
         pico.SimulateEntryButtonsForVerification(false,false,false);
         cam.transform.localRotation=Quaternion.identity;pico.SimulateEntryButtonsForVerification(true,false,false);
         Check(!pico.PlacedForVerification&&!pico.MarkerVisibleForVerification,"No surface: trigger rejected, marker hidden");
+        var copy=guide.Find("Where and which button")?.GetComponent<Text>();
+        Check(copy!=null&&copy.text.Contains("No surface here yet")&&copy.preferredHeight<=copy.rectTransform.rect.height+1,
+            "A missed trigger gives readable feedback");
         cam.transform.localRotation=Quaternion.Euler(40,0,0);pico.SimulateEntryButtonsForVerification(true,false,false);
         Check(!pico.PlacedForVerification,"A held trigger does not place on acquiring a surface");
         pico.SimulateEntryButtonsForVerification(false,false,false);pico.SimulateEntryButtonsForVerification(true,false,false);yield return null;

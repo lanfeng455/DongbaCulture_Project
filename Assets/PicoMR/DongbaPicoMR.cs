@@ -120,10 +120,11 @@ namespace DongbaXR
             marker.SetActive(false);
             BuildPlacementManuscript();
             BuildPlacementGuide();
-            BuildPlacementMarker();
             PXR_Manager.EnableVideoSeeThrough = true;
             status = titleActive ? "Press right A to begin" : ScanPrompt;
             if (!titleActive) RequestSpatialAccess();
+            BuildPlacementMarker();
+            Debug.Log("[DongbaPICO] Placement ready, ink=" + placementMarkerInk.shader.name);
         }
         void RequestSpatialAccess()
         {
