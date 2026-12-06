@@ -94,6 +94,7 @@ public partial class ObliqueForest : MonoBehaviour {
         FollowPlayerCamera(100); SetupForestHUD(); SetupForestAudio();SetupNatureEditing();
         if(Application.isEditor||Debug.isDebugBuild)StartCoroutine(WatchDeveloperCheckpoint());
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"--nature-edit-play-check")>=0)StartCoroutine(PlayNatureEditing());
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"--sandbox-save-check")>=0)StartCoroutine(CheckSandboxSave());
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"--nature-edit-check")>=0)StartCoroutine(CheckNatureEditing());
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"--nature-expansion-preview")>=0)StartCoroutine(PreviewInvitationExpansion());
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"--nature-welcome-preview")>=0)StartCoroutine(PreviewNatureWelcome());
@@ -174,11 +175,11 @@ public partial class ObliqueForest : MonoBehaviour {
     void AddPlant(Vector3 p,bool tree,int index){AddDictionaryPlant(p,tree,index);}
     void AddAnimal(Vector3 p,int species=-1){AddDictionaryAnimal(p,species);}
     bool Free(Vector3 p){if(HomewardPaperVisible&&!HomewardRevealing)return p.x>=homewardStartX-HomewardTravel-.5f&&p.x<=homewardStartX+3;if(HomewardRevealing&&p.x>=JourneyReelStart)return p.x<=forestReelExit.x+3&&Mathf.Abs(p.z)<=ForestHalfDepth;if(StoryModeEnabled&&journeyStage==JourneyStage.EastJourney&&p.x>=JourneyReelStart)return p.x<=JourneyReelStart+510&&Mathf.Abs(p.z)<=ForestHalfDepth;if(InScrollWorld)return p.x>=94&&p.x<=124&&Mathf.Abs(p.z-70)<=3.5f;if(storyHearth!=null&&storyHearth.gameObject.activeInHierarchy&&Mathf.Abs(p.x-HearthPosition.x)<.50f&&Mathf.Abs(p.z-HearthPosition.z)<.28f)return false;if(storyHome!=null&&storyHome.gameObject.activeSelf&&Mathf.Abs(p.x-storyHome.position.x)<1.2f&&Mathf.Abs(p.z-storyHome.position.z)<.65f)return false;if(Mathf.Abs(p.x)>ForestHalfWidth||Mathf.Abs(p.z)>ForestHalfDepth)return false;if(jumpAge<0&&River(p))return false;if(NatureReserved(p,null,true))return false;foreach(var b in plants)if(b.tree&&b.health>0){if(Vector3.Distance(p,b.home)<.50f)return false;}return true;}
-    void Update(){if(player==null)return;if(XRTrackingControlsCamera&&!XRExperienceReady){ReadXRInput(Vector3.zero,true);return;}if(DongbaInterface.GameplayBlocked&&!DongbaInterface.EndingModalOpen){UpdateForestPresentation(0);UpdateNatureUI();return;}RestoreCharacterTurnScales();RestoreJourneyInk();float dt=Time.deltaTime;UpdateFlourish(dt);clock+=dt;TickLivingWind(dt);UpdateNatureUnlock();if(!DongbaInterface.EndingModalOpen)UpdateNaturePC();damageCooldown-=dt;noticeTime-=dt;UpdateOpeningSurvey(dt);UpdateStoryMode(dt);bool storyInputLocked=HomewardInputLocked||DongbaInterface.EndingModalOpen||storyOpeningState==StoryOpeningState.CaptureBeat||fatherIntroActive||ManualStoryDialogueActive||RestorationArrivalLocked||journeyStage==JourneyStage.BoarPass||AfterCaptureLocked||NarrativeInputLocked;var kb=Keyboard.current;if((fatherIntroActive||ManualStoryDialogueActive)&&!OpeningSurveyActive&&forestSubtitles!=null&&forestSubtitles.TryConsumeAdvanceInput()){if(!TryCompleteForestSubtitle()){if(fatherIntroActive)AdvanceFatherIntro();else AdvanceManualStoryDialogue();}}storyInputLocked|=DialogueAdvanceInput.GameplayInputBlocked;Vector3 move=Vector3.zero;if(kb!=null&&!DialogueAdvanceInput.GameplayInputBlocked){if(!DongbaInterface.EndingModalOpen&&(Application.isEditor||Debug.isDebugBuild)&&kb.f5Key.wasPressedThisFrame)SetStoryModeEnabled(!StoryModeEnabled);move.x=(kb.dKey.isPressed||kb.rightArrowKey.isPressed?1:0)-(kb.aKey.isPressed||kb.leftArrowKey.isPressed?1:0);move.z=(kb.wKey.isPressed||kb.upArrowKey.isPressed?1:0)-(kb.sKey.isPressed||kb.downArrowKey.isPressed?1:0);if(!HomewardPaperVisible&&!storyInputLocked&&kb.spaceKey.wasPressedThisFrame&&jumpAge<0){jumpAge=0;taughtJump=true;PlayForestSfx("jump",Feet);}if(!NatureOwnsInput&&!storyInputLocked&&ForestDamageAvailable&&eastPaperProgress<=0&&kb.jKey.wasPressedThisFrame&&attackAge<0){if(move.sqrMagnitude>0){heading=move.normalized;if(move.x!=0)facing=move.x>0?1:-1;}BeginAxeAttack();taughtAxe=true;}if(!NatureOwnsInput&&!storyInputLocked&&ForestCareAvailable&&eastPaperProgress<=0&&kb.eKey.wasPressedThisFrame)Care();}
+    void Update(){if(player==null)return;if(XRTrackingControlsCamera&&!XRExperienceReady){ReadXRInput(Vector3.zero,true);return;}if(DongbaInterface.GameplayBlocked&&!DongbaInterface.EndingModalOpen){UpdateForestPresentation(0);UpdateNatureUI();return;}RestoreCharacterTurnScales();RestoreJourneyInk();float dt=Time.deltaTime;UpdateFlourish(dt);clock+=dt;TickLivingWind(dt);UpdateNatureUnlock();if(!DongbaInterface.EndingModalOpen)UpdateNaturePC();damageCooldown-=dt;noticeTime-=dt;UpdateOpeningSurvey(dt);UpdateStoryMode(dt);bool storyInputLocked=HomewardInputLocked||RestorationAxePlacing||DongbaInterface.EndingModalOpen||storyOpeningState==StoryOpeningState.CaptureBeat||fatherIntroActive||ManualStoryDialogueActive||RestorationArrivalLocked||journeyStage==JourneyStage.BoarPass||AfterCaptureLocked||NarrativeInputLocked;var kb=Keyboard.current;if((fatherIntroActive||ManualStoryDialogueActive)&&!OpeningSurveyActive&&forestSubtitles!=null&&forestSubtitles.TryConsumeAdvanceInput()){if(!TryCompleteForestSubtitle()){if(fatherIntroActive)AdvanceFatherIntro();else AdvanceManualStoryDialogue();}}storyInputLocked|=DialogueAdvanceInput.GameplayInputBlocked;Vector3 move=Vector3.zero;if(kb!=null&&!DialogueAdvanceInput.GameplayInputBlocked){if(!DongbaInterface.EndingModalOpen&&(Application.isEditor||Debug.isDebugBuild)&&kb.f5Key.wasPressedThisFrame)SetStoryModeEnabled(!StoryModeEnabled);move.x=(kb.dKey.isPressed||kb.rightArrowKey.isPressed?1:0)-(kb.aKey.isPressed||kb.leftArrowKey.isPressed?1:0);move.z=(kb.wKey.isPressed||kb.upArrowKey.isPressed?1:0)-(kb.sKey.isPressed||kb.downArrowKey.isPressed?1:0);if(!HomewardPaperVisible&&!storyInputLocked&&kb.spaceKey.wasPressedThisFrame&&jumpAge<0){jumpAge=0;taughtJump=true;PlayForestSfx("jump",Feet);}if(!NatureOwnsInput&&!storyInputLocked&&ForestDamageAvailable&&eastPaperProgress<=0&&kb.jKey.wasPressedThisFrame&&attackAge<0){if(move.sqrMagnitude>0){heading=move.normalized;if(move.x!=0)facing=move.x>0?1:-1;}BeginAxeAttack();taughtAxe=true;}if(!NatureOwnsInput&&!storyInputLocked&&ForestInteractionInputAvailable&&eastPaperProgress<=0&&kb.eKey.wasPressedThisFrame)Care();}
         move=ReadXRInput(move,storyInputLocked);
         if(HomewardPaperVisible&&!HomewardRevealing)move.z=0;
         if(storyInputLocked)move=Vector3.zero;
-        if(ecologyPreviewWalking&&!DongbaInterface.EndingModalOpen)move=ecologyPreviewDirection;Vector3 previousFeet=Feet;move=Vector3.ClampMagnitude(move,1);if(move.sqrMagnitude>0){if(attackAge<0){heading=move;if(move.x!=0)facing=move.x>0?1:-1;}var p=Feet+move*4*dt;if(Free(p))player.position=p;}
+        if(ecologyPreviewWalking&&!DongbaInterface.EndingModalOpen)move=ecologyPreviewDirection;Vector3 previousFeet=Feet;move=Vector3.ClampMagnitude(move,1);if(move.sqrMagnitude>0){if(attackAge<0){heading=move;if(move.x!=0)facing=move.x>0?1:-1;}var p=Feet+move*HomewardGroundSpeed*dt;if(Free(p))player.position=p;}
         UpdateInterfaceTutorial(move,false,false);if(!River(Feet))lastDryPosition=Feet;
         float hop=0;if(jumpAge>=0){jumpAge+=dt;hop=Mathf.Sin(Mathf.Clamp01(jumpAge/.85f)*Mathf.PI)*1.45f;if(jumpAge>=.85f){jumpAge=-1;PlayForestLanding(Feet,true);if(River(Feet)){player.position=lastDryPosition;}}}
         UpdateFlowerTrail(previousFeet,move,dt);
@@ -194,7 +195,7 @@ public partial class ObliqueForest : MonoBehaviour {
         if(!tonePreviewFreezeAnimals&&!AfterCapturePeaceful)foreach(var b in animals)UpdateAnimalEcology(b,dt,hop);
         UpdatePopulation(dt);UpdateRestorationWildlife(dt);UpdateEcologyParticles(dt);UpdateStoryFatherFollow(dt);
         for(int i=0;i<water.Count;i++)water[i].position=waterOrigins[i]+Vector3.right*(.06f*Mathf.Sin(ecologyWindPhase-i*.35f));
-        UpdateNatureMotions(dt);FollowPlayerCamera(dt);UpdateForestPresentation(dt);UpdateNatureUI();
+        UpdateNatureMotions(dt);TickSandboxSave();FollowPlayerCamera(dt);UpdateForestPresentation(dt);UpdateNatureUI();
     }
     void RestartRun(){
         ResetNatureEditing();ResetCharacterTurns();ResetLivingWeather();
@@ -258,12 +259,12 @@ public partial class ObliqueForest : MonoBehaviour {
     void Feed(Being b){
         if(!ForestCareAvailable||b.editBusy)return;
         if(clock<b.careReady){ShowCareLimit(b,"Still feeding");return;}
-        if(b.age<2){BeginFeedingResponse(b);b.age++;b.careReady=clock+1.5f;if(b.age==2)RegisterCare();PlayForestSfx("feed",b.root.position);PlayNaxiWordVoice("animal_"+b.speciesIndex.ToString("00"),b);return;}
+        if(b.age<2){BeginFeedingResponse(b);b.age++;QueueSandboxSave();b.careReady=clock+1.5f;if(b.age==2)RegisterCare();PlayForestSfx("feed",b.root.position);PlayNaxiWordVoice("animal_"+b.speciesIndex.ToString("00"),b);return;}
         int living=0;foreach(var a in animals)if(a.health>0)living++;
         if(living>=Mathf.Max(25,AnimalPopulationLimit)){ShowCareLimit(b,"Animal limit reached");return;}
         // Keep offspring close to the fed adult while retaining the usual local clearance checks.
         if(FindLocal(b.root.position,.7f,1.35f,animals.Count+b.speciesIndex*17,true,out var p)){
-            BeginFeedingResponse(b);AddAnimal(p,b.speciesIndex);var child=animals[animals.Count-1];child.age=0;child.birth=.42f;child.art.localScale=child.initialScale*.42f;child.careReady=clock+1.5f;child.protectedUntil=clock+18;populationCapacity[child.populationRegion]++;b.careReady=clock+3;PlayForestSfx("feed",b.root.position);PlayNaxiWordVoice("animal_"+b.speciesIndex.ToString("00"),b);
+            BeginFeedingResponse(b);AddAnimal(p,b.speciesIndex);var child=animals[animals.Count-1];child.age=0;child.birth=.42f;child.art.localScale=child.initialScale*.42f;child.careReady=clock+1.5f;child.protectedUntil=clock+18;populationCapacity[child.populationRegion]++;b.careReady=clock+3;QueueSandboxSave();PlayForestSfx("feed",b.root.position);PlayNaxiWordVoice("animal_"+b.speciesIndex.ToString("00"),b);
         }else ShowCareLimit(b,"No room nearby");
     }
     void GrowAround(Being b){
@@ -307,7 +308,7 @@ public partial class ObliqueForest : MonoBehaviour {
         return new Vector3((anchor.x*sprite.rect.width-sprite.pivot.x)/ppu,(anchor.y*sprite.rect.height-sprite.pivot.y)/ppu,0);
     }
     Vector3 HandPosition(){return body.TransformPoint(PlayerHandLocalPosition());}
-    void RegisterCare(){careCount++;}
+    void RegisterCare(){careCount++;QueueSandboxSave();}
     void PlayNaxiWordVoice(string key,Being source){
         if(!naxiWordVoiceClips.TryGetValue(key,out var clip)){
             clip=Resources.Load<AudioClip>("Audio/NaxiWords/"+key);
@@ -317,11 +318,11 @@ public partial class ObliqueForest : MonoBehaviour {
         if(source==null||source.root==null)return;
         PlayForestClip("naxi_"+key,clip,source.root.position,NaxiWordVoiceVolume,ForestSoundGroup.Word);
     }
-    void RegisterDamage(){damageCount++;}
+    void RegisterDamage(){damageCount++;QueueSandboxSave();}
     void ApplyEcologyHit(Being target){
         if(!ForestDamageAvailable||target.health<=0||target.editBusy)return;
         if(target.animal){EndAnimalVisit(target);target.migrationState=0;target.fleeing=false;target.socialReadyAt=clock+30;}
-        target.health--;PlayForestHit(target);
+        target.health--;QueueSandboxSave();PlayForestHit(target);
         // One ecological loss per felled tree / killed animal, never per axe hit.
         if(target.health==0){RegisterDamage();if(target.animal)RegisterDamage();}
     }

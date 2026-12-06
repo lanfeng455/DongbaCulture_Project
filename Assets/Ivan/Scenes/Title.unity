@@ -15816,7 +15816,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "DONGBA\n\u4E1C\u5DF4"
+  m_text: "FOREST OF GLYPHS\n\u8C61\u5F62\u4E4B\u68EE"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d53a7054f5412f748b829cc89bda592f, type: 2}
   m_sharedMaterial: {fileID: -2207116370589371214, guid: d53a7054f5412f748b829cc89bda592f, type: 2}
@@ -15843,8 +15843,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 96
-  m_fontSizeBase: 96
+  m_fontSize: 84
+  m_fontSizeBase: 84
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -15856,7 +15856,7 @@ MonoBehaviour:
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: -45
+  m_lineSpacing: -18
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0

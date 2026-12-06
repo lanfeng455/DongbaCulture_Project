@@ -13,10 +13,10 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     bool RestorationReadyToClose=>RestorationLivingReplants>=RestorationRequiredReplants&&RestorationGrownReplants>=RestorationRequiredReplants&&Balance>=FlourishThreshold&&ecologyVisual>.95f;
     int RestorationRequiredReplants=>Mathf.Min(2,restorationStumps.Count);
     string restorationReturnCheck="not requested";
-    bool IsRestorationEnding=>StoryModeEnabled&&(journeyStage==JourneyStage.RestorationArrival||journeyStage==JourneyStage.RestorationPlay||journeyStage==JourneyStage.RestorationComplete);
+    bool IsRestorationEnding=>StoryModeEnabled&&(journeyStage==JourneyStage.RestorationArrival||journeyStage==JourneyStage.RestorationOffering||journeyStage==JourneyStage.RestorationPlay||journeyStage==JourneyStage.RestorationComplete);
     bool RestorationArrivalLocked=>StoryModeEnabled&&journeyStage==JourneyStage.RestorationArrival;
     public event Action ForestRestorationCompleted;
-    void ResetRestorationEnding(){restorationSeamlessArrival=false;ResetRestorationWildlife();restorationPreviewRun=false;restorationStartingBalance=0;restorationStumps.Clear();restorationReplanted.Clear();restorationAge=0;restorationSeeded=0;restorationHomeHold=false;restorationSurveyAge=0;}
+    void ResetRestorationEnding(){ResetRestorationOffering();restorationSeamlessArrival=false;ResetRestorationWildlife();restorationPreviewRun=false;restorationStartingBalance=0;restorationStumps.Clear();restorationReplanted.Clear();restorationAge=0;restorationSeeded=0;restorationHomeHold=false;restorationSurveyAge=0;}
     // Call after the final rescue sequence has returned control to the forest scene.
     // This deliberately does not reset the player's earlier ecological damage.
     public void BeginRestorationEnding(bool showArrivalNarration=true,bool seamlessArrival=false){
@@ -45,6 +45,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     }
     bool UpdateRestorationEnding(float dt){
         if(!IsRestorationEnding)return false;
+        if(RestorationOfferingActive){UpdateRestorationOffering(dt);return true;}
         if(journeyStage==JourneyStage.RestorationArrival){
             restorationAge+=dt;storyCurtain=restorationSeamlessArrival?0:1-Mathf.SmoothStep(0,1,restorationAge/1.2f);storyCurtainImage.color=new Color(.045f,.035f,.025f,storyCurtain);storyCurtainImage.transform.SetAsLastSibling();
             {
@@ -55,7 +56,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
                     facing=restorationClearing.x<Feet.x?-1:1;heading=Vector3.right*facing;
                     var lines=restorationStumps.Count>0?new[]{RestorationArrivalLines[1],RestorationArrivalLines[2]}:
                         new[]{"Gaolequ: It's so quiet here.","Gaolequ: I'll care for this forest."};
-                    BeginManualStoryDialogue(lines,()=>journeyStage=JourneyStage.RestorationPlay);
+                    BeginManualStoryDialogue(lines,()=>journeyStage=JourneyStage.RestorationOffering);
                 }
             }
             return true;
@@ -70,6 +71,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     }
     bool TryRestoreWildlife(int grown)=>TryRestoreEndingWildlife(grown);
     string RestorationObjective(){
+        if(RestorationOfferingActive)return N("Lay the axe beside the hearth","把斧头放在火塘旁");
         if(journeyStage==JourneyStage.RestorationArrival)return N("Back to the clearing","重返林地");
         if(journeyStage==JourneyStage.RestorationComplete)return N("Life is returning\nStay a while. The forest is still growing.","生命归来\n再停一会儿，林子还在生长。");
         if(RestorationReadyToClose)return N("Return to the hearth\nSee the clearing you have brought back to life.","回到火塘旁\n再看看亲手修复的林地。");

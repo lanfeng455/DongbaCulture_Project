@@ -68,13 +68,13 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     }
     DialogueDisplay narrativeSubtitleDisplay;
     internal void RefreshLanguagePresentation(){
-        bool cinematic=StoryModeEnabled&&(NarrativeInputLocked||ManualStoryDialogueActive||fatherIntroActive||RestorationArrivalLocked||AfterCaptureLocked||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.BoarPass||storyOpeningState==StoryOpeningState.CaptureBeat||storyCurtain>.001f);
+        bool cinematic=StoryModeEnabled&&(HomewardBankLocked||RestorationAxePlacing||NarrativeInputLocked||ManualStoryDialogueActive||fatherIntroActive||RestorationArrivalLocked||AfterCaptureLocked||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.BoarPass||storyOpeningState==StoryOpeningState.CaptureBeat||storyCurtain>.001f);
         DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,cinematic);
     }
     void ApplyNarrativePose(){
         RefreshLanguagePresentation();
         if(!NarrativePreview&&!IsRestorationEnding)return;
-        bool cinematic=StoryModeEnabled&&(NarrativeInputLocked||ManualStoryDialogueActive||fatherIntroActive||RestorationArrivalLocked||journeyStage==JourneyStage.ReturnForKnife);
+        bool cinematic=StoryModeEnabled&&(HomewardBankLocked||RestorationAxePlacing||NarrativeInputLocked||ManualStoryDialogueActive||fatherIntroActive||RestorationArrivalLocked||journeyStage==JourneyStage.ReturnForKnife);
         // RefreshContextHUD owns visibility; a narrative pose must never reopen hidden HUD.
         if(cinematic||ReelPresentationVisible){if(hudHealth!=null)hudHealth.transform.parent.gameObject.SetActive(false);if(hudArea!=null)hudArea.transform.parent.gameObject.SetActive(false);}
         if(cinematic){if(uiObjectivePanel!=null)uiObjectivePanel.SetActive(false);if(uiCoreHints!=null)uiCoreHints.SetActive(false);if(uiHelpShortcut!=null)uiHelpShortcut.SetActive(false);if(promptPanel!=null)promptPanel.SetActive(false);if(uiNoticePanel!=null)uiNoticePanel.SetActive(false);}

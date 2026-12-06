@@ -62,7 +62,7 @@ MonoBehaviour:
     entry: 0
     speaker: "Father"
     zh: "等等……"
-    en: "Wait a moment..."
+    en: "Hold on..."
     note: ""
     next: "knife_line"
     otherwise: ""
@@ -75,8 +75,8 @@ MonoBehaviour:
     position: {x: 840, y: 20}
     entry: 0
     speaker: "Father"
-    zh: "我的刀……落在河那边了。"
-    en: "My knife... I left it across the river."
+    zh: "我的刀……落在东岸了。"
+    en: "My knife. I left it on the far bank."
     note: ""
     next: "knife_offer"
     otherwise: ""
@@ -89,8 +89,8 @@ MonoBehaviour:
     position: {x: 840, y: 310}
     entry: 0
     speaker: "Gaolequ"
-    zh: "我跟你回去。"
-    en: "I'll come with you."
+    zh: "我跟你一起。"
+    en: "I'll go with you."
     note: ""
     next: "knife_reply"
     otherwise: ""
@@ -103,8 +103,8 @@ MonoBehaviour:
     position: {x: 560, y: 310}
     entry: 0
     speaker: "Father"
-    zh: "不用，你在这儿等着。拿了刀我就回来。"
-    en: "No, wait here. I'll get it and come straight back."
+    zh: "在火塘边等着。拿了就回。"
+    en: "Stay by the fire. I'll fetch it and come right back."
     note: ""
     next: "knife_depart"
     otherwise: ""
@@ -173,7 +173,7 @@ MonoBehaviour:
     position: {x: 280, y: 850}
     entry: 0
     speaker: "Shu"
-    zh: "这是你的刀？"
+    zh: "这把刀，是你的？"
     en: "Is this your knife?"
     note: ""
     next: "shu_silence"
@@ -201,8 +201,8 @@ MonoBehaviour:
     position: {x: 560, y: 1080}
     entry: 0
     speaker: "Shu"
-    zh: "原来是你杀了我的野猪！"
-    en: "So it was you who killed my wild boar!"
+    zh: "林里的那头猪，原是你杀的。"
+    en: "Then the boar in my woods was your doing."
     note: ""
     next: "shu_event"
     otherwise: ""

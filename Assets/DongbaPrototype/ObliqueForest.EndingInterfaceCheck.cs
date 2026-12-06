@@ -14,7 +14,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         PrepareRestorationPreview();yield return new WaitForSecondsRealtime(.3f);
         check(XRTrackingControlsCamera&&XRExperienceReady&&ManualStoryDialogueActive,"MR enters the same authored return narration");
         SkipCurrentSegment();yield return null;yield return null;
-        check(journeyStage==JourneyStage.RestorationPlay&&ForestCareAvailable&&!ForestDamageAvailable,"MR skip releases only the restoration introduction");
+        check(RestorationOfferingActive&&!ForestCareAvailable&&!ForestDamageAvailable,"MR skip releases the introduction but waits for the player's axe offering");
+        yield return CheckRestorationOffering(true,check);
         DongbaLanguage.Set(DongbaLocale.English,false);
         check(RestorationObjective().Contains("X  Replant"),"MR restoration progress names controller X, not keyboard E");
         var tree=restorationStumps[0];player.position=tree.home+Vector3.left*.85f;interactionTarget=null;int before=careCount;

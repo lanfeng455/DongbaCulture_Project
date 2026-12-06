@@ -2,45 +2,45 @@
 // Keep navigation and button instructions in the HUD, not in the characters' voices.
 namespace DongbaPrototype {public partial class ObliqueForest {
     static readonly string[] FatherIntroLines={
-        "Father: We're nearly out of firewood, and there's not much meat left.",
-        "Gaolequ: Shall we head into the forest, then?",
-        "Father: Yes. Bring your axe. We'll gather wood and see what we can hunt.",
-        "Gaolequ: Let's go early, then. We can be home before dark."
+        "Father: The hearth is running low on wood. Barely any meat left, either.",
+        "Gaolequ: Into the woods, then?",
+        "Father: Bring your axe. We'll cut what we need and see what crosses our path.",
+        "Gaolequ: Let's go while the mist is still thin. We'll be back before dark."
     };
     static readonly string[] HuntInvitationLines={
-        "Gaolequ: Father, did you see that? What a huge boar!",
-        "Father: It's heading east, across the river.",
-        "Father: Come on. Let's catch it!"
+        "Gaolequ: Father—did you see that? That boar was huge.",
+        "Father: It crossed east, over the river.",
+        "Father: Come on. Don't lose its tracks."
     };
-    const string BoarAidLine="Father: I'll keep it busy!";
+    const string BoarAidLine="Father: Stay back—I'll draw it!";
     static readonly string[] HomewardLines={
-        "Gaolequ: We really got it... Look at the size of it!",
-        "Father: Enough meat for days. That's enough for today. Let's go home."
+        "Gaolequ: We got it... Look at the size of it.",
+        "Father: Enough to last us days. That's enough for today. Let's head home."
     };
     static readonly string[] MissingKnifeLines={
-        "Father: My knife... I left it across the river.",
-        "Gaolequ: I'll come with you.",
-        "Father: No, wait here. I'll get it and come straight back."
+        "Father: My knife. I left it on the far bank.",
+        "Gaolequ: I'll go with you.",
+        "Father: Stay by the fire. I'll fetch it and come right back."
     };
-    static readonly string[] MissingKnifeWithoutPauseLines={"Father: Wait a moment...",MissingKnifeLines[0],MissingKnifeLines[1],MissingKnifeLines[2]};
+    static readonly string[] MissingKnifeWithoutPauseLines={"Father: Hold on...",MissingKnifeLines[0],MissingKnifeLines[1],MissingKnifeLines[2]};
     static readonly string[] ShuQuestionLines={"Shu: Is this your knife?"};
-    static readonly string[] ShuAccusationLines={"Shu: So it was you who killed my wild boar!"};
-    const string WaitingNarration="Three days and three nights pass.";
+    static readonly string[] ShuAccusationLines={"Shu: Then the boar in my woods was your doing."};
+    const string WaitingNarration="Three days. Three nights.";
     static readonly string[] RealizationLines={
-        "Gaolequ: He said he'd come straight back...",
-        "Gaolequ: I can't keep waiting. I have to find him."
+        "Gaolequ: He said he'd come right back...",
+        "Gaolequ: The fire's gone cold. I have to find him."
     };
     static readonly string[] RestorationArrivalLines={
-        "His father never made it home alive. Gaolequ returned to the forest alone.",
-        "Gaolequ: Back then, I thought the forest would never run out.",
-        "Gaolequ: I'll start by bringing the trees back."
+        "His father never made it back. Only Gaolequ returned to the woods.",
+        "Gaolequ: I used to think the forest would always have more to give.",
+        "Gaolequ: First... I'll bring the trees back."
     };
     // Game adaptation: an intimate farewell, not a quotation or an instruction list.
     static readonly string[] RestorationReflections={
-        "Gaolequ: Father, the forest is growing again. I wish you could see it.",
-        "Gaolequ: We always wanted to bring a little more home. We never looked at what we left behind.",
-        "Gaolequ: Home was never just the patch of ground beside our hearth.",
-        "Gaolequ: Trees need time to grow. Birds and beasts need somewhere to belong, too.",
+        "Gaolequ: Father... the woods are green again. I wish you were here to see them.",
+        "Gaolequ: Back then, we only counted what we carried home. We never looked at what we left behind.",
+        "Gaolequ: Now I know—home was never just the patch of earth by our hearth.",
+        "Gaolequ: Trees need years to stand tall. Birds and beasts need a place to stay.",
         "Gaolequ: Come back tomorrow. I'll be here."
     };
     string[] RestorationClosingLines(){

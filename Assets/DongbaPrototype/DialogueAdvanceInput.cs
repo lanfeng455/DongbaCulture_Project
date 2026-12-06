@@ -9,6 +9,7 @@ public static class DialogueAdvanceInput {
     static readonly List<KeyControl> heldDialogueKeys = new List<KeyControl>(128);
     static int consumedFrame = -1;
     static bool IsUsable(KeyControl key) => key != null && key.device != null && key.device.added && key.device.enabled;
+    static bool IsAdvanceKey(KeyControl key) => IsUsable(key) && key.keyCode != Key.Escape && key.keyCode != Key.F8;
 
     public static bool DialogueActive => DialogueDisplay.Instance != null && DialogueDisplay.Instance.AcceptsManualAdvance;
     public static bool GameplayInputBlocked {
@@ -28,12 +29,12 @@ public static class DialogueAdvanceInput {
         // Keyboard.anyKey only has one aggregate edge: scan keys so a new press also
         // works while another key is held. Repeating a held key never advances again.
         bool pressed = false;
-        // Escape belongs to the pause menu, including during the final reflection.
-        foreach (var key in keyboard.allKeys) if (IsUsable(key) && key.keyCode != Key.Escape && key.wasPressedThisFrame) { pressed = true; break; }
+        // Escape pauses; F8 changes the current line's language. Neither advances it.
+        foreach (var key in keyboard.allKeys) if (IsAdvanceKey(key) && key.wasPressedThisFrame) { pressed = true; break; }
         if (!pressed) return false;
         consumedFrame = Time.frameCount;
         foreach (var key in keyboard.allKeys)
-            if (IsUsable(key) && key.isPressed && !heldDialogueKeys.Contains(key)) heldDialogueKeys.Add(key);
+            if (IsAdvanceKey(key) && key.isPressed && !heldDialogueKeys.Contains(key)) heldDialogueKeys.Add(key);
         return true;
     }
 

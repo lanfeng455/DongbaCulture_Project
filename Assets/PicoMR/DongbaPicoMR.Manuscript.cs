@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace DongbaXR {
 public sealed partial class DongbaPicoMR {
-    Text entryHeading,entryCopy,entryHint,entryStoryText,entrySandboxText,entryCaption;
+    Text entryProjectName,entrySubtitle,entryRightCaption,entryHeading,entryCopy,entryHint,entryStoryText,entrySandboxText,entryCaption;
     Image entryStoryPaper,entrySandboxPaper,entryFather;
     Font entryReadingFont;
     Material entryInk;
@@ -24,13 +24,13 @@ public sealed partial class DongbaPicoMR {
         canvas.sortingOrder=30000;var scaler=root.AddComponent<CanvasScaler>();scaler.dynamicPixelsPerUnit=4;
         scanReadingFrame=(RectTransform)root.transform;scanReadingFrame.sizeDelta=new Vector2(970,660);scanReadingFrame.localScale=Vector3.one*(1.05f/970);
         DongbaUIStyle.OpenManuscript(scanReadingFrame,"Entry manuscript",Vector2.one*.5f,Vector2.zero,out var left,out var right);
-        EntryText(left,"Project name","DONGBA",new Vector2(32,-55),new Vector2(290,82),48,true);
-        EntryText(left,"Subtitle","THE LIVING\nSCRIPT",new Vector2(34,-143),new Vector2(280,86),27);
+        entryProjectName=EntryText(left,"Project name","",new Vector2(32,-46),new Vector2(290,104),36,true);
+        entrySubtitle=EntryText(left,"Subtitle","",new Vector2(34,-154),new Vector2(280,82),22);
         DongbaUIStyle.Picture(left,"Gaolequ / actual game glyph",DongbaUIStyle.Glyph("player_glyph"),new Vector2(52,-267),new Vector2(168,218));
         entryFather=DongbaUIStyle.Picture(left,"Father / actual game glyph",DongbaUIStyle.Glyph("father_glyph"),new Vector2(220,-345),new Vector2(72,132));
         DongbaUIStyle.Stroke(left,new Vector2(40,-510),new Vector2(264,2),new Color(.3f,.2f,.1f,.35f));
         entryCaption=EntryText(left,"Mode caption","",new Vector2(34,-542),new Vector2(280,90),26,true);entryCaption.alignment=TextAnchor.MiddleCenter;
-        var caption=EntryText(right,"Caption","THE LIVING SCRIPT",new Vector2(36,-26),new Vector2(552,40),24);caption.color=DongbaUIStyle.Muted;
+        entryRightCaption=EntryText(right,"Caption","",new Vector2(36,-26),new Vector2(552,40),24);entryRightCaption.color=DongbaUIStyle.Muted;
         entryHeading=EntryText(right,"Choose mode","",new Vector2(34,-70),new Vector2(560,76),38,true);
         DongbaUIStyle.Stroke(right,new Vector2(36,-148),new Vector2(550,2),new Color(.3f,.2f,.1f,.45f));
         var story=DongbaUIStyle.Rect("Story title leaf",right,new Vector2(0,1),new Vector2(0,1),new Vector2(36,-173),new Vector2(548,94));entryStoryPaper=DongbaUIStyle.Plate(story,Color.white);DongbaUIStyle.EdgeShadow(entryStoryPaper,.1f);
@@ -47,6 +47,9 @@ public sealed partial class DongbaPicoMR {
     }
     void RefreshPlacementManuscript(){
         bool sandbox=forestStarted?!forest.StoryModeEnabled:startInSandbox;
+        if(entryProjectName!=null)entryProjectName.text=DongbaInterface.Choose("FOREST OF\nGLYPHS","象形之森");
+        if(entrySubtitle!=null)entrySubtitle.text=DongbaInterface.Choose("象形之森","FOREST OF\nGLYPHS");
+        if(entryRightCaption!=null)entryRightCaption.text=DongbaInterface.Choose("FOREST OF GLYPHS  /  DONGBA","象形之森  /  东巴");
         entryHeading.text=DongbaInterface.Choose(forestStarted?"Place the forest":"Enter the forest",forestStarted?"安放这片森林":"走入象形之森");
         entryStoryText.text=DongbaInterface.Choose("01  Story Mode","01  剧情模式");
         entrySandboxText.text=DongbaInterface.Choose("02  Sandbox Mode","02  沙盒模式");
@@ -56,6 +59,7 @@ public sealed partial class DongbaPicoMR {
         entryCopy.text=sandbox?DongbaInterface.Choose("Explore, care and shape\nyour own pictographic forest.","自由探索、照料万物，\n布置自己的字形森林。"):DongbaInterface.Choose("Walk with Gaolequ\ninto a Naxi tale.","跟随高勒趣，\n走进纳西神话的故事。");
         entryFather.enabled=!sandbox&&entryFather.sprite!=null;
         entryHint.text=forestStarted?DongbaInterface.Choose("Your progress stays with the forest.","本局进度与森林一起保留。"):DongbaInterface.Choose("Next: choose a spot in your room.","下一步：在房间里选择落点。");
+        RefreshSavedEntry();
     }
 }
 }

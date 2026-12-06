@@ -54,11 +54,12 @@ public partial class DialogueDisplay {
         if(!changed)return;
         m_canvas.sortingOrder=30010;
         m_referenceResolution=new Vector2(1600,900);EnsureCanvasScaler();
-        m_widthRatio=.72f;m_minHeightInPixels=142;m_bottomMarginInPixels=34;m_fontSize=27;m_textPadding=new Vector2(30,22);
+        m_widthRatio=.74f;m_minHeightInPixels=156;m_bottomMarginInPixels=PaperMargin;m_fontSize=28;m_textPadding=new Vector2(PaperInset,26);
         m_backgroundColor=DongbaUIStyle.Paper;m_textColor=DongbaUIStyle.Ink;m_speakerColor=DongbaUIStyle.Accent;
         m_background.sprite=DongbaUIStyle.PaperSprite;m_background.type=UnityEngine.UI.Image.Type.Sliced;m_background.raycastTarget=false;
         if(m_background.GetComponent<UnityEngine.UI.Shadow>()==null)DongbaUIStyle.EdgeShadow(m_background,.18f);
         m_text.alignment=TextAlignmentOptions.TopLeft;m_text.fontSize=m_fontSize;m_text.color=m_textColor;m_text.raycastTarget=false;
+        StylePaperTypography();
         UpdatePaperPortrait(true);
         ApplyHeadsetReadability();
         ApplyLayout();if(m_visibleEntry!=null){m_text.text=FormatLine(m_visibleEntry);FitBackgroundToText(m_text.text);}
@@ -78,7 +79,7 @@ public partial class DialogueDisplay {
             DongbaUIStyle.Stroke(paperPortraitLeaf,new Vector2(20,-132),new Vector2(90,2),DongbaUIStyle.Accent);
         }
         paperPortraitLeaf.gameObject.SetActive(glyph!=null);paperPortrait.sprite=glyph;paperPortrait.color=tint;
-        paperTextLeft=glyph!=null?145:30;paperTextRight=30;
+        paperTextLeft=glyph!=null?PaperPortraitInset:PaperInset;paperTextRight=PaperInset;
         m_text.rectTransform.offsetMin=new Vector2(paperTextLeft,m_textPadding.y+(paperManual?34:0));
         m_text.rectTransform.offsetMax=new Vector2(-paperTextRight,-m_textPadding.y);
         if(m_visibleEntry!=null)FitBackgroundToText(FormatLine(m_visibleEntry));
@@ -88,8 +89,9 @@ public partial class DialogueDisplay {
         // Pause obscures the presentation without consuming or restarting its dialogue.
         m_canvas.enabled=(!UsesHeadsetPresentation||headsetPresentationVisible)&&(DongbaInterface.Instance==null||!DongbaInterface.Instance.ModalOpen);
         UpdatePaperPortrait();
+        if(UsesHeadsetPresentation)ApplyHeadsetReadability();
         if(paperContinue!=null)paperContinue.text=UsesHeadsetPresentation?HeadsetContinuePrompt:DongbaLanguage.Chinese?"任意键   继续":"ANY KEY   Continue";
         var size=((RectTransform)m_canvas.transform).rect.size;
-        if(size!=paperLastCanvas){paperLastCanvas=size;ApplyLayout();if(m_text!=null)FitBackgroundToText(m_text.text);}
+        if(size!=paperLastCanvas||paperLastSafeArea!=Screen.safeArea){paperLastCanvas=size;paperLastSafeArea=Screen.safeArea;ApplyLayout();if(m_text!=null)FitBackgroundToText(m_text.text);}
     }
 }

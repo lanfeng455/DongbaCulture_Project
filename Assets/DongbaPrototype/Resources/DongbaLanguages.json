@@ -45,8 +45,8 @@
     },
     {
       "id": "forest.story.00",
-      "en": "We're nearly out of firewood, and there's not much meat left.",
-      "zh": "家里快没柴了，肉也剩得不多。",
+      "en": "The hearth is running low on wood. Barely any meat left, either.",
+      "zh": "火塘快断柴了，肉也见了底。",
       "aliases": [
         "Come on, Gaolequ. Let's hunt, and bring back some wood.",
         "走吧，高勒趣。进林子打猎，再带些木头回来。",
@@ -56,8 +56,8 @@
     },
     {
       "id": "forest.story.01",
-      "en": "Shall we head into the forest, then?",
-      "zh": "那我们进林子一趟？",
+      "en": "Into the woods, then?",
+      "zh": "那进林子吧？",
       "aliases": [
         "I'm ready, Father.",
         "我准备好了，父亲。",
@@ -67,8 +67,8 @@
     },
     {
       "id": "forest.story.02",
-      "en": "Yes. Bring your axe. We'll gather wood and see what we can hunt.",
-      "zh": "嗯，带上斧子。砍些柴，再看看能猎到什么。",
+      "en": "Bring your axe. We'll cut what we need and see what crosses our path.",
+      "zh": "带上斧头。砍些柴，再看看林里能撞见什么。",
       "aliases": [
         "Stay close. We won't go far.",
         "跟紧我，我们不会走太远。",
@@ -78,8 +78,8 @@
     },
     {
       "id": "forest.story.03",
-      "en": "Father, did you see that? What a huge boar!",
-      "zh": "爹，你看见了吗？好大一头野猪！",
+      "en": "Father—did you see that? That boar was huge.",
+      "zh": "爹——你看见了吗？好大一头野猪。",
       "aliases": [
         "Did you see the size of that boar?",
         "看见那头野猪没有？这么大一头！",
@@ -89,8 +89,8 @@
     },
     {
       "id": "forest.story.04",
-      "en": "It's heading east, across the river.",
-      "zh": "它往东边去了，刚过河。",
+      "en": "It crossed east, over the river.",
+      "zh": "过河往东边去了。",
       "aliases": [
         "It's gone across the river. Come on!",
         "它往河对岸去了。咱们跟上！",
@@ -100,13 +100,13 @@
     },
     {
       "id": "forest.story.05",
-      "en": "I'll keep it busy!",
-      "zh": "我来引住它！"
+      "en": "Stay back—I'll draw it!",
+      "zh": "退后，我牵住它！"
     },
     {
       "id": "forest.story.06",
-      "en": "Enough meat for days. That's enough for today. Let's go home.",
-      "zh": "够吃好些天了。今天就到这儿，回家。",
+      "en": "Enough to last us days. That's enough for today. Let's head home.",
+      "zh": "够吃上好些日子了。今天就到这儿，回家吧。",
       "aliases": [
         "That's enough. Let's go home.",
         "够了，回家吧。",
@@ -116,13 +116,13 @@
     },
     {
       "id": "forest.story.07",
-      "en": "Wait a moment...",
+      "en": "Hold on...",
       "zh": "等等……"
     },
     {
       "id": "forest.story.08",
-      "en": "My knife... I left it across the river.",
-      "zh": "我的刀……落在河那边了。",
+      "en": "My knife. I left it on the far bank.",
+      "zh": "我的刀……落在东岸了。",
       "aliases": [
         "My knife... I must have left it back there.",
         "我的刀……怕是落在刚才那边了。"
@@ -130,8 +130,8 @@
     },
     {
       "id": "forest.story.09",
-      "en": "No, wait here. I'll get it and come straight back.",
-      "zh": "不用，你在这儿等着。拿了刀我就回来。",
+      "en": "Stay by the fire. I'll fetch it and come right back.",
+      "zh": "在火塘边等着。拿了就回。",
       "aliases": [
         "Wait here. I'll be right back.",
         "你在这儿等我，很快就回来。"
@@ -140,22 +140,22 @@
     {
       "id": "forest.story.10",
       "en": "Is this your knife?",
-      "zh": "这是你的刀？"
+      "zh": "这把刀，是你的？"
     },
     {
       "id": "forest.story.11",
-      "en": "So it was you who killed my wild boar!",
-      "zh": "原来是你杀了我的野猪！"
+      "en": "Then the boar in my woods was your doing.",
+      "zh": "林里的那头猪，原是你杀的。"
     },
     {
       "id": "forest.story.12",
-      "en": "Three days and three nights pass.",
-      "zh": "三天三夜过去了。"
+      "en": "Three days. Three nights.",
+      "zh": "三天三夜，过去了。"
     },
     {
       "id": "forest.story.13",
-      "en": "He said he'd come straight back...",
-      "zh": "他说拿了刀就回来的……",
+      "en": "He said he'd come right back...",
+      "zh": "他说过，拿了刀就回来……",
       "aliases": [
         "He said he'd be right back...",
         "他说很快就回来的……"
@@ -163,8 +163,8 @@
     },
     {
       "id": "forest.story.14",
-      "en": "I can't keep waiting. I have to find him.",
-      "zh": "我不能再等了。我得去找他。",
+      "en": "The fire's gone cold. I have to find him.",
+      "zh": "火塘都凉透了。我得去找他。",
       "aliases": [
         "I have to find him.",
         "我得去找他。"
@@ -172,13 +172,13 @@
     },
     {
       "id": "forest.story.15",
-      "en": "His father never made it home alive. Gaolequ returned to the forest alone.",
-      "zh": "父亲终究没能活着回来。高勒趣独自回到了这片树林。"
+      "en": "His father never made it back. Only Gaolequ returned to the woods.",
+      "zh": "父亲终究没能回来。林地里，只剩高勒趣一人。"
     },
     {
       "id": "forest.story.16",
-      "en": "Back then, I thought the forest would never run out.",
-      "zh": "那时候，总觉得林子里的东西取不完。",
+      "en": "I used to think the forest would always have more to give.",
+      "zh": "从前总以为，这片林子怎么取都取不尽。",
       "aliases": [
         "These trees... we cut them down.",
         "这些树……都是我们砍的。"
@@ -186,8 +186,8 @@
     },
     {
       "id": "forest.story.17",
-      "en": "I'll start by bringing the trees back.",
-      "zh": "先让这里再长出树来吧。",
+      "en": "First... I'll bring the trees back.",
+      "zh": "先从这里，把树一棵棵种回来吧。",
       "aliases": [
         "I'll plant trees here again.",
         "先把树种回来吧。"
@@ -796,8 +796,8 @@
     },
     {
       "id": "forest.story.boar.follow",
-      "en": "Come on. Let's catch it!",
-      "zh": "走，咱们追上它！",
+      "en": "Come on. Don't lose its tracks.",
+      "zh": "走，别跟丢了。",
       "aliases": [
         "Come on. Stay with me.",
         "走，跟上我。"
@@ -805,8 +805,8 @@
     },
     {
       "id": "forest.story.knife.offer",
-      "en": "I'll come with you.",
-      "zh": "我跟你回去。"
+      "en": "I'll go with you.",
+      "zh": "我跟你一起。"
     },
     {
       "id": "ui.care.tended",
@@ -1110,13 +1110,13 @@
     },
     {
       "id": "forest.story.intro.home",
-      "en": "Let's go early, then. We can be home before dark.",
-      "zh": "那就早些走，天黑前回来。"
+      "en": "Let's go while the mist is still thin. We'll be back before dark.",
+      "zh": "趁雾还没散，早些动身。天黑前回来。"
     },
     {
       "id": "forest.story.homeward.size",
-      "en": "We really got it... Look at the size of it!",
-      "zh": "没想到真让我们猎到了，这么大一头！"
+      "en": "We got it... Look at the size of it.",
+      "zh": "猎到了……这么大一头。"
     },
     {
       "id": "speaker.black_bear",
@@ -1174,18 +1174,18 @@
     },
     {
       "id": "story.homeward.rescue",
-      "en": "Gaolequ freed his father. Together, they set out for home.",
-      "zh": "高勒趣终于救出了父亲。父子沿着来路返乡。"
+      "en": "Gaolequ brought his father out at last. Together, they turned toward home.",
+      "zh": "高勒趣终于救出了父亲。两人沿着来路，往家走去。"
     },
     {
       "id": "story.homeward.home",
       "en": "Gaolequ: Father, let's go home.",
-      "zh": "高勒趣：父亲，我们回家。"
+      "zh": "高勒趣：阿爹，我们回家。"
     },
     {
       "id": "story.homeward.call",
       "en": "Gaolequ: Father?",
-      "zh": "高勒趣：父亲？"
+      "zh": "高勒趣：阿爹？"
     },
     {
       "id": "story.homeward.soul",
@@ -1194,28 +1194,51 @@
     },
     {
       "id": "forest.finale.reflection.1",
-      "en": "Father, the forest is growing again. I wish you could see it.",
-      "zh": "阿爹，林子又长起来了。你要是也能看见就好了。"
+      "en": "Father... the woods are green again. I wish you were here to see them.",
+      "zh": "阿爹，林子又绿起来了。你要是也能看见就好了。"
     },
     {
       "id": "forest.finale.reflection.2",
-      "en": "We always wanted to bring a little more home. We never looked at what we left behind.",
-      "zh": "那时总想着再多带些回家，没看过身后留下了什么。"
+      "en": "Back then, we only counted what we carried home. We never looked at what we left behind.",
+      "zh": "那时只顾着往家里带，从没回头看过身后留下了什么。"
     },
     {
       "id": "forest.finale.reflection.3",
-      "en": "Home was never just the patch of ground beside our hearth.",
-      "zh": "如今才知道，我们的家，不止火塘旁那一小块地方。"
+      "en": "Now I know—home was never just the patch of earth by our hearth.",
+      "zh": "如今才明白，家从来不止火塘旁那一小块地。"
     },
     {
       "id": "forest.finale.reflection.4",
-      "en": "Trees need time to grow. Birds and beasts need somewhere to belong, too.",
-      "zh": "树得留下长大的日子，鸟兽也得有安身的地方。"
+      "en": "Trees need years to stand tall. Birds and beasts need a place to stay.",
+      "zh": "树要留出长大的光阴，鸟兽也得有栖身的地方。"
     },
     {
       "id": "forest.finale.reflection.5",
       "en": "Come back tomorrow. I'll be here.",
-      "zh": "明天还来吧。我也在这里。"
+      "zh": "明天还来吧。我在这里。"
+    },
+    {
+      "id": "homeward.lostsoul",
+      "en": "His father's lost soul had never found its way home.",
+      "zh": "父亲失落的魂魄，终究没有随他归来。"
+    },
+    {
+      "id": "story.homeward.home.line",
+      "en": "Father, let's go home.",
+      "zh": "阿爹，我们回家。"
+    },
+    {
+      "id": "story.homeward.call.line",
+      "en": "Father?",
+      "zh": "阿爹？"
+    },
+    {
+      "id": "title.main",
+      "en": "<size=76%>FOREST OF\nGLYPHS</size>\n<size=42%>象形之森</size>",
+      "zh": "象形之森\n<size=34%>FOREST OF GLYPHS</size>",
+      "aliases": [
+        "FOREST OF GLYPHS\n象形之森"
+      ]
     }
   ]
 }

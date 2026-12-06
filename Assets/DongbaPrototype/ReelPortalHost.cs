@@ -180,7 +180,7 @@ public partial class ReelPortalHost:MonoBehaviour {
         // A single continuous camera move changes position and lens together.
         handoffPhase="camera blend";float time=0;Rect current=start;
         while(time<1){
-            float dt=DongbaInterface.Instance!=null&&DongbaInterface.Instance.ModalOpen?0:Time.captureFramerate>0?1f/Time.captureFramerate:Time.unscaledDeltaTime;
+            float dt=DongbaInterface.Instance!=null&&DongbaInterface.Instance.ModalOpen&&DongbaInterface.Instance.CurrentPage!=DongbaInterface.Page.Loading?0:Time.captureFramerate>0?1f/Time.captureFramerate:Time.unscaledDeltaTime;
             time+=dt/(directContinuation?1.25f:outgoingReel?2.8f:1.8f);
             Vector3 travel=outgoingReel&&controller!=null?controller.transform.position-entryFeet:Vector3.zero;
             if(outgoingReel)EntryTravel=travel.magnitude;
@@ -234,7 +234,7 @@ public partial class ReelPortalHost:MonoBehaviour {
         hiddenRoots.Clear();foreach(var root in forestScene.GetRootGameObjects())if(root.activeSelf){hiddenRoots.Add(root);root.SetActive(false);}
         handoffPhase="scene activation";
         var load=preload!=null&&preloadedScene==scene?preload:SceneManager.LoadSceneAsync(scene,LoadSceneMode.Additive);preload=load;preloadedScene=scene;load.allowSceneActivation=true;
-        while(!load.isDone){float dt=(DongbaInterface.Instance!=null&&DongbaInterface.Instance.ModalOpen?0:Time.unscaledDeltaTime);reelScroll+=WalkInput()*dt*.055f;backdrop.uvRect=new Rect(reelScroll,0,1,1);WalkPaper(dt,1);yield return null;}preload=null;level=SceneManager.GetSceneByName(scene);SceneManager.SetActiveScene(level);
+        while(!load.isDone){float dt=(DongbaInterface.Instance!=null&&DongbaInterface.Instance.ModalOpen&&DongbaInterface.Instance.CurrentPage!=DongbaInterface.Page.Loading?0:Time.unscaledDeltaTime);reelScroll+=WalkInput()*dt*.055f;backdrop.uvRect=new Rect(reelScroll,0,1,1);WalkPaper(dt,1);yield return null;}preload=null;level=SceneManager.GetSceneByName(scene);SceneManager.SetActiveScene(level);
         if(forestDialogue!=null)forestDialogue.ReleaseForSceneHandoff();
         foreach(var root in preparedRoots)if(root!=null)root.SetActive(true);preparedRoots.Clear();
         if(preparedDialogue!=null)preparedDialogue.RestoreAfterSceneHandoff();

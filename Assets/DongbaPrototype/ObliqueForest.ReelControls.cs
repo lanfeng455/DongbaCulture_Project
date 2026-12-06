@@ -4,13 +4,14 @@ using UnityEngine.UI;
 namespace DongbaPrototype {public partial class ObliqueForest {
     readonly Dictionary<Renderer,bool> reelHiddenRenderers=new();
     Button storySkipButton;Text storySkipLabel;DongbaSceneSkipButton storySkipStyle;float skipConfirmUntil,skipHold;bool skipBReleased=true;
-    public bool CanSkipSegment=>StoryModeEnabled&&enabled&&!XRPuzzleActive&&(!HomewardReelActive||ManualStoryDialogueActive)&&(fatherIntroActive||ManualStoryDialogueActive||NarrativeInputLocked||RestorationArrivalLocked||journeyStage==JourneyStage.BoarPass||journeyStage==JourneyStage.Invitation||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.Captured||journeyStage==JourneyStage.WaitingAtHearth||journeyStage==JourneyStage.Realization)&&(reelPortalHost==null||!reelPortalHost.IsBusy);
+    public bool CanSkipSegment=>StoryModeEnabled&&enabled&&!XRPuzzleActive&&(!HomewardReelActive||ManualStoryDialogueActive||HomewardBankActive)&&(fatherIntroActive||ManualStoryDialogueActive||HomewardBankActive||NarrativeInputLocked||RestorationArrivalLocked||journeyStage==JourneyStage.BoarPass||journeyStage==JourneyStage.Invitation||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.Captured||journeyStage==JourneyStage.WaitingAtHearth||journeyStage==JourneyStage.Realization)&&(reelPortalHost==null||!reelPortalHost.IsBusy);
     public void SkipCurrentSegment(){
         if(!CanSkipSegment)return;
         xrHelpOpen=false;skipHold=skipConfirmUntil=0;
         // A return-reel click belongs only to the current speech. Never run the
         // following arrival chapter in this loop, even if a callback changes phase.
         if(HomewardReelActive){
+            if(HomewardBankActive){SkipHomewardBank();return;}
             for(int step=0;step<512&&ManualStoryDialogueActive;step++)AdvanceManualStoryDialogue();
             RefreshForestSubtitles();return;
         }

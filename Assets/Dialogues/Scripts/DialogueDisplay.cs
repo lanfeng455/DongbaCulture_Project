@@ -811,7 +811,7 @@ public partial class DialogueDisplay : MonoBehaviour
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
         }
 
-        if (scaler.uiScaleMode != CanvasScaler.ScaleMode.ConstantPixelSize)
+        if (!paperStyled && scaler.uiScaleMode != CanvasScaler.ScaleMode.ConstantPixelSize)
         {
             return; // 用户已经配好 ScaleWithScreenSize，尊重原设置
         }
@@ -901,6 +901,7 @@ public partial class DialogueDisplay : MonoBehaviour
     // 同时同步颜色/字号：黑底和文字是运行时生成的，不同步的话 Inspector 改色不会生效
     private void ApplyLayout()
     {
+        if (paperStyled) { ApplyPaperLayout(m_text == null ? "" : m_text.text); return; }
         if (m_background == null)
         {
             return;
@@ -924,6 +925,7 @@ public partial class DialogueDisplay : MonoBehaviour
     private void FitBackgroundToText(string text)
     {
         if (m_background == null || m_text == null) return;
+        if (paperStyled) { ApplyPaperLayout(text); return; }
         float width = Mathf.Max(100, (m_canvas.transform as RectTransform).rect.width * m_widthRatio);
         Vector2 preferred = m_text.GetPreferredValues(text, width - (paperStyled?paperTextLeft+paperTextRight:m_textPadding.x*2), Mathf.Infinity);
         m_background.rectTransform.sizeDelta = new Vector2(width, Mathf.Max(m_minHeightInPixels, preferred.y + m_textPadding.y * 2 + (paperManual?34:0)));
@@ -931,6 +933,7 @@ public partial class DialogueDisplay : MonoBehaviour
 
     private TMP_FontAsset ResolveFont()
     {
+        if (paperStyled && SharedReadingFont() != null) return SharedReadingFont();
         if (!string.IsNullOrEmpty(m_preferredFontResourcePath))
         {
             TMP_FontAsset resourceFont = Resources.Load<TMP_FontAsset>(m_preferredFontResourcePath);

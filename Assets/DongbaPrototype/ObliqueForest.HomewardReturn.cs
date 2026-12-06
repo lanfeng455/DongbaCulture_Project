@@ -8,7 +8,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     Vector3 homewardEntryViewport,homewardEntryArtPosition,homewardEntryArtScale;
     bool HomewardRevealing=>HomewardReelActive&&homewardPhase==HomewardPhase.Returning;
     bool HomewardForestWalk=>HomewardReelActive&&homewardPhase==HomewardPhase.ForestWalk;
-    bool HomewardPaperVisible=>HomewardReelActive&&!HomewardForestWalk;
+    bool HomewardForestVisible=>HomewardReelActive&&(HomewardForestWalk||HomewardBankActive);
+    bool HomewardPaperVisible=>HomewardReelActive&&!HomewardForestVisible;
     float HomewardRevealEase=>Mathf.SmoothStep(0,1,homewardRevealProgress);
 
     void RememberForestReelExit(){
@@ -26,7 +27,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         player.position=forestReelExit;lastDryPosition=Feet;reelLastFeet=Feet;
         homewardPhase=HomewardPhase.Returning;eastPaperProgress=0;
         if(eastPaperContinuation!=null)eastPaperContinuation.SetActive(false);
-        storyFatherRoot.gameObject.SetActive(false);storyCurtain=0;storyCurtainImage.color=Color.clear;
+        storyCurtain=0;storyCurtainImage.color=Color.clear;
         ApplyHomewardReturnCamera();
     }
     void UpdateHomewardForestReturn(){
@@ -37,9 +38,10 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             if(homewardRevealProgress>=1){
                 homewardPhase=HomewardPhase.ForestWalk;RestoreReelPlayer();
                 journeyReelGroup.alpha=0;RestoreReelEnvironment();
+                RestoreHomewardFatherToForest();
             }
         }
-        if(HomewardForestWalk&&Vector3.Distance(Feet,ForestSpawn)<1.25f&&jumpAge<0){
+        if(HomewardForestWalk&&homewardLossSpoken&&Vector3.Distance(Feet,ForestSpawn)<1.25f&&jumpAge<0){
             bool preview=homewardPreview;BeginRestorationEnding(false,true);restorationPreviewRun=preview;
         }
     }

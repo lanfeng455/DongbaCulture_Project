@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace DongbaPrototype {public partial class ObliqueForest {
     // Temporary authored bridge after Beat6; a future rescue level calls the same hook.
     // Its narration is an adaptation, not a quotation or a claim of implemented rescue gameplay.
-    enum HomewardPhase {Intro,Walking,Remembering,Returning,ForestWalk}
+    enum HomewardPhase {Intro,Walking,Remembering,Returning,ForestWalk,BankInvitation,BankWalking,BankLooking,BankQuestion,BankSilence,BankNarration}
     HomewardPhase homewardPhase;
     const float HomewardTravel=48f;
     float homewardAge,homewardStartX,homewardStartProgress,homewardProgress;
@@ -14,17 +14,12 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     Vector3 homewardOriginalFatherScale;
     Text homewardGuide;
     public bool HomewardReelActive=>StoryModeEnabled&&journeyStage==JourneyStage.HomewardReel;
-    bool HomewardInputLocked=>HomewardReelActive&&(homewardPhase==HomewardPhase.Intro||homewardPhase==HomewardPhase.Remembering);
+    bool HomewardInputLocked=>HomewardReelActive&&(homewardPhase==HomewardPhase.Intro||homewardPhase==HomewardPhase.Remembering||HomewardBankLocked);
     float HomewardProgress=>homewardProgress;
-    float HomewardFatherAlpha=>Mathf.SmoothStep(0,1,homewardAge/.9f)*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.28f,.78f,homewardProgress)));
+    float HomewardFatherAlpha=>Mathf.SmoothStep(0,1,homewardAge/.9f)*(1-Mathf.SmoothStep(0,1,homewardBankFade));
     float HomewardScrollPosition=>HomewardRevealing?Mathf.Max(0,homewardRevealPage-(forestReelExit.x-Feet.x)*JourneyReelPixelsPerUnit):Mathf.Lerp(homewardStartProgress,0,Mathf.Clamp01((homewardStartX-Feet.x)/HomewardTravel));
     static readonly string[] HomewardRescueLines={
-        "Gaolequ freed his father. Together, they set out for home.",
-        "Gaolequ: Father, let's go home."
-    };
-    static readonly string[] HomewardLossLines={
-        "Gaolequ: Father?",
-        "His father's lost soul had not returned with him."
+        "Gaolequ brought his father out at last. Together, they turned toward home."
     };
     public void BeginHomewardReel(bool preview=false){
         if(HomewardReelActive)return;
@@ -34,7 +29,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         fatherIntroActive=false;fatherHuntTarget=null;fatherSwingAge=fatherJumpAge=-1;fatherAIFacing=-1;
         storyOpeningState=StoryOpeningState.Off;storyFather.route.Clear();storyFatherKnifeImage.enabled=false;
         homewardOriginalFatherInk=storyFatherImage.sharedMaterial;homewardOriginalFatherScale=storyFatherArt.localScale;
-        homewardAge=homewardProgress=homewardRevealProgress=0;homewardLossSpoken=false;homewardPreview=preview;homewardPhase=HomewardPhase.Intro;
+        ResetHomewardBank();homewardAge=homewardProgress=homewardRevealProgress=0;homewardLossSpoken=false;homewardPreview=preview;homewardPhase=HomewardPhase.Intro;
         if(Feet.x<JourneyReelStart+2)player.position=new Vector3(JourneyReelStart+58,0,0);
         homewardStartX=Feet.x;homewardStartProgress=JourneyReelProgress;
         journeyStage=JourneyStage.HomewardReel;eastPaperProgress=1;nightAmount=storyCurtain=0;
@@ -55,33 +50,32 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             storyFatherArt.localScale=homewardOriginalFatherScale;storyFatherArt.localPosition=Vector3.zero;
             storyFatherImage.forceRenderingOff=false;
         }
-        homewardOriginalFatherInk=null;homewardProgress=homewardAge=homewardRevealProgress=0;homewardLossSpoken=homewardPreview=false;
+        homewardOriginalFatherInk=null;homewardProgress=homewardAge=homewardRevealProgress=0;homewardLossSpoken=homewardPreview=false;ResetHomewardBank();
         if(homewardGuide!=null)homewardGuide.gameObject.SetActive(false);
     }
     bool UpdateHomewardReel(float dt){
         if(!HomewardReelActive)return false;
         homewardAge+=dt;
         if(homewardPhase==HomewardPhase.Walking&&!ManualStoryDialogueActive){
-            // Monotonic narrative progress: backtracking never resurrects the father.
+            // Both figures stay together on the manuscript. The loss belongs to the real riverbank.
             homewardProgress=Mathf.Max(homewardProgress,Mathf.Clamp01((homewardStartX-Feet.x)/HomewardTravel));
-            if(!homewardLossSpoken&&homewardProgress>=.82f){
-                homewardLossSpoken=true;homewardPhase=HomewardPhase.Remembering;
-                BeginManualStoryDialogue(HomewardLossLines,()=>homewardPhase=HomewardPhase.Walking);
-            }else if(homewardProgress>=.999f)BeginHomewardForestReveal();
+            if(homewardProgress>=.999f)BeginHomewardForestReveal();
         }
         UpdateHomewardForestReturn();
+        UpdateHomewardBank(dt);
         storyCurtain=0;storyCurtainImage.color=Color.clear;
         return true;
     }
     void ApplyHomewardPose(){
-        if(!HomewardPaperVisible||HomewardRevealing)return;
+        if(!HomewardReelActive)return;
+        if(HomewardForestVisible){ApplyHomewardBankPose();return;}
         storyFatherKnifeImage.enabled=false;storyFatherImage.forceRenderingOff=false;
         if(homewardFatherInk==null){
             homewardFatherInk=new Material(Resources.Load<Shader>("ReelPlayerInk"));
             homewardFatherInk.SetTexture("_PaperTex",paper);homewardFatherInk.SetFloat("_GlyphEnvelope",1);
             var size=storyFatherImage.sprite.bounds.size;homewardFatherInk.SetVector("_GlyphSize",new Vector4(size.x,size.y,0,0));
         }
-        homewardFatherInk.SetFloat("_Blend",1);homewardFatherInk.SetFloat("_PaperDecline",groundMaterial.GetFloat("_Decline"));
+        homewardFatherInk.SetFloat("_Blend",HomewardRevealing?1-HomewardRevealEase:1);homewardFatherInk.SetFloat("_PaperDecline",groundMaterial.GetFloat("_Decline"));
         storyFatherImage.sharedMaterial=homewardFatherInk;
         storyFatherImage.color=new Color(1,1,1,HomewardFatherAlpha);storyFatherImage.sortingOrder=k_reelActorSortingOrder-1;
         float height=playerImage.sprite.bounds.size.y*Mathf.Abs(body.localScale.y);
@@ -93,6 +87,14 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         storyFatherArt.position=body.position+right*(height*.90f)+up*bounce;
         storyFatherArt.rotation=(XRTrackingControlsCamera?Quaternion.identity:billboard)*Quaternion.Euler(0,0,Mathf.Sin(reelStepPhase+.8f)*1.1f*reelWalkWeight);
         storyFatherArt.localScale=new Vector3(scale*(facing<0?-1:1),scale,scale);
+        if(HomewardRevealing){
+            float t=HomewardRevealEase;
+            var nativeFeet=Feet+new Vector3(1.65f,0,-.25f);
+            storyFatherRoot.position=nativeFeet;
+            storyFatherArt.position=Vector3.Lerp(storyFatherArt.position,nativeFeet,t);
+            storyFatherArt.localScale=Vector3.Lerp(storyFatherArt.localScale,new Vector3(-Mathf.Abs(homewardOriginalFatherScale.x),homewardOriginalFatherScale.y,homewardOriginalFatherScale.z),t);
+            storyFatherArt.rotation=Quaternion.Slerp(storyFatherArt.rotation,billboard,t);
+        }
         if(homewardGuide==null){
             homewardGuide=UILabel("Homeward movement / only while learning",journeyReelRoot,new Vector2(.04f,.96f),new Vector2(0,1),Vector2.zero,new Vector2(580,44),24,"");
             homewardGuide.color=new Color(.96f,.92f,.79f);homewardGuide.raycastTarget=false;

@@ -37,6 +37,7 @@ public partial class ObliqueForest {
         forestWind.loop=forestRiver.loop=true;forestWind.priority=forestRiver.priority=180;
         forestSounds.TryGetValue("forest_bed",out var wind);forestWind.clip=wind;
         forestSounds.TryGetValue("river_bed",out var river);forestRiver.clip=river;
+        SetupForestBgm();
         forestAudioReady=true;ResetForestAudio();
     }
     AudioSource NewForestSource(string label){
@@ -151,6 +152,7 @@ public partial class ObliqueForest {
         var focus=ForestAudioFocus();float nearRiver=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(1,9,Mathf.Abs(focus.x-RiverX(focus.z))));
         forestRiver.volume=Mathf.Lerp(forestRiver.volume,ForestAmbienceVolume*.72f*nearRiver*landscape*audioDuck,fade);
         forestRiver.panStereo=Mathf.Lerp(forestRiver.panStereo,ForestPan(new Vector3(RiverX(focus.z),0,focus.z)),fade);
+        UpdateForestBgm(dt);
         foreach(var v in forestVoices)if(v.source.isPlaying){
             v.source.volume=Mathf.Lerp(v.source.volume,ForestVoiceGain(v),1-Mathf.Exp(-dt*16));
             v.source.panStereo=Mathf.Lerp(v.source.panStereo,ForestPan(v.point),1-Mathf.Exp(-dt*10));
@@ -185,14 +187,14 @@ public partial class ObliqueForest {
     void StopForestAudio(){
         if(!forestAudioReady)return;
         foreach(var v in forestVoices)v.source.Stop();
-        forestWind.Stop();forestRiver.Stop();forestWind.volume=forestRiver.volume=0;forestAudioTracking=false;
+        forestWind.Stop();forestRiver.Stop();forestWind.volume=forestRiver.volume=0;StopForestBgm();forestAudioTracking=false;
     }
     void ResetForestAudio(){
         StopForestAudio();audioPlayerDistance=audioFatherDistance=audioBoarDistance=0;
         audioGrabbed=audioCarried=fatherWasAirborne=audioHadFather=audioHadBoar=audioBoarRushing=false;
         audioNextRush=0;audioDuck=1;audioPlayerLandedAt=-10;forestLastVariants.Clear();
     }
-    void OnDisable(){StopForestAudio();}
+    void OnDisable(){SaveSandboxNow();StopForestAudio();}
     void OnEnable(){if(forestAudioReady)ResetForestAudio();}
 }
 }

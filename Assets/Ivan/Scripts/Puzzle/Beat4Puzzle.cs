@@ -286,6 +286,7 @@ namespace Ivan.Puzzle
 
             CacheNutVisual();
             CacheTreeVisual();
+            PrepareNutSplitFeedback();
 
             m_controller = FindSceneComponent<DioramaPlayerController>();
 
@@ -534,6 +535,7 @@ namespace Ivan.Puzzle
 
         private void SplitNut()
         {
+            if (m_halves.Count != 0) return;
             Transform parent = m_nutRoot.parent;
 
             for (int i = 0; i < 2; i++)
@@ -545,6 +547,7 @@ namespace Ivan.Puzzle
                 clone.transform.localScale = m_nutGlyphBaseScale * m_halfScale;
                 MakePushable(clone);
                 ConfigureNutHalfFeedback(clone);
+                AnimateSplitHalf(clone);
 
                 // 食物必须能穿过空气墙，否则玩家被墙挡住就送不到巨兽那儿
                 IgnoreAirWallFor(clone.GetComponent<Collider>());
@@ -557,6 +560,7 @@ namespace Ivan.Puzzle
 
             // 原板栗（连同它的影子、触发球）退场
             m_nutRoot.gameObject.SetActive(false);
+            PlayNutSplitFeedback();
             m_onNutSplit?.Invoke();
             Debug.Log("[Beat4Puzzle] 果实裂成两瓣。", this);
         }

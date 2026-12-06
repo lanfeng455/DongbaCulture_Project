@@ -60,8 +60,13 @@ namespace DongbaPrototype
                 xrModeHold=care?xrModeHold+Time.unscaledDeltaTime:0;
                 xrRestartHold=jump?xrRestartHold+Time.unscaledDeltaTime:0;
                 if(xrModeHold>=1f||xrRestartHold>=1f){
+                    bool restarting=xrModeHold<1f;
                     bool story=xrModeHold>=1f?!StoryModeEnabled:StoryModeEnabled;
+                    if(restarting){if(story)DongbaStorySave.Clear();else ForgetSandboxSession();}
                     xrModeHold=xrRestartHold=0;StartForestMode(story);
+                    if(restarting&&story)BeginNewStorySave();
+                    else if(story&&DongbaStorySave.Available)DongbaInterface.Instance?.ResumeStoryFromWorld();
+                    else if(story)BeginNewStorySave();
                 }
                 return Vector3.zero;
             }
@@ -81,7 +86,7 @@ namespace DongbaPrototype
                     if(desired.sqrMagnitude>0){heading=desired.normalized;if(Mathf.Abs(desired.x)>.001f)facing=desired.x>0?1:-1;}
                     BeginAxeAttack();
                 }
-                if(careDown&&ForestCareAvailable&&eastPaperProgress<=0)Care();
+                if(careDown&&ForestInteractionInputAvailable&&eastPaperProgress<=0)Care();
             }
             if(storyLocked||dialogue||!armed)return Vector3.zero;
             return XRStickMovement(stick);

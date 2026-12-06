@@ -151,8 +151,8 @@ namespace DongbaXR
             rect.localPosition = new Vector3(0, 1.25f * worldUnitsPerMetre, 1.45f * worldUnitsPerMetre);
             var headForward = Vector3.ProjectOnPlane(xrCamera.transform.forward, Vector3.up).normalized;
             root.rotation = Quaternion.LookRotation(headForward, Vector3.up);
-            AddTitleText(rect, "DONGBA", 88, new Vector2(0, 95));
-            AddTitleText(rect, "FOREST", 48, new Vector2(0, 15));
+            AddTitleText(rect, DongbaInterface.Choose("FOREST OF GLYPHS", "象形之森"), 72, new Vector2(0, 95));
+            AddTitleText(rect, DongbaInterface.Choose("象形之森", "FOREST OF GLYPHS"), 34, new Vector2(0, 15));
             AddTitleText(rect, "START", 46, new Vector2(0, -100));
             AddTitleText(rect, "Press right controller A", 24, new Vector2(0, -158));
             for (int i = 0; i < 32; i++)
@@ -313,6 +313,7 @@ namespace DongbaXR
                 foreach (var renderer in forestRenderers) if (renderer != null) renderer.enabled = true;
                 forest.StartForestMode(!startInSandbox);
                 forestStarted = true;
+                BeginPlacedSavedMode();
             }
             forest.AnchorXRReadingFrame();
             UpdatePlacementVisibility(true);
@@ -348,13 +349,13 @@ namespace DongbaXR
         }
 
         void ProcessModeChoice(bool held) {
-            if(!forestStarted&&!titleActive&&!placementGuideOpen&&held&&!modeHeld)startInSandbox=!startInSandbox;
+            if(!forestStarted&&!titleActive&&!placementGuideOpen&&held&&!modeHeld)CycleSavedEntry();
             modeHeld=held;
         }
         void RefreshPlacementMessage()
         {
             RefreshPlacementManuscript();
-            message.text=DongbaInterface.Choose("A  Continue to placement\nX  Change mode", "右手 A  选择此模式\n左手 X  切换模式");
+            message.text=DongbaInterface.Choose("A  Choose and place\nX  Next choice", "右手 A  确认后安放\n左手 X  下一项");
             scanReadingFrame.gameObject.SetActive(!titleActive && !placed && scanReadingAnchored && !placementGuideOpen);
             RefreshPlacementGuide();
         }

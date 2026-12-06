@@ -1,48 +1,48 @@
 ﻿Index,Speaker,Content,ChineseContent,Note,Manual
-0,高勒趣,This is the fourth hill.,这里就是第四座山头了。,Beat 6 placeholder,1
-1,高勒趣,"If the fox was right, the next hill is Shu's domain.",如果就像狐狸说的那样，前面的山头就是署神的地盘。,Beat 6 placeholder,1
-2,高勒趣,My father is held there. But how can I cross this thick mist?,我的父亲就被关在那里。可是我要怎么穿过这篇浓雾呢？,Beat 6 placeholder,1
-3,高勒趣,What was that sound?,什么声音？,Beat 6 placeholder,1
-4,？,What shall I do... what shall I do...,怎么办……怎么办……,,1
+0,高勒趣,The fourth hill.,第四座山了。,Beat 6 placeholder,1
+1,高勒趣,"If the fox was right, Shu's ridge is just beyond this one.",狐狸没说错的话，对面就是署的地界。,Beat 6 placeholder,1
+2,高勒趣,Father's over there... How do I get through this fog?,爹就在那边……可这片浓雾，怎么过得去？,Beat 6 placeholder,1
+3,高勒趣,Wait—what's that?,什么动静？,Beat 6 placeholder,1
+4,？,What do I do... what do I do...,怎么办……怎么办……,,1
 5,Squirrel,@以5为速度移动,,松鼠出场速度,0
 6,Squirrel,@移动到60.56,,松鼠从草丛钻出,0
-7,松鼠,...!,…………！,Beat 6 placeholder,1
+7,松鼠,...!,……！,Beat 6 placeholder,1
 8,Squirrel,@向左看,,松鼠面向玩家,0
-9,高勒趣,"Dear squirrel, do not be afraid!",亲爱的松鼠，不要害怕！,Beat 6 placeholder,1
-10,高勒趣,I too am trapped by the mist ahead. I cannot find a way through.,我也正同您一样，被前面的迷雾所困，走投无路啊！,,1
+9,高勒趣,Easy—I won't hurt you.,别怕，我不伤你。,Beat 6 placeholder,1
+10,高勒趣,I'm stuck here too. This fog's cut off the whole ridge.,我也被困在这儿了。前面的雾把路封死了。,,1
 11,Squirrel,@向右看,,松鼠面向玩家,0
-12,松鼠,Mist? What do you mean?,迷雾？您在说什么？,,1
-13,高勒趣,Can you not see it? Clouds cover the whole path ahead.,您没看到吗？这前面的路全被云翳挡住啦。,Beat 6 placeholder,1
-14,高勒趣,"But if it is not the mist, what is troubling you?",不过，如果不是因为雾气的话，您又在烦恼什么呢？,,1
-15,松鼠,My pine nuts... I dropped all the nuts I had saved for winter.,松子……我过冬用的松子，刚刚在路上掉光了。,,1
-16,松鼠,Could you help me find some? There should be a few in those clumps of grass.,您能帮我找找看吗？那些草丛里应该还有一些。,,1
-17,高勒趣,Of course!,当然可以。,Beat 6 placeholder,1
+12,松鼠,Fog? What fog?,雾？什么雾？,,1
+13,高勒趣,Right ahead—the whole path's buried in cloud.,就在前头啊，路全被云雾盖住了。,Beat 6 placeholder,1
+14,高勒趣,"Wait... if it's not the fog, what's wrong?",等等……既然不是雾，你在急什么？,,1
+15,松鼠,My pine nuts... Dropped every last one I saved for winter.,松子……过冬攒的松子，一路全掉光了。,,1
+16,松鼠,Could you help me look? Some should still be tucked in the grass.,能帮我找找吗？草丛里应该还落着几颗。,,1
+17,高勒趣,Sure.,好。,Beat 6 placeholder,1
 18,Squirrel,@向左看,,松鼠面向玩家,0
-19,高勒趣,"(While I wait for the mist to clear, I can at least help.)",（在云雾散去前，做点别的事情，也能打发一下时间。）,Beat 6 placeholder,1
-20,松鼠,Thank you! Is there anything I can do for you?,谢谢您！有什么……什么是我能帮您的吗？,Beat 6 placeholder,1
-21,高勒趣,My father is held by Shu on the fifth hill. I have come to rescue him.,我的父亲，据说被自然神署神关在对面的第五座山头。我想要去解救他。,Beat 6 placeholder,1
-22,高勒趣,"If you know anything about Shu, please tell me.",如果您知道什么关于署神的事情，请务必让我知道。,Beat 6 placeholder,1
-23,松鼠,Shu... You must have harmed nature.,署神……看来是因为破坏了自然，你们才会遇到这种事情。,Beat 6 placeholder,1
-24,松鼠,You must give something in return to save him. Shu is no capricious tyrant. A sacred offering may give you hope.,如果您想要救出您的父亲，您必须要付出等量的“代价”。署神并非随心所欲的暴君，只要给予圣洁之物，您的父亲就有希望。,,1
-25,高勒趣,I understand. Thank you.,嗯……我明白了。谢谢您。,,1
+19,高勒趣,(Can't cross till the mist lifts anyway. Might as well help.),（雾散之前也过不去，顺手帮一把吧。）,Beat 6 placeholder,1
+20,松鼠,Thank you! Is there—anything I can do for you?,谢谢！有……有什么我能帮你的吗？,Beat 6 placeholder,1
+21,高勒趣,My father's held by Shu on the fifth hill. I'm going to bring him back.,我爹被署关在第五座山。我要去救他。,Beat 6 placeholder,1
+22,高勒趣,"If you know anything about Shu, tell me.",知道署的事，告诉我一点也好。,Beat 6 placeholder,1
+23,松鼠,Shu... Then you must have taken too much from the woods.,署……那你们一定是伤了山林。,Beat 6 placeholder,1
+24,松鼠,"You can't walk in empty-handed. Shu isn't cruel—bring something sacred, and there's still a chance.",想换人，得拿出等价的诚意。署不是无理取闹的神，带着圣物去，还有转机。,,1
+25,高勒趣,I understand. Thank you.,明白了。谢谢你。,,1
 26,Squirrel,@移动到47,,松鼠离开,0
 27,Bird,@以2为速度移动,,神鸟入场速度,0
 28,Bird,@移动到63.31,,神鸟从右侧入场,0
 29,Bird,@向左看,,神鸟面向玩家,0
-30,神鸟,"Gaolequ, you have come.",高勒趣，你来了。,Beat 6 placeholder,1
-31,高勒趣,Who are you?,您是谁？,Beat 6 placeholder,1
-32,神鸟,Human eyes alone are not enough.,光凭借人类的双眼，果然还不够。,Beat 6 placeholder,1
-33,神鸟,I am the divine bird of the Dragon King.,我是龙王之神鸟。,Beat 6 placeholder,1
-34,神鸟,Come closer.,高勒趣，再近一点，靠近我这边。,Beat 6 placeholder,1
-35,神鸟,How does it feel?,感觉怎么样？,Beat 6 placeholder,1
-36,高勒趣,I can see farther now!,似乎……眼睛能看到更远的地方了。,Beat 6 placeholder,1
-37,神鸟,"Take my power, and go on.",带上我的力量，继续往前走吧。,Beat 6 placeholder,1
-38,高勒趣,Thank you!,……谢谢您。,Beat 6 placeholder,1
-39,高勒趣,This is the fourth hill.,这里就是第四座山头了。,Beat 6 placeholder,1
-40,高勒趣,"If the fox was right, the next hill is Shu's domain.",如果就像狐狸说的那样，前面的山头就是署神的地盘。,Beat 6 placeholder,1
-41,高勒趣,But how can I cross this thick mist?,可是我要怎么穿过这篇浓雾呢？,Beat 6 placeholder,1
+30,神鸟,"You made it, Gaolequ.",你来了，高勒趣。,Beat 6 placeholder,1
+31,高勒趣,Who are you?,你是谁？,Beat 6 placeholder,1
+32,神鸟,Mortal eyes alone can't pierce this cloud.,只凭凡人的眼，终究看不穿这层雾。,Beat 6 placeholder,1
+33,神鸟,I am the sacred bird of the Dragon King.,我是龙王的神鸟。,Beat 6 placeholder,1
+34,神鸟,Step closer.,再近些。,Beat 6 placeholder,1
+35,神鸟,Well? What do you see?,如何？,Beat 6 placeholder,1
+36,高勒趣,The mist... I can see past it now.,雾气……能看穿更远的地方了。,Beat 6 placeholder,1
+37,神鸟,Carry my sight with you. Go on.,借你这双眼。往前走吧。,Beat 6 placeholder,1
+38,高勒趣,...Thank you.,……多谢。,Beat 6 placeholder,1
+39,高勒趣,The fourth hill.,第四座山了。,Beat 6 placeholder,1
+40,高勒趣,"If the fox was right, Shu's ridge is just beyond this one.",狐狸没说错的话，对面就是署的地界。,Beat 6 placeholder,1
+41,高勒趣,How do I get through this fog?,可这片浓雾，怎么过得去？,Beat 6 placeholder,1
 42,Gao,@向左看,,,0
-43,高勒趣,What was that sound?,什么声音？,Beat 6 placeholder,1
+43,高勒趣,Wait—what's that?,什么动静？,Beat 6 placeholder,1
 ,,,,,
 ,,,,,
 ,,,,,

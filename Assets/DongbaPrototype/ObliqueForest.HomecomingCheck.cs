@@ -36,7 +36,8 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         DongbaLanguageCapture.Write(cam,folder+"/return-dialogue-en.png");
         DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return null;DongbaLanguageCapture.Write(cam,folder+"/return-dialogue-zh.png");
         yield return PressStoryKey(Key.Enter);yield return PressStoryKey(Key.Enter);
-        check("Return hands back control",journeyStage==JourneyStage.RestorationPlay&&!ManualStoryDialogueActive);
+        check("Return hands back control and waits for the axe offering",RestorationOfferingActive&&!ManualStoryDialogueActive&&!ForestCareAvailable);
+        yield return CheckRestorationOffering(false,(ok,message)=>check(message,ok));
         player.position=trees[0].home;interactionTarget=null;int careBefore=careCount;Care();
         check("Replant retains footing and starts small",trees[0].health>0&&trees[0].targetScale==.35f&&careCount==careBefore+1&&Free(Feet));
         yield return new WaitForSeconds(1.1f);player.position=trees[0].home;interactionTarget=null;

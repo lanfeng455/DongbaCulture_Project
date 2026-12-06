@@ -46,7 +46,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         float until=Time.realtimeSinceStartup+12;
         while(HomewardReelActive&&HomewardProgress<.46f&&Time.realtimeSinceStartup<until){EndingKeys(Key.A);yield return null;}
         EndingKeys();yield return null;yield return null;
-        Check(HomewardProgress>=.44f&&HomewardFatherAlpha>.05f&&HomewardFatherAlpha<.95f,"Real leftward walking gradually fades the father");
+        Check(HomewardProgress>=.44f&&HomewardFatherAlpha>.99f,"Father remains fully present during the manuscript journey");
         var heldFeet=Feet;float heldProgress=HomewardProgress,heldAlpha=HomewardFatherAlpha;
         yield return new WaitForSecondsRealtime(1.1f);
         Check(Vector3.Distance(Feet,heldFeet)<.002f&&Mathf.Abs(HomewardProgress-heldProgress)<.001f&&Mathf.Abs(HomewardFatherAlpha-heldAlpha)<.002f,"Stopping freezes travel and disappearance progress");
@@ -60,13 +60,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         while(Time.realtimeSinceStartup<backwardUntil){EndingKeys(Key.D);yield return null;}
         EndingKeys();yield return null;yield return null;
         Check(Feet.x>reverseStart.x+.4f&&HomewardFatherAlpha<=heldAlpha+.002f,"Walking back is real movement and cannot resurrect the father");
-        until=Time.realtimeSinceStartup+18;
-        while(HomewardReelActive&&!ManualStoryDialogueActive&&HomewardProgress<.9f&&Time.realtimeSinceStartup<until){EndingKeys(Key.A);yield return null;}
-        EndingKeys();yield return null;yield return null;
-        Check(HomewardReelActive&&ManualStoryDialogueActive&&HomewardFatherAlpha<.01f,"Father fully disappears before the brief loss lines");
-        Check(storyFatherImage.sprite==fatherGlyph,"Original father glyph is retained throughout the fade");
+        Check(storyFatherImage.sprite==fatherGlyph,"Original father glyph is retained throughout the journey");
         Check(damageCount==damageBefore&&careCount==careBefore&&stumps.All(t=>t.health<=0),"Return movement and disappearance do not change ecology or stumps");
-        yield return new WaitForSecondsRealtime(1.2f);yield return AdvanceHomewardDialoguePC(1f);
         until=Time.realtimeSinceStartup+15;
         Vector3 previousScreen=cam.WorldToViewportPoint(body.position);float rebaseJump=0,rebaseSizeChange=0;
         float previousHeight=playerImage.sprite.bounds.size.y*Mathf.Abs(body.localScale.y)/(2*cam.orthographicSize);
@@ -101,8 +96,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         Check(HomewardForestWalk&&blendFrames>50&&decreasing&&maxCurtain<.001f,"Distance-driven continuous reveal has no blackout and finishes in ordinary forest movement");
         Check(journeyReelRoot.rect.size==paperSize&&!reelPlayerStyled&&journeyReelGroup.alpha<.001f,"Manuscript fades at fixed size; actor and normal camera finish their continuous handoff");
         Check(Vector3.Distance(Feet,ForestSpawn)>20&&!IsRestorationEnding&&!ForestCareAvailable,"Reentering the eastern forest never teleports home or prematurely unlocks care");
-        Check(!storyFatherRoot.gameObject.activeSelf,"Father remains absent in the original forest");
+        Check(storyFatherRoot.gameObject.activeSelf&&HomewardFatherAlpha>.99f,"Both father and son enter the actual forest before the loss");
         if(capture==null)yield return HomewardScreenShot(folder+"/04-original-exit.png");
+        yield return CheckHomewardBankWalk(false,Check);
         yield return WalkHomeFromExitForCheck(false,Check);
         Check(IsRestorationEnding&&!HomewardReelActive&&Vector3.Distance(Feet,ForestSpawn)<1.25f,"Player actually walks and jumps back to the original hearth");
         Check(storyCurtain<.001f&&storyCurtainImage.color.a<.001f,"Reaching home does not introduce a second fade-to-black");
@@ -113,7 +109,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         Check(ManualStoryDialogueActive&&manualStoryLines.Length==2,"The damaged clearing leads into the established restoration lines");
         yield return new WaitForSecondsRealtime(1.4f);yield return AdvanceHomewardDialoguePC(1f);
         yield return new WaitForSecondsRealtime(.35f);
-        Check(journeyStage==JourneyStage.RestorationPlay&&ForestCareAvailable&&!ForestDamageAvailable,"Restoration play is unlocked after the actual arrival dialogue");
+        yield return CheckRestorationOffering(false,Check);
         Check(journeyReelGroup.alpha<.01f&&!reelPlayerStyled,"Return restores normal forest material and hides the reel");
         if(capture!=null){yield return capture.Finish();Check(capture.SuccessfulFrames>300&&!capture.HasCaptureErrors,"Normal-speed video contains real frames and audio without capture errors");Destroy(capture.gameObject);}
         yield return HomewardScreenShot(folder+"/03-home-alone.png");
@@ -127,6 +123,54 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         Check(!HomewardReelActive&&journeyStage==JourneyStage.Hunting&&Balance==0,"Confirmed restart clears return state and restores the opening");
         Check(storyFatherRoot.gameObject.activeSelf&&storyFatherImage.color.a>.99f&&journeyReelGroup.alpha<.01f,"Restart restores the living father and removes return presentation");
         EndingKeys();Application.logMessageReceived-=Error;File.AppendAllText(folder+"/checks.txt",passed?"RESULT PASS\n":"RESULT FAIL\n");Application.Quit(passed?0:1);
+    }
+    void HomewardCheckInput(bool mr,float x){
+#if UNITY_EDITOR
+        if(mr){xrSimStick=new Vector2(x,0);return;}
+#endif
+        if(x<0)EndingKeys(Key.A);else if(x>0)EndingKeys(Key.D);else EndingKeys();
+    }
+    IEnumerator HomewardCheckAdvance(bool mr){
+#if UNITY_EDITOR
+        if(mr){yield return AdvanceHomewardDialogueMR();yield break;}
+#endif
+        yield return AdvanceHomewardDialoguePC(.7f);
+    }
+    IEnumerator CheckHomewardBankWalk(bool mr,Action<bool,string> check){
+        float deadline=Time.realtimeSinceStartup+12;
+        while(HomewardForestWalk&&!homewardBankStarted&&Time.realtimeSinceStartup<deadline){HomewardCheckInput(mr,-1);yield return null;}
+        HomewardCheckInput(mr,0);yield return null;yield return null;
+        check(homewardPhase==HomewardPhase.BankInvitation&&ManualStoryDialogueActive&&manualStoryLines[0]=="Gaolequ: Father, let's go home."&&!HomewardPaperVisible,"The first farewell line starts on the real riverbank, not on the reel");
+        check(HomewardFatherAlpha>.99f&&storyFatherRoot.gameObject.activeSelf&&!storyFatherKnifeImage.enabled,"Father arrives alive without resuming hunting or drawing his knife");
+        yield return HomewardCheckAdvance(mr);
+        float initialGap=storyFatherRoot.position.x-Feet.x;
+        deadline=Time.realtimeSinceStartup+5;
+        while(homewardPhase==HomewardPhase.BankWalking&&homewardBankFade<.55f&&Time.realtimeSinceStartup<deadline){HomewardCheckInput(mr,-1);yield return null;}
+        HomewardCheckInput(mr,0);yield return null;yield return null;
+        check(homewardBankFade>.4f&&HomewardFatherAlpha>.05f&&HomewardFatherAlpha<.8f&&storyFatherRoot.position.x-Feet.x>initialGap+.15f,"Actual westward footsteps make father fall behind and gradually disappear");
+        float fade=homewardBankFade;var position=Feet;
+        yield return new WaitForSecondsRealtime(.65f);
+        check(Mathf.Abs(fade-homewardBankFade)<.001f&&Vector3.Distance(position,Feet)<.002f,"Standing still holds the riverbank disappearance");
+        if(!mr){
+            yield return PressStoryKey(Key.Escape);float pauseFade=homewardBankFade;
+            yield return new WaitForSecondsRealtime(.4f);
+            check(DongbaInterface.Instance.CurrentPage==DongbaInterface.Page.Pause&&Mathf.Abs(homewardBankFade-pauseFade)<.001f,"Pause freezes the riverbank farewell");
+            yield return PressStoryKey(Key.Escape);
+        }
+        deadline=Time.realtimeSinceStartup+5;
+        while(homewardPhase==HomewardPhase.BankWalking&&Time.realtimeSinceStartup<deadline){HomewardCheckInput(mr,-1);yield return null;}
+        HomewardCheckInput(mr,0);yield return null;yield return null;
+        check(homewardPhase==HomewardPhase.BankLooking&&!ManualStoryDialogueActive&&facing==1&&!storyFatherRoot.gameObject.activeSelf,"Gaolequ stops and turns toward the empty space before asking");
+        deadline=Time.realtimeSinceStartup+4;while(!ManualStoryDialogueActive&&Time.realtimeSinceStartup<deadline)yield return null;
+        check(ManualStoryDialogueActive&&manualStoryLines[0]=="Gaolequ: Father?","His question follows the disappearance and quiet turn");
+        yield return HomewardCheckAdvance(mr);
+        check(homewardPhase==HomewardPhase.BankSilence&&!ManualStoryDialogueActive,"A quiet beat separates the question from the narration");
+        deadline=Time.realtimeSinceStartup+4;while(!ManualStoryDialogueActive&&Time.realtimeSinceStartup<deadline)yield return null;
+        check(ManualStoryDialogueActive&&manualStoryLines[0]=="His father's lost soul had never found its way home.","The soul narration is the final farewell line");
+        yield return HomewardCheckAdvance(mr);
+        check(HomewardForestWalk&&homewardLossSpoken&&!HomewardInputLocked&&!ForestCareAvailable,"Farewell releases ordinary riverbank movement but not repair");
+        var after=Feet;HomewardCheckInput(mr,1);yield return new WaitForSecondsRealtime(.3f);HomewardCheckInput(mr,0);yield return null;
+        check(Feet.x>after.x+.3f&&!storyFatherRoot.gameObject.activeSelf&&homewardBankFade==1,"Backtracking after the loss cannot resurrect the father");
     }
     IEnumerator WalkHomeFromExitForCheck(bool mr,Action<bool,string> check){
         // Real input only. Cross the same river using the existing jump, then approach
@@ -152,7 +196,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             xrSimStick=Vector2.zero;xrSimA=false;
 #endif
         }else EndingKeys();yield return null;yield return null;
-        check(jumpedAcross&&Vector3.Distance(start,Feet)>20,"Actual return input traverses the forest and jumps across the river");
+        check(jumpedAcross&&Vector3.Distance(start,Feet)>8,"Actual return input traverses the forest and jumps across the river");
     }
     IEnumerator HomewardScreenShot(string path){
         yield return new WaitForEndOfFrame();
@@ -187,7 +231,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         float deadline=Time.realtimeSinceStartup+12;
         while(HomewardProgress<.46f&&HomewardReelActive&&Time.realtimeSinceStartup<deadline){xrSimStick=Vector2.left;yield return null;}
         xrSimStick=Vector2.zero;yield return null;yield return null;
-        check(HomewardProgress>.44f&&HomewardFatherAlpha>.02f&&HomewardFatherAlpha<.95f,"MR left stick actually walks and fades the father");
+        check(HomewardProgress>.44f&&HomewardFatherAlpha>.99f,"MR left stick walks with father still present on the manuscript");
         float heldProgress=HomewardProgress,heldAlpha=HomewardFatherAlpha;var heldFeet=Feet;
         yield return new WaitForSecondsRealtime(.6f);
         check(Vector3.Distance(Feet,heldFeet)<.002f&&Mathf.Abs(HomewardProgress-heldProgress)<.001f&&Mathf.Abs(HomewardFatherAlpha-heldAlpha)<.002f,"MR releasing the stick freezes travel and fading");
@@ -199,10 +243,6 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         xrSimStick=Vector2.zero;yield return null;yield return null;
         check(HomewardFatherAlpha<=heldAlpha+.002f,"MR reverse walking cannot make the father return");
         deadline=Time.realtimeSinceStartup+18;
-        while(HomewardReelActive&&!ManualStoryDialogueActive&&Time.realtimeSinceStartup<deadline){xrSimStick=Vector2.left;yield return null;}
-        xrSimStick=Vector2.zero;yield return null;yield return null;
-        check(ManualStoryDialogueActive&&HomewardFatherAlpha<.01f,"MR loss dialogue follows complete disappearance");
-        yield return AdvanceHomewardDialogueMR();deadline=Time.realtimeSinceStartup+18;
         while(HomewardReelActive&&!HomewardRevealing&&Time.realtimeSinceStartup<deadline){xrSimStick=Vector2.left;yield return null;}
         check(HomewardRevealing&&Mathf.Abs(Feet.z-forestReelExit.z)<.01f&&Mathf.Abs(forestReelExit.z-1.25f)<.01f,"MR reenters at the recorded outbound forest position");
         while(HomewardRevealing&&homewardRevealProgress<.45f&&Time.realtimeSinceStartup<deadline){xrSimStick=Vector2.left;yield return null;}
@@ -215,13 +255,14 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         while(HomewardRevealing&&Time.realtimeSinceStartup<deadline){xrSimStick=Vector2.left;yield return null;}
         xrSimStick=Vector2.zero;yield return null;yield return null;
         check(HomewardForestWalk&&Vector3.Distance(Feet,ForestSpawn)>20&&!ForestCareAvailable&&!IsRestorationEnding,"MR returns to the forest exit, not the hearth; repair remains locked");
+        yield return CheckHomewardBankWalk(true,check);
         yield return WalkHomeFromExitForCheck(true,check);
         check(IsRestorationEnding&&!storyFatherRoot.gameObject.activeSelf&&Vector3.Distance(Feet,ForestSpawn)<1.25f&&storyCurtain<.001f,"MR walks and jumps home alone with no second blackout");
         check(damageCount==damageBefore&&careCount==careBefore&&stumps.All(t=>t.health<=0),"MR preserves ecology and original damaged trees");
         check(Vector3.Distance(cam.transform.position,headPosition)<.001f&&Quaternion.Angle(cam.transform.rotation,headRotation)<.01f,"Forest return also preserves headset tracking pose");
         deadline=Time.realtimeSinceStartup+8;while(!ManualStoryDialogueActive&&Time.realtimeSinceStartup<deadline)yield return null;
         yield return AdvanceHomewardDialogueMR();yield return null;yield return null;
-        check(journeyStage==JourneyStage.RestorationPlay&&ForestCareAvailable&&!ForestDamageAvailable,"MR arrival unlocks the existing peaceful restoration chapter");
+        yield return CheckRestorationOffering(true,check);
         yield return shot("04-home-alone");
         xrSimStick=Vector2.zero;xrSimA=xrSimX=xrSimTrigger=false;
     }

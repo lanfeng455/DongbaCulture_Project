@@ -80,7 +80,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         yield return new WaitForSecondsRealtime(3);yield return PressStoryKey(Key.Enter);
         yield return new WaitForSecondsRealtime(3);yield return PressStoryKey(Key.Enter);
         yield return new WaitForSecondsRealtime(.5f);
-        EndingAssert("Dialogue releases actual restoration play",journeyStage==JourneyStage.RestorationPlay&&!ManualStoryDialogueActive&&ForestCareAvailable&&!ForestDamageAvailable);
+        yield return CheckRestorationOffering(false,(ok,message)=>EndingAssert(message,ok));
         EndingAssert("Bilingual goal is actionable and counts actual replants",RestorationObjective().Contains("0/2"));
         DongbaLanguage.Set(DongbaLocale.English,false);yield return null;EndingAssert("English progress uses E on PC",RestorationObjective().Contains("E  Replant"));DongbaLanguage.Set(DongbaLocale.Chinese,false);
         yield return FinishEndingClip();StartEndingClip("02-replant");
@@ -155,7 +155,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         var animal=animals[0];while(animal.health>0)ApplyEcologyHit(animal);animals[1].angry=true;int treeCount=plants.Count;
         BeginRestorationEnding();int kept=damageCount;EndingAssert("Animal-only damage does not fabricate stumps",RestorationRequiredReplants==0&&plants.Count==treeCount&&!animals[1].angry);
         SkipCurrentSegment();yield return null;yield return null;
-        EndingAssert("Skip only ends arrival; no score awarded",journeyStage==JourneyStage.RestorationPlay&&damageCount==kept&&careCount==0&&!ManualStoryDialogueActive);
+        EndingAssert("Skip only ends arrival and waits for axe offering; no score awarded",RestorationOfferingActive&&!ForestCareAvailable&&damageCount==kept&&careCount==0&&!ManualStoryDialogueActive);
         EndingAssert("No-stump goal points at caring for life, not absent stumps",!RestorationObjective().Contains("树桩")&&!RestorationObjective().Contains("stump"));
         yield return PressStoryKey(Key.R);yield return new WaitForSecondsRealtime(.2f);EndingAssert("Restart requires confirmation",IsRestorationEnding&&DongbaInterface.GameplayBlocked);DongbaInterface.Instance.Close();RestartFromInterface();yield return null;
         EndingAssert("Confirmed restart clears all ending state",!IsRestorationEnding&&restorationStumps.Count==0&&!RestorationWildlifeInFlight&&Balance==0&&!endingAcknowledged);

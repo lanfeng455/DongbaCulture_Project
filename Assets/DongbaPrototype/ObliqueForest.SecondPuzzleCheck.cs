@@ -148,6 +148,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return SecondAdvance(keyboard,3);
         var halves=(IList)SecondField(puzzle,"m_halves");
         SecondAssert(halves.Count==2,"Real axe/nut trigger splits fruit into two pushable halves");
+        SecondAssert(puzzle.NutSplitFeedbackCount==1&&puzzle.NutSplitSoundReady,"Actual SplitNut plays one preloaded shell contact, after the halves appear");
         if(halves.Count!=2){yield return SecondShot("failed-fruit-split");Application.Quit(1);yield break;}
         var pushedHalf=(Transform)SecondField(halves[0],"Root");
         var pushedBody=pushedHalf.GetComponent<Rigidbody>();PutBody(pushedBody,new Vector3(58,pushedBody.position.y,-5));

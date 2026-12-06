@@ -51,8 +51,10 @@ public sealed partial class DongbaLanguageSwitch : MonoBehaviour {
     void OnDestroy(){if(Instance!=this)return;DongbaLanguage.Changed-=Refresh;SceneManager.sceneLoaded-=BindScene;Instance=null;}
     void Refresh(){label.text=DongbaLanguage.Chinese?"<b>中文</b> / EN   · F8":"中文 / <b>EN</b>   · F8";}
     void Update(){
-        if(!DongbaInterface.GameplayBlocked&&DialogueAdvanceInput.GameplayInputBlocked)return;
+        // Language switching remains available on the same subtitle during dialogue.
         bool pressed=Keyboard.current!=null&&Keyboard.current.f8Key.wasPressedThisFrame;
+        if(pressed){DongbaLanguage.Set(DongbaLanguage.Chinese?DongbaLocale.English:DongbaLocale.Chinese);return;}
+        if(!DongbaInterface.GameplayBlocked&&DialogueAdvanceInput.GameplayInputBlocked)return;
         var mouse=Mouse.current;
         if(SwitchCanvas.enabled&&mouse!=null&&mouse.leftButton.wasPressedThisFrame&&RectTransformUtility.RectangleContainsScreenPoint(HitRect,mouse.position.ReadValue(),null))pressed=true;
         if(pressed)DongbaLanguage.Set(DongbaLanguage.Chinese?DongbaLocale.English:DongbaLocale.Chinese);

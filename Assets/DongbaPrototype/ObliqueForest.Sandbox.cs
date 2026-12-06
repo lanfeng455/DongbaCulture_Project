@@ -2,12 +2,16 @@ using UnityEngine;
 namespace DongbaPrototype { public partial class ObliqueForest {
     // Both entries share the same forest, interactions and ecology; only story ownership changes.
     public void StartForestMode(bool story) {
+        SaveSandboxNow();
+        sandboxSaveSession=false;
+        sandboxSaveAt=-1;
         StoryModeEnabled=story;
         if(story&&storyFatherRoot==null)CreateStoryFather();
         RestartRun();
         if(XRTrackingControlsCamera)openingSurveyAge=OpeningSurveySeconds;
         if(!story)storyOpeningState=StoryOpeningState.Off;
         xrHelpOpen=false;
+        if(!story)BeginSandboxSaveSession();
     }
     string SandboxState => DongbaInterface.Choose(
         ecologyVisual<-.66f?"Withering":ecologyVisual<-.12f?"Under strain":Balance>=FlourishThreshold?"Flourishing":Balance>0?"Growing":"A living forest",

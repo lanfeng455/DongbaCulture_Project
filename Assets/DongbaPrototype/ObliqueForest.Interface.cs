@@ -7,7 +7,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     Being resultTarget;string resultText,lastObjective;float resultUntil,objectiveChangedAt;
     bool taughtMove,taughtJump,taughtAxe,taughtCare,endingAcknowledged;Vector3 tutorialOrigin;
     Image boarHealthFill;int lastBoarHealth=6;float boarHurtAt=-10;
-    bool ForestCinematic=>fatherIntroActive||ManualStoryDialogueActive||NarrativeInputLocked||RestorationArrivalLocked||AfterCaptureLocked||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.BoarPass||storyOpeningState==StoryOpeningState.CaptureBeat||storyCurtain>.01f||(noticeTime>0&&!string.IsNullOrEmpty(notice));
+    bool ForestCinematic=>RestorationAxePlacing||fatherIntroActive||ManualStoryDialogueActive||HomewardBankLocked||NarrativeInputLocked||RestorationArrivalLocked||AfterCaptureLocked||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.BoarPass||storyOpeningState==StoryOpeningState.CaptureBeat||storyCurtain>.01f||(noticeTime>0&&!string.IsNullOrEmpty(notice));
     bool InterfaceExploring=>!ForestCinematic&&!DongbaInterface.GameplayBlocked;
     public string InterfaceChapterNumber=>!StoryModeEnabled?"~":(IsRestorationEnding||HomewardReelActive)?"III":journeyStage>=JourneyStage.Captured?"II":"I";
     public string InterfaceChapter=>!StoryModeEnabled?DongbaInterface.Choose("SANDBOX MODE","沙盒模式"):(IsRestorationEnding||HomewardReelActive)?DongbaInterface.Choose("THE RETURN","归来"):journeyStage>=JourneyStage.Captured?DongbaInterface.Choose("THE JOURNEY","寻父"):DongbaInterface.Choose("THE HUNT","入林");
@@ -18,6 +18,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     public void RestartFromInterface(){StartForestMode(StoryModeEnabled);}
     void ResetInterfaceRun(){taughtMove=taughtJump=taughtAxe=taughtCare=endingAcknowledged=false;tutorialOrigin=ForestSpawn;resultTarget=null;resultText="";lastObjective=null;lastBoarHealth=6;boarHurtAt=-10;}
     void Care(){
+        if(TryPlaceRestorationAxe())return;
         if(!ForestCareAvailable)return;
         var target=NearestForestInteraction();if(target==null)return;
         int oldHealth=target.health,oldAge=target.age,oldCount=animals.Count;bool oldCultivated=target.cultivated;
@@ -42,6 +43,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         if(jump)taughtJump=true;if(attack)taughtAxe=true;
     }
     void RefreshInteractionCard(bool headset=false,bool allowed=true){
+        if(RefreshRestorationOfferingPrompt(headset,allowed))return;
         bool visible=allowed&&!NatureEditorOpen&&!NatureWelcomeVisible&&InterfaceExploring&&!AfterCapturePeaceful&&eastPaperProgress<=0&&ForestTargetAvailable(interactionTarget);
         promptPanel.SetActive(visible);selectionRing.gameObject.SetActive(visible);
         if(!visible)return;
@@ -101,7 +103,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             else if(!taughtJump&&Mathf.Abs(Feet.x-RiverX(Feet.z))<4)hint="SPACE   Jump across the river";
             else if(!taughtAxe&&journeyStage==JourneyStage.Hunting)hint="J   Swing the axe";
             else if(!taughtCare&&!StoryModeEnabled)hint="Approach a plant or animal, then press E to care.";
-            else if(!taughtCare&&IsRestorationEnding)hint=RestorationRequiredReplants>0?"Approach a stump, then press E to replant.":"Approach a plant or animal, then press E to care.";
+            else if(!taughtCare&&ForestCareAvailable&&IsRestorationEnding)hint=RestorationRequiredReplants>0?"Approach a stump, then press E to replant.":"Approach a plant or animal, then press E to care.";
         }
         if(firstStepHint!=null)firstStepHint.text=hint;uiCoreHints.SetActive(hint.Length>0);
         if(uiBoarPlate!=null&&(!explore||DongbaInterface.GameplayBlocked))uiBoarPlate.SetActive(false);

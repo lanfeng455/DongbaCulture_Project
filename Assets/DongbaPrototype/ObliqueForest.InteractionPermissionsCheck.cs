@@ -54,11 +54,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         BeginRestorationEnding();
         check(!ForestCareAvailable&&!ForestDamageAvailable,"Return arrival keeps both actions locked through dialogue");
         float until=Time.realtimeSinceStartup+15;
-        while(journeyStage!=JourneyStage.RestorationPlay&&Time.realtimeSinceStartup<until){
+        while(journeyStage!=JourneyStage.RestorationOffering&&Time.realtimeSinceStartup<until){
             if(ManualStoryDialogueActive){forestSubtitles.CompleteCurrentLine();AdvanceManualStoryDialogue();}
             yield return null;
         }
-        check(journeyStage==JourneyStage.RestorationPlay&&ForestCareAvailable&&!ForestDamageAvailable,"Actual return dialogue completion unlocks restoration and puts axe away");
+        yield return CheckRestorationOffering(XRTrackingControlsCamera,check);
         yield return null;yield return null;
         player.position=tree.home;lastDryPosition=Feet;interactionTarget=null;
         int before=careCount;yield return PressForestPermissionKey(Key.E);
