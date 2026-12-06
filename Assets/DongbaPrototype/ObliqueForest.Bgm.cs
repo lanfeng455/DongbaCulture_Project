@@ -174,6 +174,8 @@ public partial class ObliqueForest {
         if(diff>1500&&len-diff>1500)stem.timeSamples=target;
     }
 
+    public void StopForestBgmFromStory(){if(forestBgmPlaying)StopForestBgm();}
+
     void StopForestBgm(){
         if(!forestBgmReady)return;
         if(forestBgmMain!=null){forestBgmMain.Stop();forestBgmMain.volume=0;}

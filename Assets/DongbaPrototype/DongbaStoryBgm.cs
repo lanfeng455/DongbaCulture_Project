@@ -60,7 +60,18 @@ public sealed class DongbaStoryBgm : MonoBehaviour {
         if (slotA == null || slotB == null) return;
         float dt = Mathf.Min(0.05f, Time.unscaledDeltaTime);
 
+        // Keep legacy scene AudioManager's BGS & SE untouched, but mute its BGM channel
+        // so dialogue/scene cues in Beat 2-6 never layer a second BGM over DongbaStoryBgm.
+        var legacyAudio = global::AudioManager.Instance;
+        if (legacyAudio != null) {
+            if (legacyAudio.BgmVolume > 0f) legacyAudio.BgmVolume = 0f;
+            if (!string.IsNullOrEmpty(legacyAudio.CurrentBgmName)) legacyAudio.StopBgm(0.1f);
+        }
+
         EvaluateDesiredTrack(out string desiredKey, out float targetVol);
+        if (!string.IsNullOrEmpty(desiredKey) && forest != null && !forest.enabled) {
+            forest.StopForestBgmFromStory();
+        }
 
         if (desiredKey != currentTrackKey) {
             currentTrackKey = desiredKey;
