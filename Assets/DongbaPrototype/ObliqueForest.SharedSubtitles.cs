@@ -7,6 +7,8 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     DialogueDisplay forestSubtitles;
     string forestSubtitleKey;
     Text forestSubtitleAdvance;
+    bool forestSubtitleAtTop;
+    bool ForestSubtitleCoveringTop=>forestSubtitleAtTop&&forestSubtitles!=null&&forestSubtitles.SubtitlePanel!=null&&forestSubtitles.SubtitlePanel.gameObject.activeInHierarchy;
     void EnsureForestSubtitles(){
         if(forestSubtitles!=null)return;
         forestSubtitles=DialogueDisplay.Instance;
@@ -20,7 +22,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     void RefreshForestSubtitles(){
         if(OpeningSurveyActive){if(forestSubtitleKey!=null&&forestSubtitles!=null)forestSubtitles.HideDialogue();forestSubtitleKey=null;if(fatherIntroPanel!=null)fatherIntroPanel.SetActive(false);if(forestSubtitleAdvance!=null)forestSubtitleAdvance.gameObject.SetActive(false);return;}
         if(!UseSharedSubtitles&&!fatherIntroActive&&!ManualStoryDialogueActive){if(forestSubtitleKey!=null)ResetForestSubtitles();if(afterCaptureCaption!=null)afterCaptureCaption.enabled=true;return;}
-        EnsureForestSubtitles();forestSubtitles.SetExternalManualAdvance(StoryModeEnabled&&(fatherIntroActive||ManualStoryDialogueActive));forestSubtitles.SetPaperPresentation(journeyStage==JourneyStage.ScrollWalk||eastPaperProgress>.5f||(reelPlayerStyled&&journeyReelGroup!=null&&journeyReelGroup.alpha>.25f),StoryModeEnabled&&(fatherIntroActive||ManualStoryDialogueActive));string speaker="",content="";bool actionAside=false;
+        EnsureForestSubtitles();forestSubtitles.SetExternalManualAdvance(StoryModeEnabled&&(fatherIntroActive||ManualStoryDialogueActive));forestSubtitleAtTop=journeyStage==JourneyStage.ScrollWalk||eastPaperProgress>.5f||(reelPlayerStyled&&journeyReelGroup!=null&&journeyReelGroup.alpha>.25f);forestSubtitles.SetPaperPresentation(forestSubtitleAtTop,StoryModeEnabled&&(fatherIntroActive||ManualStoryDialogueActive));string speaker="",content="";bool actionAside=false;
         if(StoryModeEnabled){
             if(ManualStoryDialogueActive){SplitStoryLine(manualStoryLines[manualStoryIndex],out speaker,out content);}
             else if(fatherIntroActive){

@@ -116,6 +116,7 @@ public partial class ReelPortalHost:MonoBehaviour {
         handoffBrain=null;
     }
     IEnumerator RestartForestSession(){
+        RescueFatherCutscene.AbortActive();
         directContinuation=false;restarting=true;if(entryRoutine!=null){StopCoroutine(entryRoutine);entryRoutine=null;}
         UnsubscribeCompletion();StopPreparation();RestoreCameraOwnership();ReleaseMRStage();
         // An asynchronous load cannot be cancelled. Finish activation before unloading;
@@ -266,17 +267,32 @@ public partial class ReelPortalHost:MonoBehaviour {
         DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,true);
         if(puzzle1Exit==null)yield return new WaitForSeconds(1);
         if(controller!=null){controller.SetStageMovementLock(true);controller.enabled=false;}
-        start=ActorRect(destinationCamera,destination);BeginOverlay(destinationCamera,destination);destination.forceRenderingOff=true;UnsubscribeCompletion();
         restorationRequested|=level.name=="Beat_6 Bird God";
+        if(restorationRequested){
+            // Post-mist Rescue-Father micro-cutscene: fade to black -> three lamps light -> Gaolequ & Father appear -> reveal Homeward Scroll.
+            UnsubscribeCompletion();
+            var cutscene=RescueFatherCutscene.Create(forest,false);
+            yield return cutscene.FadeToBlack(1.0f);
+            var unloadRescue=SceneManager.UnloadSceneAsync(level);while(!unloadRescue.isDone)yield return null;
+            level=default;preloadedScene=null;preparedDialogue=null;preparedRoots.Clear();StopPreparation();
+            SceneManager.SetActiveScene(forestScene);foreach(var root in hiddenRoots)if(root!=null)root.SetActive(true);hiddenRoots.Clear();if(forestDialogue!=null)forestDialogue.RestoreAfterSceneHandoff();
+            forest.SetReelActorScale(1);forest.SetReelTransitionFocus(0);resume?.Invoke();
+            forest.enabled=true;forest.BeginHomewardReel(false,true);
+            yield return null;yield return new WaitForEndOfFrame();
+            yield return cutscene.PlayLampsReunionAndReveal(forest);
+            InLevel=false;busy=false;entryRoutine=null;resume=null;forest.RefreshLanguagePresentation();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
+            yield break;
+        }
+        start=ActorRect(destinationCamera,destination);BeginOverlay(destinationCamera,destination);destination.forceRenderingOff=true;UnsubscribeCompletion();
         var unload=SceneManager.UnloadSceneAsync(level);while(!unload.isDone)yield return null;
         level=default;preloadedScene=null;preparedDialogue=null;preparedRoots.Clear();StopPreparation();
         SceneManager.SetActiveScene(forestScene);foreach(var root in hiddenRoots)if(root!=null)root.SetActive(true);hiddenRoots.Clear();if(forestDialogue!=null)forestDialogue.RestoreAfterSceneHandoff();
         forest.SetReelActorScale(1);forest.SetReelTransitionFocus(0);resume?.Invoke();yield return null;yield return new WaitForEndOfFrame();
-        forest.enabled=false;yield return MatchActor(start,sourceCamera,source,false);forest.enabled=true;InLevel=false;busy=false;entryRoutine=null;resume=null;if(restorationRequested)forest.BeginHomewardReel();forest.RefreshLanguagePresentation();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
+        forest.enabled=false;yield return MatchActor(start,sourceCamera,source,false);forest.enabled=true;InLevel=false;busy=false;entryRoutine=null;resume=null;forest.RefreshLanguagePresentation();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
     }
     void ReleaseTextures(){destinationBackdrop.texture=backdrop.texture=fromActor.texture=toActor.texture=null;foreach(var texture in new[]{backgroundTexture,destinationBackgroundTexture,fromTexture,toTexture})if(texture!=null){texture.Release();Destroy(texture);}backgroundTexture=destinationBackgroundTexture=fromTexture=toTexture=null;}
     // Final rescue hook: return to the shared reel first, then walk home before restoration.
     public void ReturnToForestForRestoration(){if(!InLevel)return;restorationRequested=true;completed=true;}
     void OnCompleted(){completed=true;}
-    void OnDestroy(){ReleaseMRStage();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);UnsubscribeCompletion();RestoreCameraOwnership();SceneManager.sceneLoaded-=ParkPreparedScene;ReleaseTextures();if(snapshotMaterial!=null)Destroy(snapshotMaterial);}
+    void OnDestroy(){RescueFatherCutscene.AbortActive();ReleaseMRStage();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);UnsubscribeCompletion();RestoreCameraOwnership();SceneManager.sceneLoaded-=ParkPreparedScene;ReleaseTextures();if(snapshotMaterial!=null)Destroy(snapshotMaterial);}
 }}

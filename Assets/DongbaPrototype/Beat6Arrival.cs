@@ -13,6 +13,7 @@ public sealed class Beat6Arrival : MonoBehaviour {
     public bool HasFinished => HasStarted && !sequence.SequenceRunning;
     IEnumerator Start(){
         sequence=GetComponent<StorySequencePlayer>();
+        if(GetComponent<Beat6CameraTransition>()==null)gameObject.AddComponent<Beat6CameraTransition>();
         // All authored players, registries and the dialogue display finish Start first.
         yield return null;
         while(isActiveAndEnabled){

@@ -32,6 +32,11 @@ namespace Ivan.Puzzle
         public string Instruction => instruction == null ? "" : instruction.text;
         public RectTransform HintCard => instruction == null ? null : instruction.transform.parent as RectTransform;
         public int LearnedClueCount => ((learnedClues & HeightClue) != 0 ? 1 : 0) + ((learnedClues & GazeClue) != 0 ? 1 : 0);
+        public bool HasHeightClue => (learnedClues & HeightClue) != 0;
+        public bool HasGazeClue => (learnedClues & GazeClue) != 0;
+        public bool HasSplit => director != null && director.HasSplit;
+        public bool IsCompleted => director != null && director.IsCompleted;
+        public bool ExitReady => exitJourney != null && exitJourney.ExitReady && !exitJourney.HasExited;
 
         sealed class CaveLight
         {
@@ -120,6 +125,8 @@ namespace Ivan.Puzzle
             title = DongbaUIStyle.Label("Remembered words", card, "", new Vector2(18, -12), new Vector2(338, 26), 16);
             title.color = DongbaUIStyle.Muted;
             instruction = DongbaUIStyle.Label("Learned clues", card, "", new Vector2(18, -43), new Vector2(338, 102), 20);
+            // Unified DongbaPuzzleObjectiveHUD owns the top-left bookmark card so every level shares identical UI.
+            card.gameObject.SetActive(false);
             var strip = DongbaUIStyle.Rect("Controls", root.transform, Vector2.zero, Vector2.zero, new Vector2(30, 24), new Vector2(660, 43));
             DongbaUIStyle.Plate(strip, new Color(1, 1, 1, .91f));
             controls = DongbaUIStyle.Label("Keys", strip, "", new Vector2(16, -8), new Vector2(628, 30), 18);

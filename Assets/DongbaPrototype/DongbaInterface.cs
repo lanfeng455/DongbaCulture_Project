@@ -184,7 +184,7 @@ public sealed partial class DongbaInterface : MonoBehaviour {
             }
             int row=0;for(int i=0;i<keys.Length;i++){
                 if(puzzle&&keys[i]=="TAB")continue;
-                if(Sandbox&&i==4){keys[i]="B";en[i]="Nature invitations / Ctrl+Z undo";zh[i]="自然邀请 / Ctrl+Z 撤销";}
+                if(Sandbox&&i==4){keys[i]="B / P";en[i]="Invite & arrange / Take photo";zh[i]="邀万物入画 / 林间留影（拍照）";}
                 if(Sandbox&&i==5){en[i]="Expand / fold forest note";zh[i]="展开 / 收起林间札记";}
                 if(Sandbox&&i==9){en[i]="Restart the forest";zh[i]="重新开始森林";}
                 var badge=DongbaUIStyle.Rect("Key "+keys[i],menuPage,new Vector2(0,1),new Vector2(0,1),new Vector2(40,-153-row*39),new Vector2(86,34));DongbaUIStyle.Plate(badge,new Color(.88f,.85f,.77f));

@@ -36,6 +36,7 @@ namespace Ivan.Puzzle
 
         private int m_count;
         private readonly HashSet<int> m_collected = new();
+        private static AudioClip s_fallbackReceiveClip;
 
         public int Count => m_count;
         public int RequiredCount => m_requiredCount;
@@ -67,6 +68,7 @@ namespace Ivan.Puzzle
             m_count++;
 
             m_onReceived?.Invoke();
+            EnsureReceiveFeedback();
             Progress?.Invoke(m_count, m_requiredCount);
             Debug.Log($"[PushCollector] {name} 收到 {collectible.name}（{m_count}/{m_requiredCount}）", this);
 
@@ -88,6 +90,34 @@ namespace Ivan.Puzzle
         {
             m_count = 0;
             m_collected.Clear();
+        }
+
+        private void EnsureReceiveFeedback()
+        {
+            // Guarantee audible reception feedback (e.g. pine nuts delivered to squirrel)
+            // even if the scene AudioSource resource is quiet or missing a direct clip binding.
+            if (string.Equals(m_acceptsKind, "Nut", StringComparison.OrdinalIgnoreCase))
+            {
+                if (s_fallbackReceiveClip == null)
+                {
+                    s_fallbackReceiveClip = Resources.Load<AudioClip>("Audio/ForestSfx/feed");
+                }
+                var source = GetComponent<AudioSource>();
+                if (source == null)
+                {
+                    source = gameObject.AddComponent<AudioSource>();
+                    source.playOnAwake = false;
+                    source.spatialBlend = 0f;
+                }
+                if (s_fallbackReceiveClip != null)
+                {
+                    source.PlayOneShot(s_fallbackReceiveClip, 0.85f);
+                }
+                else if (!source.isPlaying && (source.clip != null || source.resource != null))
+                {
+                    source.Play();
+                }
+            }
         }
 
         private void EnsureTrigger()

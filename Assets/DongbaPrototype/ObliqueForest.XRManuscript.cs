@@ -62,8 +62,14 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         XRTextBox(xrPanelStatus,26,-6,218,50,27);XRHeadingText(xrPanelStatus,27);
         foreach(Transform child in xrControlsTab)if(child.name=="Ink rule / interface")XRRect((RectTransform)child,16,-14,3,36);
 
+        xrRiverHint=UIBlock("PICO river jump hint",forestCanvas.transform,new Vector2(0,1),new Vector2(0,1),new Vector2(420,-510),new Vector2(530,64));
+        QuietPaper(xrRiverHint,.98f);DongbaUIStyle.Stroke(xrRiverHint,new Vector2(16,-14),new Vector2(4,36),uiAccent);
+        xrRiverHintText=UILabel("River jump label",xrRiverHint,new Vector2(0,1),new Vector2(0,1),new Vector2(32,-10),new Vector2(480,44),26,"");
+        XRReadingText(xrRiverHintText,26);xrRiverHintText.alignment=TextAnchor.MiddleLeft;
+        xrRiverHint.gameObject.SetActive(false);
+
         xrHelpNote=DongbaUIStyle.OpenManuscript(forestCanvas.transform,"PICO open controls manuscript",new Vector2(.5f,1),new Vector2(0,-350),out xrBookStory,out xrBookMenu);
-        var caption=DongbaUIStyle.Label("Page caption",xrBookMenu,N("FOREST OF GLYPHS / DONGBA","象形之森 / 东巴"),new Vector2(34,-22),new Vector2(564,42),24);XRReadingText(caption,24);caption.color=uiMuted;
+        xrBookCaption=DongbaUIStyle.Label("Page caption",xrBookMenu,N("FOREST OF GLYPHS / DONGBA","象形之森 / 东巴"),new Vector2(34,-22),new Vector2(564,42),24);XRReadingText(xrBookCaption,24);xrBookCaption.color=uiMuted;
         xrGuideTitle=DongbaUIStyle.Label("Controls heading",xrBookMenu,"",new Vector2(34,-62),new Vector2(564,68),38);XRHeadingText(xrGuideTitle,38);
         DongbaUIStyle.Stroke(xrBookMenu,new Vector2(34,-129),new Vector2(564,2),new Color(.33f,.23f,.13f,.55f));
         for(int i=0;i<xrGuideKeys.Length;i++){
@@ -74,12 +80,19 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         }
         xrGuideBack=DongbaUIStyle.Label("Close the book",xrBookMenu,"",new Vector2(52,-590),new Vector2(536,56),27);XRHeadingText(xrGuideBack,27);xrGuideBack.color=uiAccent;
         DongbaUIStyle.Stroke(xrBookMenu,new Vector2(34,-601),new Vector2(4,28),uiAccent);
-        foreach(var panel in new[]{xrObjectiveNote,xrContextNote,xrHealthNote,xrControlsTab,xrHelpNote})XRStyleGraphics(panel);
+        foreach(var panel in new[]{xrObjectiveNote,xrContextNote,xrHealthNote,xrControlsTab,xrRiverHint,xrHelpNote})XRStyleGraphics(panel);
         RefreshXRBook();
+    }
+    void RefreshXRRiverHint(bool visible){
+        if(xrRiverHint==null)return;
+        bool show=visible&&!AfterCapturePeaceful&&jumpAge<0&&Mathf.Abs(Feet.x-RiverX(Feet.z))<3.4f;
+        xrRiverHint.gameObject.SetActive(show);
+        if(show)xrRiverHintText.text=N("A   Jump across the river","A   跳过河流");
     }
     void RefreshXRChapter(bool visible){
         string value=StoryModeEnabled?QuietStoryObjective():SandboxNote;
-        xrObjectiveNote.gameObject.SetActive(visible&&!string.IsNullOrEmpty(value)&&!(journeyStage==JourneyStage.RestorationComplete&&endingAcknowledged));
+        if(StoryModeEnabled&&journeyStage==JourneyStage.RestorationComplete&&endingAcknowledged)value=SandboxNote;
+        xrObjectiveNote.gameObject.SetActive(visible&&!string.IsNullOrEmpty(value));
         var localized=DongbaLanguage.Text(value);int split=localized.IndexOf('\n');
         journeyObjective.text=split>=0?localized.Substring(0,split):localized;
         objectiveDetail.text=split>=0?localized.Substring(split+1):"";
@@ -109,9 +122,10 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             }
             XRStyleGraphics(xrBookStory);
         }
+        if(xrBookCaption!=null)xrBookCaption.text=N("FOREST OF GLYPHS / DONGBA","象形之森 / 东巴");
         xrGuideTitle.text=N("Controls","操作说明");xrGuideBack.text=N("B   Back to the forest","B   回到森林");
         string[] keys={N("L stick","左摇杆"),"A",N("L trigger","左扳机"),N("R trigger","右扳机"),N("R click","按右摇杆"),"X",N("Hold Y","按住 Y"),N("Hold R trig","长按右扳机"),N("Hold A","按住 A")};
-        string[] actions={N("Move","移动"),N("Jump / dialogue","跳跃／继续对白"),ForestDamageAvailable?N("Chop / attack","砍伐／攻击"):N("Axe put away","此阶段收起斧头"),ForestCareAvailable?N("Care / replant / feed","照料／补种／喂养"):N("Care on your return","归来后解锁培育"),N("Chinese / English","切换中英"),StoryModeEnabled?N("Invitations: sandbox only","自然邀请：沙盒开放"):N("Invite & arrange","邀万物入画"),N("Reposition the forest","重新放置森林"),N("Switch mode (reset)","切换模式（重置）"),N("Restart this run","重新开始本局")};
+        string[] actions={N("Move","移动"),N("Jump / dialogue","跳跃／继续对白"),ForestDamageAvailable?N("Chop / attack","砍伐／攻击"):N("Axe put away","此阶段收起斧头"),ForestCareAvailable?N("Care / replant / feed","照料／补种／喂养"):N("Care on your return","归来后解锁培育"),N("Chinese / English","切换中英"),StoryModeEnabled?N("Invitations: sandbox only","自然邀请：沙盒开放"):N("Invite (L grip: photo)","邀入画（左握留影）"),N("Reposition the forest","重新放置森林"),N("Switch mode (reset)","切换模式（重置）"),N("Restart this run","重新开始本局")};
         for(int i=0;i<keys.Length;i++){xrGuideKeys[i].text=keys[i];xrGuideRows[i].text=actions[i];}
     }
 }}

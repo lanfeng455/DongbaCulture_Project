@@ -25,7 +25,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         homewardRevealPage=HomewardScrollPosition;homewardRevealProgress=0;
         if(!forestReelExitRecorded){forestReelExit=new Vector3(35,0,0);forestReelExitRecorded=true;}
         player.position=forestReelExit;lastDryPosition=Feet;reelLastFeet=Feet;
-        homewardPhase=HomewardPhase.Returning;eastPaperProgress=0;
+        homewardPhase=HomewardPhase.Returning;eastPaperProgress=0;RestoreRetreatHiddenRenderers();
         if(eastPaperContinuation!=null)eastPaperContinuation.SetActive(false);
         storyCurtain=0;storyCurtainImage.color=Color.clear;
         ApplyHomewardReturnCamera();

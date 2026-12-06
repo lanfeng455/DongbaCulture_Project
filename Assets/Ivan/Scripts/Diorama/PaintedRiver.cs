@@ -128,6 +128,15 @@ namespace Ivan.Diorama
             return Mathf.Abs(local.y - CenterlineLocalY(local.x)) < m_blockingHalfWidth;
         }
 
+        // 世界点是否靠近河岸（用于提示按空格跳过河流）
+        public bool NearBank(Vector3 worldPoint, float extraWidth = 2.4f)
+        {
+            Vector3 local = transform.InverseTransformPoint(worldPoint);
+            float margin = m_blockingHalfWidth + extraWidth;
+            if (local.x < -m_length * 0.5f - margin || local.x > m_length * 0.5f + margin) return false;
+            return Mathf.Abs(local.y - CenterlineLocalY(local.x)) < m_blockingHalfWidth + extraWidth;
+        }
+
         // 河心线在本地空间的横向位置：x 沿流向，y 跨流向（父物体平贴后即世界 x/z）。
         // 烘焙窗口用同一公式画贴图，两边必须保持一致
         public float CenterlineLocalY(float localX)

@@ -59,7 +59,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         journeyObjective=UILabel("Objective",panel,new Vector2(0,1),new Vector2(0,1),new Vector2(69,-46),new Vector2(356,43),26,"");DongbaUIStyle.Serif(journeyObjective);
         objectiveDetail=UILabel("Objective detail",panel,new Vector2(0,1),new Vector2(0,1),new Vector2(71,-95),new Vector2(349,42),18,"");objectiveDetail.color=DongbaUIStyle.Muted;
         var mark=UILabel("Expand chapter note",panel,new Vector2(0,1),new Vector2(0,1),new Vector2(407,-15),new Vector2(22,25),18,"−");mark.color=uiAccent;
-        chapterTab=panel.gameObject.AddComponent<DongbaChapterTab>();chapterTab.Initialize(panel,(RectTransform)hudHealth.transform.parent,ribbon,journeyObjective,objectiveDetail,mark);
+        chapterTab=panel.gameObject.AddComponent<DongbaChapterTab>();chapterTab.Initialize(panel,(RectTransform)hudHealth.transform.parent,ribbon,journeyObjective,objectiveDetail,mark,true);
     }
     RectTransform CreateQuietDialogue(string name,out Text speaker,out Text content,out Text advance,out Text progress){
         var panel=UIBlock(name,forestCanvas.transform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,28),new Vector2(1000,160));QuietPaper(panel,.98f);
@@ -76,6 +76,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     string QuietStoryObjective(){
         if(IsRestorationEnding)return RestorationObjective();
         if(HomewardForestWalk)return N("Return to the hearth\nFollow the familiar riverbank home.","回到火塘旁\n沿熟悉的河岸回家。");
+        if(HomewardReelActive)return N("Bring Father home\nWalk west along the scroll together.","携父归家\n沿卷轴向西一起回家。");
         switch(journeyStage){
             case JourneyStage.Hunting:return HuntingResourceObjective();
             case JourneyStage.BoarPass:return "A great boar crosses the river.";
@@ -84,7 +85,10 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             case JourneyStage.Leaving:return "Head home together\nCross back to the western bank.";
             case JourneyStage.ReturnForKnife:return "Wait for Father\nHe has gone back for his knife.";
             case JourneyStage.Captured:return "Father has been taken.";
+            case JourneyStage.WaitingAtHearth:return N("Wait beside the hearth\nThree days and nights pass.","守在火塘旁\n等待父亲归来。");
+            case JourneyStage.Realization:return N("Father has not returned\nPrepare to head east and find him.","父亲迟迟未归\n动身向东寻找父亲。");
             case JourneyStage.EastJourney:return "Find Father\nFollow the woods eastward.";
+            case JourneyStage.ScrollTransition:
             case JourneyStage.ScrollWalk:return "The rescue journey\nContinue east within the scroll.";
             default:return "";
         }

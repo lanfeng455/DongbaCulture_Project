@@ -51,7 +51,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     bool RefreshRestorationOfferingPrompt(bool headset,bool allowed){
         if(!RestorationOfferingActive)return false;
         bool visible=allowed&&InterfaceExploring&&NearRestorationHearth&&!restorationAxePlacing;
-        promptPanel.SetActive(visible);selectionRing.gameObject.SetActive(visible);
+        promptPanel.SetActive(visible);selectionRing.gameObject.SetActive(visible&&!photoCapturing);
         if(!visible)return true;
         selectionRing.position=HearthPosition;
         if(interactionGlyph!=null)interactionGlyph.sprite=Get("axe_glyph");

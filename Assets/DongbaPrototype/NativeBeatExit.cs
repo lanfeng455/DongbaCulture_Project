@@ -44,6 +44,8 @@ public sealed class NativeBeatExit:MonoBehaviour {
         hint=go.GetComponent<CanvasGroup>();hint.alpha=0;hint.blocksRaycasts=false;hint.interactable=false;
         var card=DongbaUIStyle.Rect("Road ahead",go.transform,new Vector2(0,1),new Vector2(0,1),new Vector2(30,-26),new Vector2(374,96));DongbaUIStyle.Plate(card,new Color(1,1,1,.88f));
         hintText=DongbaUIStyle.Label("Continue east",card,"",new Vector2(20,-20),new Vector2(334,58),24);
+        // Unified DongbaPuzzleObjectiveHUD renders this exit guidance in the shared bookmark card.
+        card.gameObject.SetActive(false);
     }
     void OnEnable(){if(!gates.Contains(this))gates.Add(this);}void OnDisable(){gates.Remove(this);}
     public static bool Blocks(Scene scene,Vector3 p,float radius){foreach(var gate in gates)if(gate.configured&&gate.gameObject.scene==scene&&!gate.Ready&&p.x>gate.exitX-radius)return true;return false;}

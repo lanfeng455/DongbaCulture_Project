@@ -48,7 +48,17 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             var feetBefore=Feet;
             // Integration-only simulation: emit the real completion event, not a claim of solving the puzzle.
             if(rescueEnding){
-                reelPortalHost.ReturnToForestForRestoration();age=0;while(reelPortalHost.IsBusy&&age<20){age+=Time.unscaledDeltaTime;yield return null;}
+                bool sawLamps=false,sawReunion=false;
+                System.Action<string> onMilestone=stage=>{
+                    if(stage=="lamps-lit"){sawLamps=true;WriteJourneyFrame(folder+"/rescue-lamps-lit.png");}
+                    else if(stage=="reunion-peak"){sawReunion=true;WriteJourneyFrame(folder+"/rescue-reunion-peak.png");}
+                };
+                RescueFatherCutscene.OnVerificationMilestone+=onMilestone;
+                try{
+                    reelPortalHost.ReturnToForestForRestoration();age=0;while(reelPortalHost.IsBusy&&age<20){age+=Time.unscaledDeltaTime;yield return null;}
+                }finally{RescueFatherCutscene.OnVerificationMilestone-=onMilestone;}
+                yield return new WaitForEndOfFrame();WriteJourneyFrame(folder+"/rescue-scroll-revealed.png");
+                log.AppendLine("Rescue cutscene lit lamps and revealed father reunion="+(sawLamps&&sawReunion));
                 log.AppendLine("Final rescue callback enters homeward reel="+HomewardReelActive);
                 log.AppendLine("Father rejoins the homeward reel="+storyFatherRoot.gameObject.activeSelf);
                 log.AppendLine("Forest scene and controls restored="+(gameObject.activeInHierarchy&&enabled));

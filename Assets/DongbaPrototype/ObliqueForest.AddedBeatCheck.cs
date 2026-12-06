@@ -110,12 +110,16 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             check(collector!=null&&nuts.Count==3,"Squirrel encounter exposes three distinct pine nuts");
             if(collector==null||nuts.Count!=3)yield break;
             PutBody(body,new Vector3(60,0,-5));
+            var squirrelBounce=collector.GetComponent<DoTweenPlayer>();
             for(int i=0;i<nuts.Count;i++){
                 var rb=nuts[i].GetComponentInParent<Rigidbody>()??nuts[i].GetComponentInChildren<Rigidbody>();
                 PutBody(rb,collector.GetComponent<Collider>().bounds.center);yield return new WaitForFixedUpdate();yield return new WaitForSeconds(.3f);
                 check(collector.Count==i+1,"Actual nut trigger counts unique nut "+(i+1));
+                check(squirrelBounce!=null&&squirrelBounce.PlayCount==i+1,"Squirrel bounce feedback triggers on pine nut "+(i+1));
                 if(i<2)check(!delivered.HasFired&&!gate.Ready,"Partial delivery cannot advance to bird");
             }
+            var beat6Cam=FindFirstObjectByType<Beat6CameraTransition>();
+            check(beat6Cam!=null,"Beat 6 smooth camera transition controller is active");
             yield return FinishAuthoredDialogue();check(delivered.HasFired,"Third nut starts authored thanks and bird reveal");
             yield return EnterAddedSequence("Beat 6 Bird Meeting",check);
             yield return EnterAddedSequence("Beat 6 Bird Approach",check);

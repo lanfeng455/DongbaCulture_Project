@@ -230,7 +230,10 @@ namespace Ivan.Puzzle
         private float m_chargeAge;
         private int m_nextBeastIndex;
 
+        public bool IsSplit => m_isSplit;
         public bool IsSolved => m_isSolved;
+        public bool HasGrain => m_hasGrain;
+        public int FedBeastCount { get { int n = 0; for (int i = 0; i < m_beasts.Count; i++) if (m_beasts[i].HasFood) n++; return n; } }
         // Let the journey host return to the reel only after the reward dialogue,
         // not when the beasts first move aside or while a subtitle is still playing.
         public bool IsJourneyCompleted { get; private set; }

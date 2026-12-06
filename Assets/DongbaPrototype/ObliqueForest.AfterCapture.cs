@@ -24,8 +24,11 @@ public partial class ObliqueForest {
     SpriteRenderer[] retreatSprites;float[] retreatSpriteAlpha;
     Graphic[] retreatGraphics;float[] retreatGraphicAlpha;
     LineRenderer[] retreatLines;Color[] retreatLineStart,retreatLineEnd;
+    MeshRenderer retreatRiverMesh;Color retreatRiverColor;
+    readonly System.Collections.Generic.Dictionary<Renderer,bool> retreatHiddenRenderers=new();
+    int retreatPlantCount=-1,retreatAnimalCount=-1;
     bool retreatApplied;
-    const float EastFadeStart=20,EastFadeEnd=34,EastTransitionX=44;
+    const float EastFadeStart=18f,EastFadeEnd=29.5f,EastTransitionX=44;
     static readonly Vector3 ScrollArrival=new Vector3(96,0,70);
     bool AfterCaptureLocked { get { return StoryModeEnabled&&(journeyStage==JourneyStage.Captured||journeyStage==JourneyStage.WaitingAtHearth||journeyStage==JourneyStage.Realization||journeyStage==JourneyStage.ScrollTransition); } }
     bool InScrollWorld { get { return scrollRelocated&&(journeyStage==JourneyStage.ScrollTransition||journeyStage==JourneyStage.ScrollWalk); } }
@@ -66,7 +69,7 @@ public partial class ObliqueForest {
         Shader.SetGlobalFloat("_DongbaMRNight",nightAmount);
     }
     void ResetAfterCapture(){
-        RestoreJourneyInk();retreatSprites=null;retreatGraphics=null;retreatLines=null;eastPaperProgress=0;if(eastPaperContinuation!=null)eastPaperContinuation.SetActive(false);
+        RestoreJourneyInk();RestoreRetreatHiddenRenderers();retreatSprites=null;retreatGraphics=null;retreatLines=null;retreatRiverMesh=null;eastPaperProgress=0;if(eastPaperContinuation!=null)eastPaperContinuation.SetActive(false);
         afterCaptureAge=waitingAge=realizationAge=scrollFadeAge=nightAmount=storyCurtain=0;waitingBeat=-1;waitingBeatsShown=0;Shader.SetGlobalFloat("_DongbaMRNight",0);scrollEntered=scrollRelocated=false;
         if(storyNightShade!=null)storyNightShade.color=Color.clear;if(storyCurtainImage!=null)storyCurtainImage.color=Color.clear;
         if(storyCaptionPaper!=null)storyCaptionPaper.gameObject.SetActive(false);if(storyTimeSymbols!=null)storyTimeSymbols.SetActive(false);if(scrollWorld!=null)scrollWorld.SetActive(false);
@@ -117,7 +120,7 @@ public partial class ObliqueForest {
         }else if(journeyStage==JourneyStage.EastJourney){
             nightAmount=Mathf.MoveTowards(nightAmount,0,dt);storyCurtain=0;
             eastPaperProgress=Mathf.SmoothStep(0,1,Mathf.InverseLerp(EastFadeStart,EastFadeEnd,Feet.x));
-            if(eastPaperProgress<=0){retreatSprites=null;retreatGraphics=null;retreatLines=null;}
+            if(eastPaperProgress<=0){RestoreRetreatHiddenRenderers();retreatSprites=null;retreatGraphics=null;retreatLines=null;retreatRiverMesh=null;}
             // The source reel and its reviewed portal now control the handoff.
         }else if(journeyStage==JourneyStage.ScrollTransition){
             storyCurtain=0; // ReelPortalHost owns the cross-scene paper fade.
@@ -130,14 +133,26 @@ public partial class ObliqueForest {
         if(eastPaperContinuation==null){var source=GameObject.Find("Stationary paper ground");eastPaperContinuation=Instantiate(source,new Vector3(92,0,0),source.transform.rotation);eastPaperContinuation.name="Eastward paper continuation / no glyphs";}
         eastPaperContinuation.SetActive(!XRTrackingControlsCamera);
     }
+    void RestoreRetreatHiddenRenderers(){
+        foreach(var item in retreatHiddenRenderers)if(item.Key!=null)item.Key.forceRenderingOff=item.Value;
+        retreatHiddenRenderers.Clear();
+    }
     void CacheRetreatInk(){
         var all=FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include,FindObjectsSortMode.None);
         var selected=new System.Collections.Generic.List<SpriteRenderer>();foreach(var image in all)if(image.gameObject.scene==gameObject.scene&&!image.transform.IsChildOf(player))selected.Add(image);
         retreatSprites=selected.ToArray();retreatSpriteAlpha=new float[retreatSprites.Length];
         var graphics=forestCanvas.GetComponentsInChildren<Graphic>(true);var selectedUI=new System.Collections.Generic.List<Graphic>();
-        foreach(var graphic in graphics)if(graphic!=storyCurtainImage&&graphic!=storyNightShade)selectedUI.Add(graphic);
+        foreach(var graphic in graphics){
+            if(graphic==storyCurtainImage||graphic==storyNightShade)continue;
+            // Keep the unified top-left objective bookmark crisp across the forest-to-scroll transition.
+            if(uiObjectivePanel!=null&&(graphic.gameObject==uiObjectivePanel||graphic.transform.IsChildOf(uiObjectivePanel.transform)))continue;
+            selectedUI.Add(graphic);
+        }
         retreatGraphics=selectedUI.ToArray();retreatGraphicAlpha=new float[retreatGraphics.Length];
         retreatLines=System.Array.FindAll(FindObjectsByType<LineRenderer>(FindObjectsInactive.Include,FindObjectsSortMode.None),line=>line.gameObject.scene==gameObject.scene);retreatLineStart=new Color[retreatLines.Length];retreatLineEnd=new Color[retreatLines.Length];
+        var riverObj=GameObject.Find("Stationary river wash / full map");
+        retreatRiverMesh=riverObj!=null?riverObj.GetComponent<MeshRenderer>():null;
+        retreatPlantCount=plants.Count;retreatAnimalCount=animals.Count;
     }
     // Undo only our last-frame multiplier before gameplay updates its own colors, preventing cumulative fading.
     void RestoreJourneyInk(){
@@ -145,14 +160,36 @@ public partial class ObliqueForest {
         for(int i=0;i<retreatSprites.Length;i++)if(retreatSprites[i]!=null){var color=retreatSprites[i].color;color.a=retreatSpriteAlpha[i];retreatSprites[i].color=color;}
         for(int i=0;i<retreatGraphics.Length;i++)if(retreatGraphics[i]!=null){var color=retreatGraphics[i].color;color.a=retreatGraphicAlpha[i];retreatGraphics[i].color=color;}
         for(int i=0;i<retreatLines.Length;i++)if(retreatLines[i]!=null){retreatLines[i].startColor=retreatLineStart[i];retreatLines[i].endColor=retreatLineEnd[i];}
+        if(retreatRiverMesh!=null&&retreatRiverMesh.sharedMaterial!=null)retreatRiverMesh.sharedMaterial.color=retreatRiverColor;
         retreatApplied=false;
     }
     void ApplyJourneyInk(){
-        if(!StoryModeEnabled||InScrollWorld||(journeyStage!=JourneyStage.EastJourney&&journeyStage!=JourneyStage.ScrollTransition)||eastPaperProgress<=0)return;
-        if(retreatSprites==null)CacheRetreatInk();float visible=1-eastPaperProgress;
+        if(!StoryModeEnabled||InScrollWorld||(journeyStage!=JourneyStage.EastJourney&&journeyStage!=JourneyStage.ScrollTransition)||eastPaperProgress<=0){
+            if(retreatHiddenRenderers.Count>0)RestoreRetreatHiddenRenderers();
+            return;
+        }
+        // Recache if any plants/animals were added since the first east-fade frame.
+        if(retreatSprites==null||plants.Count!=retreatPlantCount||animals.Count!=retreatAnimalCount)CacheRetreatInk();
+        float visible=1-eastPaperProgress;
         for(int i=0;i<retreatSprites.Length;i++)if(retreatSprites[i]!=null){var color=retreatSprites[i].color;retreatSpriteAlpha[i]=color.a;color.a*=visible;retreatSprites[i].color=color;}
         for(int i=0;i<retreatGraphics.Length;i++)if(retreatGraphics[i]!=null){var color=retreatGraphics[i].color;retreatGraphicAlpha[i]=color.a;color.a*=visible;retreatGraphics[i].color=color;}
         for(int i=0;i<retreatLines.Length;i++)if(retreatLines[i]!=null){retreatLineStart[i]=retreatLines[i].startColor;retreatLineEnd[i]=retreatLines[i].endColor;var a=retreatLineStart[i];var z=retreatLineEnd[i];a.a*=visible;z.a*=visible;retreatLines[i].startColor=a;retreatLines[i].endColor=z;}
+        if(retreatRiverMesh!=null&&retreatRiverMesh.sharedMaterial!=null){retreatRiverColor=retreatRiverMesh.sharedMaterial.color;var rc=retreatRiverColor;rc.a*=visible;retreatRiverMesh.sharedMaterial.color=rc;}
+        // Once forest ink has fully faded (before the scroll starts at x=30), explicitly hide all
+        // forest world renderers (trees, leaves, ground rings, river wash, animals) while keeping
+        // the blank warm paper ground and player intact so zero trees can linger into the scroll.
+        if(eastPaperProgress>=.999f){
+            if(retreatHiddenRenderers.Count==0){
+                foreach(var r in FindObjectsByType<Renderer>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+                    if(r.gameObject.scene!=gameObject.scene||r.transform.IsChildOf(player)||r.GetComponentInParent<Canvas>()!=null)continue;
+                    if(r.gameObject.name=="Stationary paper ground"||(eastPaperContinuation!=null&&r.gameObject==eastPaperContinuation))continue;
+                    retreatHiddenRenderers[r]=r.forceRenderingOff;
+                }
+            }
+            foreach(var item in retreatHiddenRenderers)if(item.Key!=null)item.Key.forceRenderingOff=true;
+        }else if(retreatHiddenRenderers.Count>0){
+            RestoreRetreatHiddenRenderers();
+        }
         retreatApplied=true;
     }
     void EnsureScrollWorld(){
