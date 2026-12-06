@@ -75,10 +75,9 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     bool UpdateHomewardReel(float dt){
         if(!HomewardReelActive)return false;
         homewardAge+=dt;
-        if(homewardPhase==HomewardPhase.Walking&&!ManualStoryDialogueActive){
-            // Both figures stay together on the manuscript. The loss belongs to the real riverbank.
+        if((homewardPhase==HomewardPhase.Walking||homewardPhase==HomewardPhase.BankWalking)&&!ManualStoryDialogueActive){
             homewardProgress=Mathf.Max(homewardProgress,Mathf.Clamp01((homewardStartX-Feet.x)/HomewardTravel));
-            if(homewardProgress>=.999f)BeginHomewardForestReveal();
+            if(homewardLossSpoken&&homewardProgress>=.999f)BeginHomewardForestReveal();
         }
         UpdateHomewardForestReturn();
         UpdateHomewardBank(dt);
@@ -88,33 +87,31 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     void ApplyHomewardPose(){
         if(!HomewardReelActive)return;
         if(HomewardForestVisible){ApplyHomewardBankPose();return;}
-        storyFatherKnifeImage.enabled=false;storyFatherImage.forceRenderingOff=false;
-        if(homewardFatherInk==null){
-            homewardFatherInk=new Material(Resources.Load<Shader>("ReelPlayerInk"));
-            homewardFatherInk.SetTexture("_PaperTex",paper);homewardFatherInk.SetFloat("_GlyphEnvelope",1);
-            var size=storyFatherImage.sprite.bounds.size;homewardFatherInk.SetVector("_GlyphSize",new Vector4(size.x,size.y,0,0));
+        if(!rescueCutsceneMaskActive&&(homewardLossSpoken||homewardBankFade>=1||HomewardRevealing)){
+            if(storyFatherRoot!=null)storyFatherRoot.gameObject.SetActive(false);
+        }else{
+            storyFatherKnifeImage.enabled=false;storyFatherImage.forceRenderingOff=false;
+            if(homewardFatherInk==null){
+                homewardFatherInk=new Material(Resources.Load<Shader>("ReelPlayerInk"));
+                homewardFatherInk.SetTexture("_PaperTex",paper);homewardFatherInk.SetFloat("_GlyphEnvelope",1);
+                var size=storyFatherImage.sprite.bounds.size;homewardFatherInk.SetVector("_GlyphSize",new Vector4(size.x,size.y,0,0));
+            }
+            homewardFatherInk.SetFloat("_Blend",1);homewardFatherInk.SetFloat("_PaperDecline",groundMaterial.GetFloat("_Decline"));
+            storyFatherImage.sharedMaterial=homewardFatherInk;
+            storyFatherImage.color=new Color(1,1,1,rescueCutsceneMaskActive?rescueCutsceneFatherAlpha:HomewardFatherAlpha);storyFatherImage.sortingOrder=k_reelActorSortingOrder-1;
+            float height=playerImage.sprite.bounds.size.y*Mathf.Abs(body.localScale.y);
+            float scale=height*.93f/Mathf.Max(.01f,storyFatherImage.sprite.bounds.size.y);
+            storyFatherRoot.position=Feet+Vector3.right*1.5f;
+            var right=XRTrackingControlsCamera?Vector3.right:cam.transform.right;
+            var up=XRTrackingControlsCamera?Vector3.up:cam.transform.up;
+            float fadeEase=Mathf.SmoothStep(0,1,homewardBankFade);
+            float bounce=Mathf.Abs(Mathf.Sin(reelStepPhase+.8f))*height*.009f*reelWalkWeight*(1-fadeEase);
+            float lag=height*(.90f+.48f*fadeEase);
+            storyFatherArt.position=body.position+right*lag+up*bounce;
+            storyFatherArt.rotation=(XRTrackingControlsCamera?Quaternion.identity:billboard)*Quaternion.Euler(0,0,Mathf.Sin(reelStepPhase+.8f)*1.1f*reelWalkWeight*(1-fadeEase));
+            storyFatherArt.localScale=new Vector3(scale*(facing<0?-1:1),scale,scale);
         }
-        homewardFatherInk.SetFloat("_Blend",HomewardRevealing?1-HomewardRevealEase:1);homewardFatherInk.SetFloat("_PaperDecline",groundMaterial.GetFloat("_Decline"));
-        storyFatherImage.sharedMaterial=homewardFatherInk;
-        storyFatherImage.color=new Color(1,1,1,rescueCutsceneMaskActive?rescueCutsceneFatherAlpha:HomewardFatherAlpha);storyFatherImage.sortingOrder=k_reelActorSortingOrder-1;
         if(rescueCutsceneMaskActive&&playerImage!=null)playerImage.color=new Color(1,1,1,rescueCutscenePlayerAlpha);
-        float height=playerImage.sprite.bounds.size.y*Mathf.Abs(body.localScale.y);
-        float scale=height*.93f/Mathf.Max(.01f,storyFatherImage.sprite.bounds.size.y);
-        storyFatherRoot.position=Feet+Vector3.right*1.5f;
-        var right=XRTrackingControlsCamera?Vector3.right:cam.transform.right;
-        var up=XRTrackingControlsCamera?Vector3.up:cam.transform.up;
-        float bounce=Mathf.Abs(Mathf.Sin(reelStepPhase+.8f))*height*.009f*reelWalkWeight;
-        storyFatherArt.position=body.position+right*(height*.90f)+up*bounce;
-        storyFatherArt.rotation=(XRTrackingControlsCamera?Quaternion.identity:billboard)*Quaternion.Euler(0,0,Mathf.Sin(reelStepPhase+.8f)*1.1f*reelWalkWeight);
-        storyFatherArt.localScale=new Vector3(scale*(facing<0?-1:1),scale,scale);
-        if(HomewardRevealing){
-            float t=HomewardRevealEase;
-            var nativeFeet=Feet+new Vector3(1.65f,0,-.25f);
-            storyFatherRoot.position=nativeFeet;
-            storyFatherArt.position=Vector3.Lerp(storyFatherArt.position,nativeFeet,t);
-            storyFatherArt.localScale=Vector3.Lerp(storyFatherArt.localScale,new Vector3(-Mathf.Abs(homewardOriginalFatherScale.x),homewardOriginalFatherScale.y,homewardOriginalFatherScale.z),t);
-            storyFatherArt.rotation=Quaternion.Slerp(storyFatherArt.rotation,billboard,t);
-        }
         if(homewardGuide==null){
             homewardGuide=UILabel("Homeward movement / only while learning",journeyReelRoot,new Vector2(.04f,.96f),new Vector2(0,1),Vector2.zero,new Vector2(580,44),24,"");
             homewardGuide.color=new Color(.96f,.92f,.79f);homewardGuide.raycastTarget=false;

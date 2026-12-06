@@ -8,7 +8,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     Vector3 homewardEntryViewport,homewardEntryArtPosition,homewardEntryArtScale;
     bool HomewardRevealing=>HomewardReelActive&&homewardPhase==HomewardPhase.Returning;
     bool HomewardForestWalk=>HomewardReelActive&&homewardPhase==HomewardPhase.ForestWalk;
-    bool HomewardForestVisible=>HomewardReelActive&&(HomewardForestWalk||HomewardBankActive);
+    bool HomewardForestVisible=>HomewardReelActive&&HomewardForestWalk;
     bool HomewardPaperVisible=>HomewardReelActive&&!HomewardForestVisible;
     float HomewardRevealEase=>Mathf.SmoothStep(0,1,homewardRevealProgress);
 
@@ -38,7 +38,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             if(homewardRevealProgress>=1){
                 homewardPhase=HomewardPhase.ForestWalk;RestoreReelPlayer();
                 journeyReelGroup.alpha=0;RestoreReelEnvironment();
-                RestoreHomewardFatherToForest();
+                if(storyFatherRoot!=null)storyFatherRoot.gameObject.SetActive(false);
             }
         }
         if(HomewardForestWalk&&homewardLossSpoken&&Vector3.Distance(Feet,ForestSpawn)<1.25f&&jumpAge<0){
