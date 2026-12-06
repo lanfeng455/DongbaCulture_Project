@@ -22,6 +22,19 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         "Gaolequ brought his father out at last. Together, they turned toward home."
     };
     bool homewardDialogueDeferred;
+    bool rescueCutsceneMaskActive;
+    float rescueCutscenePlayerAlpha=1,rescueCutsceneFatherAlpha=1;
+    public SpriteRenderer HomewardFatherRenderer=>storyFatherImage;
+    public Transform HomewardFatherArtTransform=>storyFatherArt;
+    public Texture2D ForestPaperTexture=>paper;
+    public float ForestPaperDecline=>groundMaterial!=null?groundMaterial.GetFloat("_Decline"):0;
+    public void SetRescueCutsceneActorAlphas(bool active,float playerAlpha,float fatherAlpha){
+        rescueCutsceneMaskActive=active;
+        rescueCutscenePlayerAlpha=Mathf.Clamp01(playerAlpha);
+        rescueCutsceneFatherAlpha=Mathf.Clamp01(fatherAlpha);
+        if(playerImage!=null)playerImage.color=active?new Color(1,1,1,rescueCutscenePlayerAlpha):Color.white;
+        if(storyFatherImage!=null&&HomewardReelActive)storyFatherImage.color=new Color(1,1,1,active?rescueCutsceneFatherAlpha:HomewardFatherAlpha);
+    }
     public void BeginHomewardReel(bool preview=false,bool deferDialogue=false){
         if(HomewardReelActive)return;
         if(!StoryModeEnabled)return;
@@ -56,7 +69,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             storyFatherArt.localScale=homewardOriginalFatherScale;storyFatherArt.localPosition=Vector3.zero;
             storyFatherImage.forceRenderingOff=false;
         }
-        homewardOriginalFatherInk=null;homewardProgress=homewardAge=homewardRevealProgress=0;homewardLossSpoken=homewardPreview=homewardDialogueDeferred=false;ResetHomewardBank();
+        homewardOriginalFatherInk=null;homewardProgress=homewardAge=homewardRevealProgress=0;homewardLossSpoken=homewardPreview=homewardDialogueDeferred=false;rescueCutsceneMaskActive=false;rescueCutscenePlayerAlpha=rescueCutsceneFatherAlpha=1;if(playerImage!=null)playerImage.color=Color.white;ResetHomewardBank();
         if(homewardGuide!=null)homewardGuide.gameObject.SetActive(false);
     }
     bool UpdateHomewardReel(float dt){
@@ -83,7 +96,8 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         }
         homewardFatherInk.SetFloat("_Blend",HomewardRevealing?1-HomewardRevealEase:1);homewardFatherInk.SetFloat("_PaperDecline",groundMaterial.GetFloat("_Decline"));
         storyFatherImage.sharedMaterial=homewardFatherInk;
-        storyFatherImage.color=new Color(1,1,1,HomewardFatherAlpha);storyFatherImage.sortingOrder=k_reelActorSortingOrder-1;
+        storyFatherImage.color=new Color(1,1,1,rescueCutsceneMaskActive?rescueCutsceneFatherAlpha:HomewardFatherAlpha);storyFatherImage.sortingOrder=k_reelActorSortingOrder-1;
+        if(rescueCutsceneMaskActive&&playerImage!=null)playerImage.color=new Color(1,1,1,rescueCutscenePlayerAlpha);
         float height=playerImage.sprite.bounds.size.y*Mathf.Abs(body.localScale.y);
         float scale=height*.93f/Mathf.Max(.01f,storyFatherImage.sprite.bounds.size.y);
         storyFatherRoot.position=Feet+Vector3.right*1.5f;
