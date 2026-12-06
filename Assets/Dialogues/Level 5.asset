@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c3c456686982df45abd9b1cebe9549e, type: 3}
+  m_Name: Level 5
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueLibrarySO
+  m_entries:
+  - speaker: 
+    content: 
+    chineseContent: "\u4E0E\u72D0\u72F8\u5206\u522B\u540E\uFF0C\u9AD8\u52D2\u8DA3\u5411\u7740\u4F20\u8BF4\u4E2D\u7684\u7B2C\u4E94\u4E2A\u5C71\u5934\uFF0C\u7F72\u795E\u7684\u9886\u5730\u524D\u8FDB\u3002"
+    note: 
+    manualContinue: 0
+  - speaker: 
+    content: 
+    chineseContent: "\u8270\u9669\u7684\u5C71\u8DEF\u6CA1\u80FD\u963B\u788D\u4ED6\u7684\u6B65\u4F10\uFF0C\u5373\u4F7F\u662F\u98CE\u5C18\u548C\u96E8\u96EA\u4E5F\u65E0\u6CD5\u52A8\u6447\u4ED6\u7684\u51B3\u5FC3\u3002"
+    note: 
+    manualContinue: 0
+  - speaker: 
+    content: 
+    chineseContent: "\u540C\u65F6\uFF0C\u4ED6\u4E5F\u65F6\u523B\u7262\u8BB0\u72D0\u72F8\u7684\u529D\u544A\u3002"
+    note: 
+    manualContinue: 0
+  - speaker: 
+    content: 
+    chineseContent: "\u770B\u5230\u53D1\u751F\u51B2\u7A81\u7684\u52A8\u7269\uFF0C\u4ED6\u603B\u662F\u80FD\u627E\u5230\u5408\u9002\u7684\u65B9\u6CD5\uFF0C\u628A\u5B83\u4EEC\u8C03\u89E3\u5F00\uFF0C\u5E76\u4E14\u8BA9\u5B83\u4EEC\u56DE\u5230\u5404\u81EA\u7684\u4F4D\u7F6E\u4E0A\u3002"
+    note: 
+    manualContinue: 0
+  - speaker: 
+    content: 
+    chineseContent: "\u5C31\u8FD9\u6837\uFF0C\u592A\u9633\u843D\u4E0B\u3001\u6708\u4EAE\u5347\u8D77\uFF0C\u53C8\u8FC7\u4E86\u597D\u51E0\u5929\u3002"
+    note: 
+    manualContinue: 0
+  - speaker: 
+    content: 
+    chineseContent: "\u9AD8\u52D2\u8DA3\u7EC8\u4E8E\u7AD9\u5728\u4E86\u7B2C\u56DB\u5EA7\u5C71\u5934\u3002"
+    note: 
+    manualContinue: 0
+  m_linkedCsvPath: Assets/Dialogues/Level 5.csv

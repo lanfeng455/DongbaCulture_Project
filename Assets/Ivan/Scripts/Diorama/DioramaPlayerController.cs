@@ -144,6 +144,27 @@ namespace Ivan.Diorama
             m_directedWalkSpeed = 0f;
         }
 
+        // 过场跳过：瞬移到目标 X（保留当前 Y/Z），并清零速度与残余输入。
+        // 不走 FixedUpdate 的逐帧位移，避免跳过时被路上碰撞体卡住。
+        public void TeleportToX(float worldX)
+        {
+            if (m_rigidbody == null)
+            {
+                return;
+            }
+
+            float clampedX = Mathf.Clamp(worldX, m_boundCenter.x - m_halfWidth, m_boundCenter.x + m_halfWidth);
+            Vector3 position = m_rigidbody.position;
+            position.x = clampedX;
+            m_rigidbody.position = position;
+            m_rigidbody.linearVelocity = Vector3.zero;
+
+            m_autoMoveInput = Vector2.zero;
+            m_moveInput = Vector3.zero;
+            m_knockRemaining = 0f;
+            m_knockVelocity = Vector3.zero;
+        }
+
         // 外部撞退：给定初速度与持续时间，FixedUpdate 内按线性衰减驱动刚体。
         // 不直接写 position，玩家会被"推着滑出去"，能看出是被撞开的
         public void ApplyKnockback(Vector3 velocity, float duration)
