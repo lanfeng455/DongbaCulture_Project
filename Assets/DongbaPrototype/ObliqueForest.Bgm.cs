@@ -14,6 +14,38 @@ public partial class ObliqueForest {
         forestBgmFlourish=NewBgmSource("Forest BGM / flourish","Audio/ForestBgm/forest_bgm_flourish");
         forestBgmDecline=NewBgmSource("Forest BGM / decline","Audio/ForestBgm/forest_bgm_decline");
         forestBgmReady=true;
+        DongbaStoryBgm.Ensure(this);
+    }
+
+    public bool StoryBgmDialogueDucking=>ManualStoryDialogueActive||fatherIntroActive||storyCurtain>.2f;
+
+    public string ResolveStoryBgmTrack(out float gain){
+        gain=.82f;
+        if(!StoryModeEnabled)return "";
+        if(HomewardReelActive){
+            if(!HomewardPaperVisible)return "";
+            gain=HomewardBankActive?.58f:.82f;
+            return "shu_ending";
+        }
+        if(InScrollWorld||eastPaperProgress>.35f){
+            gain=.84f;
+            return "shu_verse";
+        }
+        switch(journeyStage){
+            case JourneyStage.ReturnForKnife:
+            case JourneyStage.Captured:
+            case JourneyStage.WaitingAtHearth:
+            case JourneyStage.Realization:
+                gain=.80f;
+                return "shu_prelude";
+            case JourneyStage.EastJourney:
+            case JourneyStage.ScrollTransition:
+            case JourneyStage.ScrollWalk:
+                gain=.84f;
+                return "shu_verse";
+            default:
+                return "";
+        }
     }
 
     AudioSource NewBgmSource(string label,string resourcePath){

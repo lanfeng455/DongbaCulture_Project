@@ -33,6 +33,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     static readonly string[] RestorationArrivalLines={
         "His father never made it back. Only Gaolequ returned to the woods.",
         "Gaolequ: I used to think the forest would always have more to give.",
+        "Gaolequ: If I still hold this axe, I will only take again. I should lay it down by the hearth.",
         "Gaolequ: First... I'll bring the trees back."
     };
     // Game adaptation: an intimate farewell, not a quotation or an instruction list.

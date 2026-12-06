@@ -31,7 +31,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         DongbaLanguageCapture.Write(cam,folder+"/return-home.png");
         Vector3 held=Feet;yield return PressStoryKey(Key.D);check("Home hold keeps movement locked",Vector3.Distance(held,Feet)<.001f);
         yield return new WaitForSeconds(2.5f);
-        check("Damage survey leads to two short lines",ManualStoryDialogueActive&&manualStoryLines.Length==2&&manualStoryLines[0]==RestorationArrivalLines[1]);
+        check("Damage survey leads to three short lines",ManualStoryDialogueActive&&manualStoryLines.Length==3&&manualStoryLines[0]==RestorationArrivalLines[1]);
         DongbaLanguage.Set(DongbaLocale.English,false);yield return null;check("Return dialogue switches language in place",forestSubtitles.SubtitleText.text.Contains("Back then, I thought"));
         DongbaLanguageCapture.Write(cam,folder+"/return-dialogue-en.png");
         DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return null;DongbaLanguageCapture.Write(cam,folder+"/return-dialogue-zh.png");

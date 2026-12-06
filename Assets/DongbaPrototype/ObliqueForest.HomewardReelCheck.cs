@@ -93,7 +93,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         Check(!ManualStoryDialogueActive,"Arrival does not repeat an extra death narration");
         until=Time.realtimeSinceStartup+8;
         while(!ManualStoryDialogueActive&&Time.realtimeSinceStartup<until)yield return null;
-        Check(ManualStoryDialogueActive&&manualStoryLines.Length==2,"The damaged clearing leads into the established restoration lines");
+        Check(ManualStoryDialogueActive&&manualStoryLines.Length==3,"The damaged clearing leads into the established restoration lines");
         yield return new WaitForSecondsRealtime(1.4f);yield return AdvanceHomewardDialoguePC(1f);
         yield return new WaitForSecondsRealtime(.35f);
         yield return CheckRestorationOffering(false,Check);

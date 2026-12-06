@@ -54,8 +54,8 @@ namespace DongbaPrototype {public partial class ObliqueForest {
                 if(restorationAge>=3.2f){restorationHomeHold=false;restorationSurveyAge+=dt;}
                 if(restorationSurveyAge>=1.15f){
                     facing=restorationClearing.x<Feet.x?-1:1;heading=Vector3.right*facing;
-                    var lines=restorationStumps.Count>0?new[]{RestorationArrivalLines[1],RestorationArrivalLines[2]}:
-                        new[]{"Gaolequ: It's so quiet here.","Gaolequ: I'll care for this forest."};
+                    var lines=restorationStumps.Count>0?new[]{RestorationArrivalLines[1],RestorationArrivalLines[2],RestorationArrivalLines[3]}:
+                        new[]{"Gaolequ: It's so quiet here.",RestorationArrivalLines[2],"Gaolequ: I'll care for this forest."};
                     BeginManualStoryDialogue(lines,()=>journeyStage=JourneyStage.RestorationOffering);
                 }
             }
