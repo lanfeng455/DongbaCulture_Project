@@ -32,10 +32,11 @@ namespace DongbaPrototype
             var left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
             var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
             bool jump = XRButton(right, CommonUsages.primaryButton); // A
-            bool attack = XRButton(right, CommonUsages.triggerButton);
-            if (right.isValid && right.TryGetFeatureValue(CommonUsages.trigger, out float trigger)) attack |= trigger > .65f;
-            bool care = XRButton(right, CommonUsages.gripButton) || XRButton(left, CommonUsages.primaryButton); // Right grip (primary) or Left X (fallback)
-            if (right.isValid && right.TryGetFeatureValue(CommonUsages.grip, out float grip)) care |= grip > .65f;
+            // Right trigger = high-frequency care / feed / replant; Left trigger = axe / attack.
+            bool care = XRButton(right, CommonUsages.triggerButton);
+            if (right.isValid && right.TryGetFeatureValue(CommonUsages.trigger, out float rightTrigger)) care |= rightTrigger > .65f;
+            bool attack = XRButton(left, CommonUsages.triggerButton);
+            if (left.isValid && left.TryGetFeatureValue(CommonUsages.trigger, out float leftTrigger)) attack |= leftTrigger > .65f;
             bool connectedChanged = !xrLeftDevice.Equals(left) || !xrRightDevice.Equals(right);
             xrLeftDevice = left; xrRightDevice = right;
             ReadStorySkipHold(XRButton(right,CommonUsages.secondaryButton),XRExperienceReady&&xrWasReady&&!connectedChanged);

@@ -61,8 +61,8 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         bool waitingLimit=careLimitText=="Still feeding"||careLimitText=="Still growing";
         if(ForestCareAvailable&&b==careLimitTarget&&clock<careLimitUntil&&(!waitingLimit||clock<b.careReady))careAction=careLimitText;
         if(headset){
-            careAction=DongbaLanguage.Text(careAction).Replace("E   ",N("R grip  ","右握持  "));
-            attack=attack.Length>0?DongbaInterface.Choose("R Trigger  Axe","右扳机  挥斧"):"";
+            careAction=DongbaLanguage.Text(careAction).Replace("E   ",N("R trigger  ","右扳机  "));
+            attack=attack.Length>0?DongbaInterface.Choose("L Trigger  Axe","左扳机  挥斧"):"";
         }
         hudPrompt.text=careAction+(careAction.Length>0&&attack.Length>0?"\n":"")+attack;
         interactionResult.text=b==resultTarget&&clock<resultUntil?resultText:"";

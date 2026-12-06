@@ -110,7 +110,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             XRStyleGraphics(xrBookStory);
         }
         xrGuideTitle.text=N("Controls","操作说明");xrGuideBack.text=N("B   Back to the forest","B   回到森林");
-        string[] keys={N("L stick","左摇杆"),"A",N("R trigger","右扳机"),N("R grip","右握持"),N("R click","按右摇杆"),N("L click","按左摇杆"),N("Hold Y","按住 Y"),N("Hold Grip","长按握持"),N("Hold A","按住 A")};
+        string[] keys={N("L stick","左摇杆"),"A",N("L trigger","左扳机"),N("R trigger","右扳机"),N("R click","按右摇杆"),"X",N("Hold Y","按住 Y"),N("Hold R trig","长按右扳机"),N("Hold A","按住 A")};
         string[] actions={N("Move","移动"),N("Jump / dialogue","跳跃／继续对白"),ForestDamageAvailable?N("Chop / attack","砍伐／攻击"):N("Axe put away","此阶段收起斧头"),ForestCareAvailable?N("Care / replant / feed","照料／补种／喂养"):N("Care on your return","归来后解锁培育"),N("Chinese / English","切换中英"),StoryModeEnabled?N("Invitations: sandbox only","自然邀请：沙盒开放"):N("Invite & arrange","邀万物入画"),N("Reposition the forest","重新放置森林"),N("Switch mode (reset)","切换模式（重置）"),N("Restart this run","重新开始本局")};
         for(int i=0;i<keys.Length;i++){xrGuideKeys[i].text=keys[i];xrGuideRows[i].text=actions[i];}
     }

@@ -31,11 +31,11 @@ public static class MRPuzzleInput {
         bool leftReady=ready&&left.isValid,rightReady=ready&&right.isValid;
         left.TryGetFeatureValue(CommonUsages.primary2DAxis,out Vector2 stick);
         bool help=Button(right,CommonUsages.secondaryButton);
-        bool a=Button(right,CommonUsages.primaryButton),x=Button(left,CommonUsages.primaryButton),grip=Button(right,CommonUsages.gripButton),trigger=Button(right,CommonUsages.triggerButton),language=Button(right,CommonUsages.primary2DAxisClick);
-        if(right.TryGetFeatureValue(CommonUsages.trigger,out float pressure))trigger|=pressure>.65f;
-        if(right.TryGetFeatureValue(CommonUsages.grip,out float gripPressure))grip|=gripPressure>.65f;
+        bool a=Button(right,CommonUsages.primaryButton),x=Button(left,CommonUsages.primaryButton),rightTrigger=Button(right,CommonUsages.triggerButton),leftTrigger=Button(left,CommonUsages.triggerButton),language=Button(right,CommonUsages.primary2DAxisClick);
+        if(right.TryGetFeatureValue(CommonUsages.trigger,out float rPressure))rightTrigger|=rPressure>.65f;
+        if(left.TryGetFeatureValue(CommonUsages.trigger,out float lPressure))leftTrigger|=lPressure>.65f;
 #if UNITY_EDITOR
-        if(Simulate){help=TestB;stick=TestMove;a=TestA;x=TestX;grip=false;trigger=TestTrigger;language=TestLanguage;leftReady=ready&&TestLeftValid;rightReady=ready&&TestRightValid;leftReconnect=rightReconnect=false;}
+        if(Simulate){help=TestB;stick=TestMove;a=TestA;x=TestX;rightTrigger=false;leftTrigger=TestTrigger;language=TestLanguage;leftReady=ready&&TestLeftValid;rightReady=ready&&TestRightValid;leftReconnect=rightReconnect=false;}
 #endif
         // A sleeping right hand must not disable the left joystick (and vice versa).
         // Re-arm each hand independently; held buttons on reconnect are not new presses.
@@ -43,10 +43,10 @@ public static class MRPuzzleInput {
         Move=acceptLeft&&stick.magnitude>.18f?Vector2.ClampMagnitude(stick.normalized*((stick.magnitude-.18f)/.82f),1):Vector2.zero;
         if(acceptRight&&help&&!helpHeld&&!CurrentSceneSkip.Available)helpFrame=Time.frameCount;helpHeld=help;
         if(acceptRight&&a&&!aHeld)jumpFrame=Time.frameCount;
-        if((acceptRight&&grip&&!gripHeld)||(acceptLeft&&x&&!xHeld))interactFrame=Time.frameCount;
-        if(acceptRight&&trigger&&!triggerHeld)attackFrame=Time.frameCount;
+        if((acceptRight&&rightTrigger&&!gripHeld)||(acceptLeft&&x&&!xHeld))interactFrame=Time.frameCount;
+        if(acceptLeft&&leftTrigger&&!triggerHeld)attackFrame=Time.frameCount;
         if(acceptRight&&language&&!languageHeld)DongbaLanguage.Set(DongbaLanguage.Chinese?DongbaLocale.English:DongbaLocale.Chinese,true);
-        aHeld=a;xHeld=x;gripHeld=grip;triggerHeld=trigger;languageHeld=language;leftArmed=leftReady;rightArmed=rightReady;
+        aHeld=a;xHeld=x;gripHeld=rightTrigger;triggerHeld=leftTrigger;languageHeld=language;leftArmed=leftReady;rightArmed=rightReady;
         if(!rightReady||!a)dialogueHold=false;
     }
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]static void Initialize(){Reset();}
