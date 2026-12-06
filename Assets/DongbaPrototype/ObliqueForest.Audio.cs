@@ -122,7 +122,10 @@ public partial class ObliqueForest {
     void PlayForestHit(Being target){
         if(target==storyBoar)PlayForestSfx(target.health<=0?"boar_down":"boar_hit",target.root.position);
         else if(target.tree){if(target.health<=0)PlayForestSfx("tree_fall",target.home);else PlayForestVariant("wood",3,target.home);}
-        else if(target.animal){if(target.health<=0)PlayForestSfx("animal_down",target.root.position);else PlayForestVariant("hit",3,target.root.position);}
+        else if(target.animal){
+            if(target.health<=0)PlayForestSfx("animal_down",target.root.position);else PlayForestVariant("hit",3,target.root.position);
+            if(target.speciesIndex>=0&&target.speciesIndex<AnimalKinds)PlayNaxiWordVoice("animal_"+target.speciesIndex.ToString("00")+"_hurt",target);
+        }
     }
     void PlayForestLanding(Vector3 point,bool playerLanding){
         PlayForestSfx("land",point,playerLanding?1:.65f);
