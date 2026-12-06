@@ -56,7 +56,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         selectionRing.position=HearthPosition;
         if(interactionGlyph!=null)interactionGlyph.sprite=Get("axe_glyph");
         hudPromptTitle.text=N("Beside the hearth","火塘旁");
-        hudPrompt.text=headset?N("X   Lay down the axe","X  放下斧头"):N("E   Lay down the axe","E  放下斧头");
+        hudPrompt.text=headset?N("R grip   Lay down the axe","右握持  放下斧头"):N("E   Lay down the axe","E  放下斧头");
         interactionResult.text="";interactionWait.transform.parent.gameObject.SetActive(false);
         return true;
     }

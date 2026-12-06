@@ -19,7 +19,7 @@ namespace DongbaXR
         public Camera xrCamera;
         public float worldUnitsPerMetre = 60;
         public bool playPanoramicOpening = false;
-        public bool startInSandbox = false;
+        public bool startInSandbox = true;
         bool modeHeld;
         [Range(1f, 3f)] public float artworkScale = 1f;
         [Min(.25f)] public float repositionHoldSeconds = .65f;

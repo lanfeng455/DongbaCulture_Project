@@ -4,12 +4,12 @@ using DongbaPrototype;
 using UnityEngine;
 namespace DongbaXR {public sealed partial class DongbaPicoMR {
     // -3 sandbox; -2 new story; -1 continue; 0..5 unlocked chapter starts.
-    int savedEntryChoice=-2;
+    int savedEntryChoice=-3;
     List<int> cachedEntryChoices;int entrySaveRevision=-1;bool entryExhibition;
     List<int> EntryChoices(){
         bool exhibit=DongbaChapterSettings.Exhibition;
         if(cachedEntryChoices!=null&&entrySaveRevision==DongbaStorySave.Revision&&entryExhibition==exhibit)return cachedEntryChoices;
-        var values=new List<int>{-2,-3};var progress=DongbaStorySave.Read();
+        var values=new List<int>{-3,-2};var progress=DongbaStorySave.Read();
         if(DongbaStorySave.Available)values.Add(-1);
         if(DongbaStorySave.Available||DongbaChapterSettings.Exhibition)for(int i=0;i<6;i++)if(DongbaStorySave.Unlocked(progress,i))values.Add(i);
         cachedEntryChoices=values;entrySaveRevision=DongbaStorySave.Revision;entryExhibition=exhibit;return values;
@@ -23,7 +23,7 @@ namespace DongbaXR {public sealed partial class DongbaPicoMR {
     void CycleSavedEntry(){var choices=EntryChoices();int index=choices.IndexOf(savedEntryChoice);savedEntryChoice=choices[(index+1)%choices.Count];startInSandbox=savedEntryChoice==-3;}
     void RefreshSavedEntry(){
         if(forestStarted)return;
-        var choices=EntryChoices();int index=choices.IndexOf(savedEntryChoice);if(index<0){savedEntryChoice=-2;index=0;}
+        var choices=EntryChoices();int index=choices.IndexOf(savedEntryChoice);if(index<0){savedEntryChoice=-3;index=0;}
         entryStoryText.text=EntryChoiceName(savedEntryChoice);
         entrySandboxText.text=DongbaInterface.Choose("Next: ","下一项：")+EntryChoiceName(choices[(index+1)%choices.Count]);
         entryStoryText.fontSize=28;entrySandboxText.fontSize=25;

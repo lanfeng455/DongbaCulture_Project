@@ -53,7 +53,7 @@ public sealed partial class MRPuzzleStage:MonoBehaviour {
     }
     void RefreshControls(){
         lastChinese=DongbaLanguage.Chinese;helpTab.text=lastChinese?"B   操作说明":"B   Controls";
-        string[] text=lastChinese?new[]{"救父之旅","卷轴展开为立体纸上场景。\n\n用左摇杆控制高勒趣。\n\nB  合上手册","操作说明","左摇杆      移动／推动","A               跳跃／继续对话","X               与身边对象互动","右扳机      挥斧","按右摇杆  切换中英文","按住 Y      重新放置舞台"}:new[]{"The rescue journey","The reel opens into a spatial paper world.\n\nMove Gaolequ with the left stick.\n\nB   Close book","Controls","Left stick     Move / push","A                   Jump / dialogue","X                   Interact nearby","Right trigger   Axe","Right stick click   Language","Hold Y           Reposition"};
+        string[] text=lastChinese?new[]{"救父之旅","卷轴展开为立体纸上场景。\n\n用左摇杆控制高勒趣。\n\nB  合上手册","操作说明","左摇杆      移动／推动","A               跳跃／继续对话","右握持      与身边对象互动","右扳机      挥斧","按右摇杆  切换中英文","按住 Y      重新放置舞台"}:new[]{"The rescue journey","The reel opens into a spatial paper world.\n\nMove Gaolequ with the left stick.\n\nB   Close book","Controls","Left stick     Move / push","A                   Jump / dialogue","Right grip     Interact nearby","Right trigger   Axe","Right stick click   Language","Hold Y           Reposition"};
         for(int i=0;i<helpLabels.Count;i++)helpLabels[i].text=text[i];
     }
     internal void SynchronizeVisuals(){RefreshPresentation();UpdateGeometry();UpdateSpatialCanvases();}

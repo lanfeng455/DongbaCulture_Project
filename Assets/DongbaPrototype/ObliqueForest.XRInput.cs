@@ -34,7 +34,8 @@ namespace DongbaPrototype
             bool jump = XRButton(right, CommonUsages.primaryButton); // A
             bool attack = XRButton(right, CommonUsages.triggerButton);
             if (right.isValid && right.TryGetFeatureValue(CommonUsages.trigger, out float trigger)) attack |= trigger > .65f;
-            bool care = XRButton(left, CommonUsages.primaryButton); // X
+            bool care = XRButton(right, CommonUsages.gripButton) || XRButton(left, CommonUsages.primaryButton); // Right grip (primary) or Left X (fallback)
+            if (right.isValid && right.TryGetFeatureValue(CommonUsages.grip, out float grip)) care |= grip > .65f;
             bool connectedChanged = !xrLeftDevice.Equals(left) || !xrRightDevice.Equals(right);
             xrLeftDevice = left; xrRightDevice = right;
             ReadStorySkipHold(XRButton(right,CommonUsages.secondaryButton),XRExperienceReady&&xrWasReady&&!connectedChanged);

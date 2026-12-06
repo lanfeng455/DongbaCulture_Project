@@ -75,7 +75,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         if(journeyStage==JourneyStage.RestorationArrival)return N("Back to the clearing","重返林地");
         if(journeyStage==JourneyStage.RestorationComplete)return N("Life is returning\nStay a while. The forest is still growing.","生命归来\n再停一会儿，林子还在生长。");
         if(RestorationReadyToClose)return N("Return to the hearth\nSee the clearing you have brought back to life.","回到火塘旁\n再看看亲手修复的林地。");
-        string key=XRTrackingControlsCamera?"X":"E";
+        string key=XRTrackingControlsCamera?N("R grip","右握持"):"E";
         int replanted=RestorationLivingReplants,grown=RestorationGrownReplants,required=RestorationRequiredReplants;
         if(replanted<required)return N($"Bring the trees back  {replanted}/{required}\n{key}  Replant the old stumps.",$"让树重新长起来  {replanted}/{required}\n{key}  在原来的树桩旁补种。");
         if(grown<required)return N($"New trees are growing  {grown}/{required}\nKeep tending the surrounding life.",$"新树正在生长  {grown}/{required}\n也去照料周围的草木和动物吧。");

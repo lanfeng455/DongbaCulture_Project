@@ -63,7 +63,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         foreach(Transform child in xrControlsTab)if(child.name=="Ink rule / interface")XRRect((RectTransform)child,16,-14,3,36);
 
         xrHelpNote=DongbaUIStyle.OpenManuscript(forestCanvas.transform,"PICO open controls manuscript",new Vector2(.5f,1),new Vector2(0,-350),out xrBookStory,out xrBookMenu);
-        var caption=DongbaUIStyle.Label("Page caption",xrBookMenu,"DONGBA / THE LIVING SCRIPT",new Vector2(34,-22),new Vector2(564,42),24);XRReadingText(caption,24);caption.color=uiMuted;
+        var caption=DongbaUIStyle.Label("Page caption",xrBookMenu,N("FOREST OF GLYPHS / DONGBA","象形之森 / 东巴"),new Vector2(34,-22),new Vector2(564,42),24);XRReadingText(caption,24);caption.color=uiMuted;
         xrGuideTitle=DongbaUIStyle.Label("Controls heading",xrBookMenu,"",new Vector2(34,-62),new Vector2(564,68),38);XRHeadingText(xrGuideTitle,38);
         DongbaUIStyle.Stroke(xrBookMenu,new Vector2(34,-129),new Vector2(564,2),new Color(.33f,.23f,.13f,.55f));
         for(int i=0;i<xrGuideKeys.Length;i++){
@@ -110,7 +110,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             XRStyleGraphics(xrBookStory);
         }
         xrGuideTitle.text=N("Controls","操作说明");xrGuideBack.text=N("B   Back to the forest","B   回到森林");
-        string[] keys={N("L stick","左摇杆"),"A",N("R trigger","右扳机"),"X",N("R click","按右摇杆"),N("L click","按左摇杆"),N("Hold Y","按住 Y"),N("Hold X","按住 X"),N("Hold A","按住 A")};
+        string[] keys={N("L stick","左摇杆"),"A",N("R trigger","右扳机"),N("R grip","右握持"),N("R click","按右摇杆"),N("L click","按左摇杆"),N("Hold Y","按住 Y"),N("Hold Grip","长按握持"),N("Hold A","按住 A")};
         string[] actions={N("Move","移动"),N("Jump / dialogue","跳跃／继续对白"),ForestDamageAvailable?N("Chop / attack","砍伐／攻击"):N("Axe put away","此阶段收起斧头"),ForestCareAvailable?N("Care / replant / feed","照料／补种／喂养"):N("Care on your return","归来后解锁培育"),N("Chinese / English","切换中英"),StoryModeEnabled?N("Invitations: sandbox only","自然邀请：沙盒开放"):N("Invite & arrange","邀万物入画"),N("Reposition the forest","重新放置森林"),N("Switch mode (reset)","切换模式（重置）"),N("Restart this run","重新开始本局")};
         for(int i=0;i<keys.Length;i++){xrGuideKeys[i].text=keys[i];xrGuideRows[i].text=actions[i];}
     }
