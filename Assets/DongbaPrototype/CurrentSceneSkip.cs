@@ -12,16 +12,28 @@ public sealed class CurrentSceneSkip:MonoBehaviour {
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]static void Boot(){if(FindFirstObjectByType<CurrentSceneSkip>()!=null)return;var go=new GameObject("Current cutscene skip");DontDestroyOnLoad(go);go.AddComponent<CurrentSceneSkip>();}
     bool Busy(){
         var actor=FindFirstObjectByType<DioramaPlayerController>();if(actor==null)return false;
+        var cutscene=FindFirstObjectByType<ScrollCutsceneDirector>();if(cutscene!=null&&cutscene.IsRunning)return true;
         if(DialogueGraphPlayer.Running>0||actor.CinematicActive||DialogueDisplay.Instance!=null&&DialogueDisplay.Instance.IsPlaying)return true;
         foreach(var sequence in FindObjectsByType<StorySequencePlayer>(FindObjectsSortMode.None))if(sequence.SequenceRunning)return true;
         return false;
     }
-    public void Skip(){if(!Available||Executing)return;savedScale=Time.timeScale;started=Time.realtimeSinceStartup;Executing=true;quietFrames=0;MRPuzzleInput.MenuOpen=false;Time.timeScale=16;}
+    public void Skip(){
+        if(!Available||Executing)return;
+        var cutscene=FindFirstObjectByType<ScrollCutsceneDirector>();
+        if(cutscene!=null&&cutscene.IsRunning){
+            MRPuzzleInput.MenuOpen=false;
+            hold=confirmUntil=0;
+            cutscene.SkipToEnd();
+            return;
+        }
+        savedScale=Time.timeScale;started=Time.realtimeSinceStartup;Executing=true;quietFrames=0;MRPuzzleInput.MenuOpen=false;Time.timeScale=16;
+    }
     void Stop(){if(Executing)Time.timeScale=savedScale;Executing=false;hold=confirmUntil=0;}
     void OnDisable(){Stop();Available=false;}
     void LateUpdate(){
         var stage=FindFirstObjectByType<MRPuzzleStage>();bool mr=stage!=null;
-        bool ready=!DongbaInterface.GameplayBlocked&&(!mr||stage.Ready&&(stage.Source==null||stage.Source.XRExperienceReady));
+        var portal=FindFirstObjectByType<ReelPortalHost>();
+        bool ready=!DongbaInterface.GameplayBlocked&&(portal==null||!portal.PresentationTransitionActive)&&(!mr||stage.Ready&&(stage.Source==null||stage.Source.XRExperienceReady));
         if(!ready){hold=0;released=false;} Available=ready&&Busy();
         if(Executing){quietFrames=Available?0:quietFrames+1;if(!ready||quietFrames>=3||Time.realtimeSinceStartup-started>12)Stop();}
         if(canvas==null){

@@ -25,7 +25,8 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
             forest.StartForestMode(true);yield return new WaitForSecondsRealtime(.5f);
             string snapshot=forest.CaptureForestSaveJson();Check(!string.IsNullOrEmpty(snapshot),"fixture captures real forest state");
             if(string.IsNullOrEmpty(snapshot)){Finish();yield break;}
-            foreach(int node in new[]{0,1,2,3,4,5})DongbaStorySave.Record(new DongbaStoryCheckpoint{node=node,forestJson=snapshot,reelProgress=2000+node*600,hasForestExit=true,exitZ=0});
+            int fullMask=(1<<DongbaStorySave.NodeCount)-1;
+            for(int node=0;node<DongbaStorySave.NodeCount;node++)DongbaStorySave.Record(new DongbaStoryCheckpoint{node=node,forestJson=snapshot,reelProgress=2000+node*600,hasForestExit=true,exitZ=0});
             DongbaStorySave.SelectRecent(2);
             var ui=DongbaInterface.Instance;ui.Open(DongbaInterface.Page.ReturnTitle);ui.Confirm();
             yield return Wait(()=>SceneManager.GetActiveScene().name=="Title"&&ui.CurrentPage==DongbaInterface.Page.None,"normal return-to-title completes");
@@ -38,7 +39,7 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
             ui.Open(DongbaInterface.Page.Pause);ui.Open(DongbaInterface.Page.Chapters);yield return Shot("03-chapters");ui.ChooseStoryChapter(1);
             yield return Wait(()=>SceneManager.GetActiveScene().name==DongbaStorySave.Scenes[1]&&ui.CurrentPage==DongbaInterface.Page.None&&FindFirstObjectByType<ReelPortalHost>()?.InLevel==true,"pause chapter choice enters older actual Beat2");
             Check(!SceneManager.GetSceneByName(DongbaStorySave.Scenes[2]).isLoaded,"old additive Beat3 unloaded before replay");
-            Check(DongbaStorySave.Read()?.recentNode==1&&DongbaStorySave.Read()?.unlockedMask==63,"backward replay updates recent but keeps all reached chapters");
+            Check(DongbaStorySave.Read()?.recentNode==1&&DongbaStorySave.Read()?.unlockedMask==fullMask,"backward replay updates recent but keeps all reached chapters");
             if(failures>0){Finish();yield break;}
             yield return Shot("04-replayed-beat2");
             ui.Open(DongbaInterface.Page.Pause);ui.Open(DongbaInterface.Page.Chapters);ui.ChooseStoryChapter(0);
@@ -46,12 +47,12 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
             forest=FindFirstObjectByType<ObliqueForest>();Check(forest!=null&&forest.StoryModeEnabled&&forest.InterfaceFatherPresent,"opening restores story and father at the safe start");
             Check(!SceneManager.GetSceneByName(DongbaStorySave.Scenes[1]).isLoaded,"old Beat2 is unloaded");
             yield return Shot("05-opening-replay");
-            foreach(int node in new[]{3,4,5}){
+            foreach(int node in new[]{3,4,5,6}){
                 ui.Open(DongbaInterface.Page.Pause);ui.Open(DongbaInterface.Page.Chapters);ui.ChooseStoryChapter(node);
                 int expected=node;
-                yield return Wait(()=>ui.CurrentPage==DongbaInterface.Page.None&&(expected==5?SceneManager.GetActiveScene().name=="ObliqueForest":SceneManager.GetActiveScene().name==DongbaStorySave.Scenes[expected]&&FindFirstObjectByType<ReelPortalHost>()?.InLevel==true),"actual safe entrance chapter "+node);
+                yield return Wait(()=>ui.CurrentPage==DongbaInterface.Page.None&&(expected==DongbaStorySave.RestorationNode?SceneManager.GetActiveScene().name=="ObliqueForest":SceneManager.GetActiveScene().name==DongbaStorySave.Scenes[expected]&&FindFirstObjectByType<ReelPortalHost>()?.InLevel==true),"actual safe entrance chapter "+node);
                 if(failures>0){Finish();yield break;}
-                Check(DongbaStorySave.Read()?.recentNode==node&&DongbaStorySave.Read()?.unlockedMask==63,"chapter "+node+" recent and unlock state preserved");
+                Check(DongbaStorySave.Read()?.recentNode==node&&DongbaStorySave.Read()?.unlockedMask==fullMask,"chapter "+node+" recent and unlock state preserved");
                 yield return Shot("06-safe-chapter-"+node);
             }
 

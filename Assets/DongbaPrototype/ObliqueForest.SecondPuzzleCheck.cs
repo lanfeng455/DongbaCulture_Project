@@ -212,8 +212,34 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return new WaitForSeconds(1);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
         SecondAssert(!reelPortalHost.IsBusy&&JourneyReelProgress>secondProgress+200,"Player continues reel without repeating second level");
         InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return SecondWait(()=>reelPortalHost.InLevel,40);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
+        SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_5 Walkthrough Hills","Fourth checkpoint enters Beat 5 Walkthrough Hills cutscene");
+        var beat5Director=FindFirstObjectByType<ScrollCutsceneDirector>();
+        SecondAssert(beat5Director!=null&&beat5Director.IsRunning,"Beat 5 ScrollCutsceneDirector starts walking automatically");
+        bool beat5Bilingual=DialogueDisplay.Instance!=null&&DialogueDisplay.Instance.Library!=null&&DialogueDisplay.Instance.Library.Count>=6;
+        if(beat5Bilingual)foreach(var row in DialogueDisplay.Instance.Library.Entries)if(!string.IsNullOrWhiteSpace(row.chineseContent)&&string.IsNullOrWhiteSpace(row.content))beat5Bilingual=false;
+        SecondAssert(beat5Bilingual,"Beat 5 Level 5 dialogue library has full bilingual EN/ZH lines");
+        yield return new WaitForSeconds(2.8f);
+        SecondAssert(DongbaAutoPlayIndicator.Visible,"Beat 5 displays bottom-right auto-play three-triangle indicator");
+        yield return SecondShot("beat5-walk-start");
+        // Advance to vignette trigger (x=74.8) to visually verify both halves of the hills reconciliation overlay.
+        var beat5Actor=FindFirstObjectByType<DioramaPlayerController>();
+        if(beat5Actor!=null)beat5Actor.TeleportToX(75.5f);
+        yield return new WaitForSeconds(2.5f);
+        yield return SecondShot("beat5-overlay-vignette");
+        yield return new WaitForSeconds(7.5f);
+        yield return SecondShot("beat5-overlay-boars");
+        // Advance to Cue 2 (x=106.7) to verify HillsBlackfade.anim plays cleanly and hides the top-left HUD during blackout.
+        if(beat5Actor!=null)beat5Actor.TeleportToX(107.2f);
+        yield return SecondWait(()=>beat5Director!=null&&beat5Director.AnyBlackoutActive,4f);
+        SecondAssert(beat5Director!=null&&beat5Director.AnyBlackoutActive,"Beat 5 Cue 2 plays HillsBlackfade blackout cleanly");
+        yield return SecondShot("beat5-blackfade");
+        // Test unified CurrentSceneSkip cleanly skips Beat 5 directly into Beat 6 Bird God without leaving overlays stuck.
+        SecondAssert(CurrentSceneSkip.Available,"Beat 5 exposes unified CurrentSceneSkip");
+        FindFirstObjectByType<CurrentSceneSkip>()?.Skip();
+        yield return SecondWait(()=>reelPortalHost.InLevel&&!reelPortalHost.DirectContinuationActive&&SceneManager.GetActiveScene().name=="Beat_6 Bird God",30);
+        SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_6 Bird God"&&!SceneManager.GetSceneByName("Beat_5 Walkthrough Hills").isLoaded,"Beat 5 smoothly continues directly into Beat 6 Bird God and unloads Beat 5");
         yield return VerifyAddedBeat(true,false,keyboard,SecondAssert,SecondShot);
-        SecondAssert(JourneyReelNextDestinationIndex==4&&JourneyReelNextScene==null,"All four beats complete in order; reel awaits future chapters");
+        SecondAssert(JourneyReelNextDestinationIndex==5&&JourneyReelNextScene==null,"All five beats complete in order and enter homeward restoration");
         RestartRun();yield return null;
         SecondAssert(JourneyReelNextDestinationIndex==0&&JourneyReelNextScene=="Beat_2_Cleansing_Impurity","Restart clears both checkpoint completions");
         File.AppendAllText(SecondCheckFolder+"/checks.txt","First puzzle completion simulated. Second puzzle tested with physics-body placement fixtures plus actual triggers, dialogue and return; not a full manual solve.\n");

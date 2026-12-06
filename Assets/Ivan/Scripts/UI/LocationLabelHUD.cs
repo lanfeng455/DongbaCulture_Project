@@ -40,15 +40,16 @@ public class LocationLabelHUD : MonoBehaviour
         if (m_labelText == null) return;
         if (string.Equals(m_labelText.text, labelText, System.StringComparison.Ordinal)) return;
 
+        bool empty = string.IsNullOrWhiteSpace(labelText);
         if (m_fadeDuration <= 0f)
         {
-            m_labelText.text = labelText;
-            m_canvasGroup.alpha = 1f;
+            m_labelText.text = labelText ?? "";
+            m_canvasGroup.alpha = empty ? 0f : 1f;
             return;
         }
 
         StopAllCoroutines();
-        StartCoroutine(FadeTextCo(labelText));
+        StartCoroutine(FadeTextCo(labelText ?? ""));
     }
 
     public void SetVisible(bool visible)
@@ -81,7 +82,7 @@ public class LocationLabelHUD : MonoBehaviour
         {
             m_canvasGroup = gameObject.GetComponent<CanvasGroup>();
             if (m_canvasGroup == null) m_canvasGroup = gameObject.AddComponent<CanvasGroup>();
-            m_canvasGroup.alpha = 1f;
+            m_canvasGroup.alpha = string.IsNullOrWhiteSpace(m_defaultLabel) ? 0f : 1f;
             m_canvasGroup.blocksRaycasts = false;
             m_canvasGroup.interactable = false;
         }
@@ -152,22 +153,27 @@ public class LocationLabelHUD : MonoBehaviour
 
     System.Collections.IEnumerator FadeTextCo(string newLabel)
     {
-        m_canvasGroup.alpha = 1f;
+        float startAlpha = m_canvasGroup.alpha;
         // 先淡出，再改字，再淡入——制造"纸被墨晕然后新字浮现"的感觉
         float half = Mathf.Max(.05f, m_fadeDuration * .5f);
-        float age = 0;
-        while (age < half)
+        if (startAlpha > 0.01f)
         {
-            age += Time.unscaledDeltaTime;
-            m_canvasGroup.alpha = Mathf.Clamp01(1f - age / half);
-            yield return null;
+            float age = 0;
+            while (age < half)
+            {
+                age += Time.unscaledDeltaTime;
+                m_canvasGroup.alpha = Mathf.Lerp(startAlpha, 0f, Mathf.Clamp01(age / half));
+                yield return null;
+            }
         }
+        m_canvasGroup.alpha = 0f;
         m_labelText.text = newLabel;
-        age = 0;
-        while (age < half)
+        if (string.IsNullOrWhiteSpace(newLabel)) yield break;
+        float fadeIn = 0;
+        while (fadeIn < half)
         {
-            age += Time.unscaledDeltaTime;
-            m_canvasGroup.alpha = Mathf.Clamp01(age / half);
+            fadeIn += Time.unscaledDeltaTime;
+            m_canvasGroup.alpha = Mathf.Clamp01(fadeIn / half);
             yield return null;
         }
         m_canvasGroup.alpha = 1f;

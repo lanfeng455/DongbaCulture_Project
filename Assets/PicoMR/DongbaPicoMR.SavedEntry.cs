@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using DongbaPrototype;
 using UnityEngine;
 namespace DongbaXR {public sealed partial class DongbaPicoMR {
-    // -3 sandbox; -2 new story; -1 continue; 0..5 unlocked chapter starts.
+    // -3 sandbox; -2 new story; -1 continue; 0..NodeCount-1 unlocked chapter starts.
     int savedEntryChoice=-3;
     List<int> cachedEntryChoices;int entrySaveRevision=-1;bool entryExhibition;
     List<int> EntryChoices(){
@@ -11,7 +11,7 @@ namespace DongbaXR {public sealed partial class DongbaPicoMR {
         if(cachedEntryChoices!=null&&entrySaveRevision==DongbaStorySave.Revision&&entryExhibition==exhibit)return cachedEntryChoices;
         var values=new List<int>{-3,-2};var progress=DongbaStorySave.Read();
         if(DongbaStorySave.Available)values.Add(-1);
-        if(DongbaStorySave.Available||DongbaChapterSettings.Exhibition)for(int i=0;i<6;i++)if(DongbaStorySave.Unlocked(progress,i))values.Add(i);
+        if(DongbaStorySave.Available||DongbaChapterSettings.Exhibition)for(int i=0;i<DongbaStorySave.NodeCount;i++)if(DongbaStorySave.Unlocked(progress,i))values.Add(i);
         cachedEntryChoices=values;entrySaveRevision=DongbaStorySave.Revision;entryExhibition=exhibit;return values;
     }
     string EntryChoiceName(int value){

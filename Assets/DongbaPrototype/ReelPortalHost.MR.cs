@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Ivan.Diorama;
 using Ivan.Puzzle;
+using Ivan.Scroll;
 namespace DongbaPrototype {public partial class ReelPortalHost {
     MRPuzzleStage mrStage;
     public MRPuzzleStage MRStage=>mrStage;
@@ -28,6 +29,7 @@ namespace DongbaPrototype {public partial class ReelPortalHost {
             if(controller==null)controller=root.GetComponentInChildren<DioramaPlayerController>(true);
             if(director==null)director=root.GetComponentInChildren<PuzzleDirectorBase>(true);
             if(beat4Director==null)beat4Director=root.GetComponentInChildren<Beat4Puzzle>(true);
+            if(cutsceneDirector==null)cutsceneDirector=root.GetComponentInChildren<ScrollCutsceneDirector>(true);
         }
         if(native==null||controller==null){Debug.LogError("[MRJourney] Missing puzzle camera/player: "+destinationName);yield return RestartForestSession();yield break;}
         mrStage=new GameObject("MR fixed puzzle stage").AddComponent<MRPuzzleStage>();SceneManager.MoveGameObjectToScene(mrStage.gameObject,gameObject.scene);
@@ -37,6 +39,7 @@ namespace DongbaPrototype {public partial class ReelPortalHost {
         if(preparedDialogue!=null)preparedDialogue.RestoreAfterSceneHandoff();
         controller.SetStageMovementLock(true);yield return null;yield return null;
         if(director is Puzzle1Director){puzzle1Exit=director.GetComponent<Puzzle1ExitJourney>();if(puzzle1Exit!=null){puzzle1Exit.ExitReached+=OnCompleted;completed=puzzle1Exit.HasExited;}}
+        else if(cutsceneDirector!=null){cutsceneDirector.Completed+=OnCompleted;completed=cutsceneDirector.IsFinished;}
         else if((nativeBeatExit=NativeBeatExit.Attach(level))!=null){nativeBeatExit.ExitReached+=OnCompleted;completed=nativeBeatExit.HasExited;}
         else if(director!=null){director.PuzzleCompleted+=OnCompleted;completed=director.IsCompleted;}
         if(beat4Director!=null&&nativeBeatExit==null){beat4Director.JourneyCompleted+=OnCompleted;completed|=beat4Director.IsJourneyCompleted;}
@@ -46,6 +49,12 @@ namespace DongbaPrototype {public partial class ReelPortalHost {
         while(!completed)yield return null;
         if(level.name=="Beat_3 Fox 1"&&!restorationRequested){
             yield return ContinueFoxToFeeding(true);
+            if(!InLevel)yield break;
+            controller=FindFirstObjectByType<DioramaPlayerController>();
+            while(!completed)yield return null;
+        }
+        if(level.name=="Beat_5 Walkthrough Hills"&&!restorationRequested){
+            yield return ContinueHillsToBird(true);
             if(!InLevel)yield break;
             controller=FindFirstObjectByType<DioramaPlayerController>();
             while(!completed)yield return null;

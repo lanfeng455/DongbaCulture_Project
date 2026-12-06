@@ -29,6 +29,7 @@ public sealed class DongbaAutoPlayIndicator : MonoBehaviour {
     Scene cachedScene;
     DioramaPlayerController cachedActor;
     StorySequencePlayer[] cachedSequences;
+    ScrollCutsceneDirector cachedCutscene;
     ObliqueForest cachedForest;
     bool hadXRForest;
     Camera cachedXRCamera;
@@ -150,6 +151,7 @@ public sealed class DongbaAutoPlayIndicator : MonoBehaviour {
         cachedScene = active;
         cachedActor = FindFirstObjectByType<DioramaPlayerController>();
         cachedSequences = FindObjectsByType<StorySequencePlayer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        cachedCutscene = FindFirstObjectByType<ScrollCutsceneDirector>(FindObjectsInactive.Include);
     }
 
     bool EvaluateAutoPlaying(out MRPuzzleStage mrStage, out ObliqueForest forest) {
@@ -185,7 +187,9 @@ public sealed class DongbaAutoPlayIndicator : MonoBehaviour {
         if (forest != null && forest.isActiveAndEnabled && forest.IsStoryAutoPlaying)
             return true;
 
-        // 4. Native puzzle scenes running StorySequencePlayer / DialogueGraph / cinematic camera
+        // 4. Native puzzle scenes running ScrollCutsceneDirector / StorySequencePlayer / DialogueGraph / cinematic camera
+        if (cachedCutscene == null) cachedCutscene = FindFirstObjectByType<ScrollCutsceneDirector>(FindObjectsInactive.Include);
+        if (cachedCutscene != null && cachedCutscene.isActiveAndEnabled && cachedCutscene.IsRunning) return true;
         if (cachedActor == null) cachedActor = FindFirstObjectByType<DioramaPlayerController>();
         var actor = cachedActor;
         if (actor != null && actor.isActiveAndEnabled) {

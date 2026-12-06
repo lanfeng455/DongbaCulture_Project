@@ -69,7 +69,7 @@ public sealed class DialogueStyleCheck : MonoBehaviour
         foreach (var t in FindObjectsByType<ScrollPlayDirector>(FindObjectsSortMode.None)) t.enabled = false;
         foreach (var t in FindObjectsByType<ObliqueForest>(FindObjectsSortMode.None)) t.enabled = false;
         foreach (var t in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
-            if (t.GetType().Name == "Beat3Arrival" || t.GetType().Name == "Beat6Arrival") t.enabled = false;
+            if (t.GetType().Name == "Beat3Arrival" || t.GetType().Name == "Beat6Arrival" || t.GetType().Name == "ScrollCutsceneDirector") t.enabled = false;
         DialogueDisplay.Instance?.HideDialogue();
     }
     IEnumerator Start()
@@ -81,7 +81,7 @@ public sealed class DialogueStyleCheck : MonoBehaviour
         if (DialogueDisplay.Instance == null) { Application.Quit(1); yield break; }
         Screen.SetResolution(1598, 898, false); yield return new WaitForSecondsRealtime(.3f);
         Screen.SetResolution(1600, 900, false); yield return new WaitForSecondsRealtime(.3f);
-        string[] scenes = { "ObliqueForest", "Beat_2_Cleansing_Impurity", "Beat_3 Fox 1", "Beat_4 Bear and Pig", "Beat_6 Bird God" };
+        string[] scenes = { "ObliqueForest", "Beat_2_Cleansing_Impurity", "Beat_3 Fox 1", "Beat_4 Bear and Pig", "Beat_5 Walkthrough Hills", "Beat_6 Bird God" };
         for (int i = 0; i < scenes.Length; i++)
         {
             if (SceneManager.GetActiveScene().name != scenes[i]) { yield return SceneManager.LoadSceneAsync(scenes[i]); yield return new WaitForSecondsRealtime(.5f); }

@@ -71,14 +71,17 @@ public sealed partial class MRPuzzleStage:MonoBehaviour {
                 if(c.GetComponentInParent<DialogueDisplay>()!=null)continue;
                 if(c.renderMode==RenderMode.WorldSpace){RegisterSpatialCanvas(c);adapted.Add(c);continue;}
                 c.renderMode=RenderMode.WorldSpace;c.worldCamera=eyes;
-                var scaler=c.GetComponent<CanvasScaler>();if(scaler!=null)scaler.enabled=false;
+                var scaler=c.GetComponent<CanvasScaler>();
+                Vector2 canvasRef=scaler!=null&&scaler.uiScaleMode==CanvasScaler.ScaleMode.ScaleWithScreenSize&&scaler.referenceResolution.x>0?scaler.referenceResolution:new Vector2(1600,900);
+                if(scaler!=null)scaler.enabled=false;
                 var rect=(RectTransform)c.transform;
                 rect.SetParent(Surface.transform,false);rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.one*.5f;
-                rect.sizeDelta=new Vector2(1600,900);rect.anchoredPosition=Vector2.zero;rect.localScale=Vector3.one;rect.localRotation=Quaternion.identity;
+                rect.sizeDelta=canvasRef;rect.anchoredPosition=Vector2.zero;rect.localScale=Vector3.one*(1600f/Mathf.Max(1f,canvasRef.x));rect.localRotation=Quaternion.identity;
                 c.GetComponentsInChildren(true,children);foreach(var t in children)t.gameObject.layer=30;
                 adapted.Add(c);
             }
         }
+        if(helpBook!=null)helpBook.SetAsLastSibling();
         foreach(var c in adapted){
             if(c==null)continue;
             if(c.name=="Forest HUD / fixed safe margins")c.enabled=false;

@@ -21,6 +21,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
     Beat3Puzzle beat3;
     Beat3CluePresentation beat3Clue;
     Beat4Puzzle beat4;
+    ScrollCutsceneDirector beat5Cutscene;
     NativeBeatExit nativeExit;
 
     // Beat 6 live state references
@@ -44,6 +45,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
         sceneName == "Beat_2_Cleansing_Impurity" ||
         sceneName == "Beat_3 Fox 1" ||
         sceneName == "Beat_4 Bear and Pig" ||
+        sceneName == "Beat_5 Walkthrough Hills" ||
         sceneName == "Beat_6 Bird God";
 
     static void TryInstall(Scene scene) {
@@ -95,6 +97,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
             if (beat3 == null) beat3 = root.GetComponentInChildren<Beat3Puzzle>(true);
             if (beat3Clue == null) beat3Clue = root.GetComponentInChildren<Beat3CluePresentation>(true);
             if (beat4 == null) beat4 = root.GetComponentInChildren<Beat4Puzzle>(true);
+            if (beat5Cutscene == null) beat5Cutscene = root.GetComponentInChildren<ScrollCutsceneDirector>(true);
             if (nativeExit == null) nativeExit = root.GetComponentInChildren<NativeBeatExit>(true);
         }
         if (scene.name == "Beat_6 Bird God" && !beat6Scanned) {
@@ -116,7 +119,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
     void LateUpdate() {
         if (card == null) return;
         if (portal == null) portal = FindFirstObjectByType<ReelPortalHost>();
-        if (player == null || (gameObject.scene.name != "Beat_2_Cleansing_Impurity" && nativeExit == null)) {
+        if (player == null || (gameObject.scene.name != "Beat_2_Cleansing_Impurity" && gameObject.scene.name != "Beat_5 Walkthrough Hills" && nativeExit == null)) {
             BindSceneReferences();
         }
         if (beat3 != null && beat3Clue == null) beat3Clue = beat3.GetComponent<Beat3CluePresentation>();
@@ -126,6 +129,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                        MRPuzzleInput.MenuOpen ||
                        CurrentSceneSkip.Executing ||
                        (portal != null && portal.PresentationTransitionActive) ||
+                       (beat5Cutscene != null && beat5Cutscene.AnyBlackoutActive) ||
                        RescueFatherCutscene.IsPlaying;
         bool visible = activeScene && !blocked;
 
@@ -215,6 +219,13 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                 title = zh ? "山道遇阻" : "A dispute on the path";
                 detail = zh ? "向东查看熊与野猪，设法平息争执。" : "Head east and find a way to settle the dispute.";
             }
+            return;
+        }
+
+        if (sceneName == "Beat_5 Walkthrough Hills") {
+            tag = zh ? "旅途 · 群山" : "THE JOURNEY · HILLS";
+            title = zh ? "跋涉前行" : "Across the mountains";
+            detail = zh ? "翻越崇山峻岭，奔赴第四座山头。" : "Press on through wind and snow toward the fourth hill.";
             return;
         }
 

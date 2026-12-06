@@ -97,7 +97,7 @@ public partial class ObliqueForest {
         if(reelPortalHost==null||!reelPortalHost.InLevel){UnityEditor.EditorApplication.Exit(1);yield break;}
         MRPuzzleInput.Simulate=true;yield return null;yield return null;
         var origin=cam.transform.root;Vector3 originPosition=origin.position;Quaternion originRotation=origin.rotation;
-        for(int index=0;index<4;index++){
+        for(int index=0;index<5;index++){
             var host=reelPortalHost;var stage=host.MRStage;
             Check(stage!=null&&stage.Surface.renderMode==RenderMode.WorldSpace&&!stage.Surface.transform.IsChildOf(cam.transform),"Level "+index+" uses fixed world-space surface");
             Check(!stage.ViewCamera.enabled&&stage.SpatialVisualCount>20&&cam.targetTexture==null,"Level "+index+" uses spatial geometry, no camera texture or replacement eye camera");
@@ -105,8 +105,18 @@ public partial class ObliqueForest {
             var stagePosition=stage.Surface.transform.position;cam.transform.rotation*=Quaternion.Euler(0,18,0);yield return null;
             Check(Vector3.Distance(stage.Surface.transform.position,stagePosition)<.001f,"Level "+index+" does not follow head turns");cam.transform.rotation=eyeRotation;
             float addedBefore=JourneyReelProgress;
-            if(index==1||index==3){
-                yield return VerifyAddedBeat(index==3,true,null,Check,Shot);
+            if(index==3){
+                var hills=FindFirstObjectByType<Ivan.Scroll.ScrollCutsceneDirector>();
+                Check(hills!=null&&hills.IsRunning,"MR Beat 5 ScrollCutsceneDirector runs on fixed spatial stage");
+                yield return Shot("beat5-hills-mr");
+                if(hills!=null)hills.SkipToEnd();
+                yield return Wait(()=>host.InLevel&&!host.DirectContinuationActive&&SceneManager.GetActiveScene().name=="Beat_6 Bird God",30);
+                Check(XRPuzzleActive&&MRPuzzleInput.Active&&host.MRStage!=null&&SceneManager.GetActiveScene().name=="Beat_6 Bird God","Beat 5 continues directly into MR Beat 6 Bird God");
+                Check(Vector3.Distance(origin.position,originPosition)<.001f&&Quaternion.Angle(origin.rotation,originRotation)<.001f,"Direct hills transition keeps physical tracking origin fixed");
+                continue;
+            }
+            if(index==1||index==4){
+                yield return VerifyAddedBeat(index==4,true,null,Check,Shot);
                 if(index==1){Check(XRPuzzleActive&&MRPuzzleInput.Active&&host.MRStage!=null,"Fox continuation keeps a spatial MR stage");Check(Vector3.Distance(origin.position,originPosition)<.001f&&Quaternion.Angle(origin.rotation,originRotation)<.001f,"Direct fox transition keeps physical tracking origin fixed");continue;}
             }else{
             var actor=FindFirstObjectByType<DioramaPlayerController>();
@@ -195,7 +205,7 @@ public partial class ObliqueForest {
             Check(!XRPuzzleActive&&!MRPuzzleInput.Active&&cam.CompareTag("MainCamera")&&cam.targetTexture==null,"Return releases input and restores eye ownership "+index);
             Check(Vector3.Distance(origin.position,originPosition)<.001f&&Quaternion.Angle(origin.rotation,originRotation)<.001f,"Scene transitions never move the physical origin "+index);
             Check(JourneyReelNextDestinationIndex==index+1&&Mathf.Abs(JourneyReelProgress-addedBefore)<1,"Reel returns to preserved progress after level "+index);
-            if(index<3){yield return Shot("03-continuing-reel");Check(Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.x)<XRStageWidth*.5f&&Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.z-ForestHalfDepth)<2,"Returned paper actor stays on fixed reel after all LateUpdate poses");xrSimStick=Vector2.right;yield return Wait(()=>host.InLevel,30);xrSimStick=Vector2.zero;Check(host.InLevel&&host.MRStage!=null&&SceneManager.GetActiveScene().name==JourneyDestinations[index+1],"Short continuing reel enters next authored level");if(!host.InLevel)break;}
+            if(index<4){yield return Shot("03-continuing-reel");Check(Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.x)<XRStageWidth*.5f&&Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.z-ForestHalfDepth)<2,"Returned paper actor stays on fixed reel after all LateUpdate poses");xrSimStick=Vector2.right;yield return Wait(()=>host.InLevel,30);xrSimStick=Vector2.zero;Check(host.InLevel&&host.MRStage!=null&&SceneManager.GetActiveScene().name==JourneyDestinations[index+1],"Short continuing reel enters next authored level");if(!host.InLevel)break;}
         }
         MRPuzzleInput.Simulate=false;yield return Shot("05-returned-reel");
         report.AppendLine("Editor simulated headset/controllers. First solve state injected; actual first exit walked. Second completion injected; native PC regression covers fruit/grain mechanics. No worn-headset claim.");File.WriteAllText(folder+"/checks.txt",report.ToString());

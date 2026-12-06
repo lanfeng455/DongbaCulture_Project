@@ -15,7 +15,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             if(DongbaStorySave.Read()!=null)return;
             if(journeyStage==JourneyStage.Hunting)SaveStoryCheckpoint(0);
         }
-        if(storySaveTracking&&journeyStage==JourneyStage.RestorationArrival&&storySavedNode!=5)SaveStoryCheckpoint(5);
+        if(storySaveTracking&&journeyStage==JourneyStage.RestorationArrival&&storySavedNode!=DongbaStorySave.RestorationNode)SaveStoryCheckpoint(DongbaStorySave.RestorationNode);
     }
     public void BeginNewStorySave(){
         storySaveTracking=false;storySavedNode=-1;SaveStoryCheckpoint(0);
@@ -65,7 +65,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 if(storyFatherKnifeImage!=null)storyFatherKnifeImage.enabled=false;
                 jumpAge=attackAge=-1;axe.gameObject.SetActive(false);body.localPosition=Vector3.zero;
                 forestReelExitRecorded=checkpoint.hasForestExit;forestReelExit=new Vector3(35,0,checkpoint.exitZ);
-                if(node==5){
+                if(node==DongbaStorySave.RestorationNode){
                     journeyStage=JourneyStage.EastJourney;
                     BeginRestorationEnding(true,false);
                 }else{

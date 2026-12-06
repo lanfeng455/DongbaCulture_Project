@@ -194,6 +194,8 @@ public partial class DialogueDisplay : MonoBehaviour
     {
         if (m_dialogueLibrary == null || m_dialogueLibrary.Count == 0)
         {
+            string libraryName = m_dialogueLibrary != null ? m_dialogueLibrary.name : "<null>";
+            Debug.LogWarning($"[{GetType().Name}] 对话库 {libraryName} 缺失或为空，跳过 PlayRange(\"{rangeSpec}\")。", this);
             return;
         }
 

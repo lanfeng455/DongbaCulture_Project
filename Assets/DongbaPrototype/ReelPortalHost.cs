@@ -7,6 +7,7 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using Ivan.Puzzle;
 using Ivan.Diorama;
+using Ivan.Scroll;
 using Unity.Cinemachine;
 namespace DongbaPrototype {
 public partial class ReelPortalHost:MonoBehaviour {
@@ -71,7 +72,7 @@ public partial class ReelPortalHost:MonoBehaviour {
     }
     static float WalkInput(){if(DongbaInterface.GameplayBlocked||DialogueAdvanceInput.GameplayInputBlocked)return 0;var k=Keyboard.current;return k==null?0:(k.dKey.isPressed||k.rightArrowKey.isPressed?1:0)-(k.aKey.isPressed||k.leftArrowKey.isPressed?1:0);}
     void WalkPaper(float dt,float weight){walkingPhase+=dt*Mathf.Abs(WalkInput())*11.2f;float angle=Mathf.Sin(walkingPhase)*1.25f*weight;fromActor.rectTransform.localRotation=Quaternion.Euler(0,0,angle);}
-    Material snapshotMaterial;bool busy,completed,restorationRequested;PuzzleDirectorBase director;Puzzle1ExitJourney puzzle1Exit;NativeBeatExit nativeBeatExit;Beat4Puzzle beat4Director;ObliqueForest forest;Action resume;
+    Material snapshotMaterial;bool busy,completed,restorationRequested;PuzzleDirectorBase director;Puzzle1ExitJourney puzzle1Exit;NativeBeatExit nativeBeatExit;Beat4Puzzle beat4Director;ScrollCutsceneDirector cutsceneDirector;ObliqueForest forest;Action resume;
     readonly List<GameObject> hiddenRoots=new List<GameObject>();Scene level,forestScene;DialogueDisplay forestDialogue;
     RawImage destinationBackdrop,backdrop,fromActor,toActor;Canvas overlay;RenderTexture backgroundTexture,destinationBackgroundTexture,fromTexture,toTexture;
     CinemachineBrain handoffBrain;CinemachineBrain.UpdateMethods previousBrainUpdate;
@@ -109,7 +110,8 @@ public partial class ReelPortalHost:MonoBehaviour {
         if(puzzle1Exit!=null)puzzle1Exit.ExitReached-=OnCompleted;
         if(beat4Director!=null)beat4Director.JourneyCompleted-=OnCompleted;
         if(nativeBeatExit!=null)nativeBeatExit.ExitReached-=OnCompleted;
-        director=null;puzzle1Exit=null;beat4Director=null;nativeBeatExit=null;
+        if(cutsceneDirector!=null)cutsceneDirector.Completed-=OnCompleted;
+        director=null;puzzle1Exit=null;beat4Director=null;nativeBeatExit=null;cutsceneDirector=null;
     }
     void RestoreCameraOwnership(){
         if(handoffBrain!=null)handoffBrain.UpdateMethod=previousBrainUpdate;
@@ -246,12 +248,14 @@ public partial class ReelPortalHost:MonoBehaviour {
         foreach(var root in level.GetRootGameObjects()){
             if(director==null)director=root.GetComponentInChildren<PuzzleDirectorBase>(true);
             if(beat4Director==null)beat4Director=root.GetComponentInChildren<Beat4Puzzle>(true);
+            if(cutsceneDirector==null)cutsceneDirector=root.GetComponentInChildren<ScrollCutsceneDirector>(true);
         }
         if(director is Puzzle1Director){
             puzzle1Exit=director.GetComponent<Puzzle1ExitJourney>();
             if(puzzle1Exit!=null){puzzle1Exit.ExitReached+=OnCompleted;completed=puzzle1Exit.HasExited;}
             else Debug.LogError("Snake puzzle has no player-driven exit; refusing an immediate return on solve.",director);
         }
+        else if(cutsceneDirector!=null){cutsceneDirector.Completed+=OnCompleted;completed=cutsceneDirector.IsFinished;}
         else if((nativeBeatExit=NativeBeatExit.Attach(level))!=null){nativeBeatExit.ExitReached+=OnCompleted;completed=nativeBeatExit.HasExited;}
         else if(director!=null){director.PuzzleCompleted+=OnCompleted;completed=director.IsCompleted;}
         if(beat4Director!=null&&nativeBeatExit==null){beat4Director.JourneyCompleted+=OnCompleted;completed|=beat4Director.IsJourneyCompleted;}
@@ -260,6 +264,12 @@ public partial class ReelPortalHost:MonoBehaviour {
         while(!completed){yield return null;}
         if(level.name=="Beat_3 Fox 1"&&!restorationRequested){
             yield return ContinueFoxToFeeding(false);
+            if(!InLevel)yield break;
+            controller=FindFirstObjectByType<DioramaPlayerController>();destination=controller.BodyRenderer;destinationCamera=Camera.main;
+            while(!completed)yield return null;
+        }
+        if(level.name=="Beat_5 Walkthrough Hills"&&!restorationRequested){
+            yield return ContinueHillsToBird(false);
             if(!InLevel)yield break;
             controller=FindFirstObjectByType<DioramaPlayerController>();destination=controller.BodyRenderer;destinationCamera=Camera.main;
             while(!completed)yield return null;
