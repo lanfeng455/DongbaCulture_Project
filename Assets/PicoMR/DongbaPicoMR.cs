@@ -52,6 +52,22 @@ namespace DongbaXR
         XRMeshSubsystem meshSubsystem;
         string status = "Allow spatial data access to scan your room";
 
+        void Awake()
+        {
+            // Scanned room meshes are raycast-only placement targets. Never let real-room
+            // MeshColliders physically collide with additive puzzle Rigidbodies (e.g. PushableRock).
+            for (int layer = 0; layer < 32; layer++)
+                Physics.IgnoreLayerCollision(ScanLayer, layer, true);
+        }
+        void SetScanSurfaceCollidersEnabled(bool enabled)
+        {
+            foreach (var go in surfaces.Values)
+            {
+                if (go == null) continue;
+                var col = go.GetComponent<MeshCollider>();
+                if (col != null) col.enabled = enabled;
+            }
+        }
         void OnEnable() { PXR_Manager.SpatialMeshDataUpdated += UpdateMeshes; }
         void OnDisable()
         {
@@ -233,6 +249,7 @@ namespace DongbaXR
                 mesh.SetTriangles(block.indices, 0);
                 mesh.RecalculateNormals();
                 collider.sharedMesh = mesh;
+                collider.enabled = !placed;
                 if (previous != null) Destroy(previous);
             }
         }
@@ -306,6 +323,7 @@ namespace DongbaXR
             origin.transform.SetPositionAndRotation(align * (origin.transform.position - worldPoint), align * origin.transform.rotation);
             Physics.SyncTransforms();
             placed = true;
+            SetScanSurfaceCollidersEnabled(false);
             Debug.Log("[DongbaPICO] Forest placed on scanned surface; front aligned, yaw correction=" + yaw.ToString("F1"));
             marker.SetActive(false);
             if (!forestStarted)
@@ -333,6 +351,7 @@ namespace DongbaXR
         void ResetPlacement()
         {
             placed = false;scanReadingAnchored=false;placementGuideOpen=true;
+            SetScanSurfaceCollidersEnabled(true);
             Debug.Log("[DongbaPICO] Forest reposition requested");
             origin.transform.SetPositionAndRotation(scanningOrigin, scanningRotation);
             Physics.SyncTransforms();
