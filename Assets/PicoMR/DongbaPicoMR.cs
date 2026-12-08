@@ -26,7 +26,9 @@ namespace DongbaXR
         const int ScanLayer = 30;
         const string ScanPrompt = "Look at a clear spot on the floor or table.";
         const string PlacePrompt = "Right Trigger · Place Forest";
-        const string RepositionPrompt = "Hold Y · Reposition Forest";
+        const string RepositionPrompt = "Right Stick ↑↓ · Resize   |   Hold Y · Reposition";
+        const float MinWorldUnitsPerMetre = 28f;
+        const float MaxWorldUnitsPerMetre = 115f;
         readonly Dictionary<Guid, GameObject> surfaces = new Dictionary<Guid, GameObject>();
         readonly List<XRMeshSubsystem> subsystems = new List<XRMeshSubsystem>();
         readonly List<InputDevice> devices = new List<InputDevice>();
@@ -280,6 +282,7 @@ namespace DongbaXR
             bool reposition = left.TryGetFeatureValue(CommonUsages.secondaryButton, out bool y) && y;
             bool confirm=ProcessEntryButtons(trigger,start,left.TryGetFeatureValue(CommonUsages.primaryButton,out bool x)&&x);
             if (UpdateRepositionInput(reposition, Time.unscaledDeltaTime)) confirm = false;
+            UpdateControllerScaleInput(Time.unscaledDeltaTime);
             var head = InputDevices.GetDeviceAtXRNode(XRNode.Head);
             bool tracked = head.TryGetFeatureValue(CommonUsages.isTracked, out bool tracking) && tracking;
 #if UNITY_EDITOR
@@ -346,6 +349,33 @@ namespace DongbaXR
             scanReadingFrame.localRotation=Quaternion.identity;
             scanReadingFrame.localScale=Vector3.one*(1.05f/970);
             scanReadingAnchored=true;
+        }
+
+        void UpdateControllerScaleInput(float elapsed)
+        {
+            if (!placed || titleActive || origin == null || xrCamera == null || forest == null) return;
+            var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+            if (!right.isValid || !right.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 rightStick)) return;
+            const float deadzone = 0.24f;
+            if (Mathf.Abs(rightStick.y) <= deadzone) return;
+
+            // Push right thumbstick UP to enlarge the tabletop forest (smaller worldUnitsPerMetre),
+            // pull DOWN to shrink it (larger worldUnitsPerMetre), anchored around the placed table center (0,0,0).
+            float sign = Mathf.Sign(rightStick.y);
+            float norm = (Mathf.Abs(rightStick.y) - deadzone) / (1f - deadzone);
+            float oldUnits = Mathf.Max(1f, worldUnitsPerMetre);
+            float newUnits = Mathf.Clamp(oldUnits * Mathf.Exp(-sign * norm * 0.72f * elapsed), MinWorldUnitsPerMetre, MaxWorldUnitsPerMetre);
+            if (Mathf.Abs(newUnits - oldUnits) < 0.001f) return;
+
+            float ratio = newUnits / oldUnits;
+            worldUnitsPerMetre = newUnits;
+            origin.transform.position *= ratio;
+            origin.transform.localScale = Vector3.one * newUnits;
+            xrCamera.nearClipPlane = .01f * newUnits;
+            xrCamera.farClipPlane = 20f * newUnits;
+            Physics.SyncTransforms();
+            forest.ConfigureXRHUD(newUnits);
+            forest.AnchorXRReadingFrame();
         }
 
         void ResetPlacement()

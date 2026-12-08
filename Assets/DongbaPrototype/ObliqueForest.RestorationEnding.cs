@@ -21,7 +21,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     // This deliberately does not reset the player's earlier ecological damage.
     public void BeginRestorationEnding(bool showArrivalNarration=true,bool seamlessArrival=false){
         if(IsRestorationEnding)return;
-        StoryModeEnabled=true;if(storyFatherRoot==null)CreateStoryFather();ResetJourneyReel();ResetForestSubtitles();ResetAfterCapture();ResetNarrativePreview();ResetRestorationEnding();EnsureAfterCapturePresentation();
+        StoryModeEnabled=true;if(storyFatherRoot==null)CreateStoryFather();ResetJourneyReel();ResetForestSubtitles();ResetAfterCapture();ResetNarrativePreview();ResetRestorationEnding();EnsureAfterCapturePresentation();EnsureStoryHome();
         fatherIntroActive=false;fatherHuntTarget=null;fatherSwingAge=-1;fatherJumpAge=-1;storyOpeningState=StoryOpeningState.Off;
         if(storyFatherRoot!=null)storyFatherRoot.gameObject.SetActive(false);if(storyFatherKnifeImage!=null)storyFatherKnifeImage.enabled=false;
         if(storyShu!=null)storyShu.gameObject.SetActive(false);if(storyBoar!=null)storyBoar.root.gameObject.SetActive(false);if(droppedKnife!=null)droppedKnife.gameObject.SetActive(false);
@@ -42,6 +42,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             EnsureForestSubtitles();forestSubtitleAdvance.transform.SetAsLastSibling();
             if(showArrivalNarration)BeginManualStoryDialogue(new[]{RestorationArrivalLines[0]});
         }
+        if(!storySaveLoading&&!restorationPreviewRun)SaveStoryCheckpoint(DongbaStorySave.RestorationNode);
     }
     bool UpdateRestorationEnding(float dt){
         if(!IsRestorationEnding)return false;

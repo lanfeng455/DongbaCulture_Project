@@ -15,7 +15,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             if(DongbaStorySave.Read()!=null)return;
             if(journeyStage==JourneyStage.Hunting)SaveStoryCheckpoint(0);
         }
-        if(storySaveTracking&&journeyStage==JourneyStage.RestorationArrival&&storySavedNode!=DongbaStorySave.RestorationNode)SaveStoryCheckpoint(DongbaStorySave.RestorationNode);
+        if(journeyStage==JourneyStage.RestorationArrival&&storySavedNode!=DongbaStorySave.RestorationNode)SaveStoryCheckpoint(DongbaStorySave.RestorationNode);
     }
     public void BeginNewStorySave(){
         storySaveTracking=false;storySavedNode=-1;SaveStoryCheckpoint(0);

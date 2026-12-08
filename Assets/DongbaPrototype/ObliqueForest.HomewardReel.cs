@@ -55,6 +55,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         if(afterCaptureCaption!=null)afterCaptureCaption.gameObject.SetActive(false);
         storyNightShade.color=Color.clear;storyCurtainImage.color=Color.clear;
         if(!deferDialogue)BeginManualStoryDialogue(HomewardRescueLines,()=>homewardPhase=HomewardPhase.Walking);
+        if(!preview&&!storySaveLoading)SaveStoryCheckpoint(DongbaStorySave.RestorationNode);
         FollowPlayerCamera(100);
     }
     public void StartDeferredHomewardDialogue(){

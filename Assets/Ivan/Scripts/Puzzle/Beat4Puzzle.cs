@@ -47,7 +47,7 @@ namespace Ivan.Puzzle
                  "否则斧头会被实体碰撞体顶在触发区外面")]
         [SerializeField] private float m_nutTriggerMargin = 0.9f;
         [Tooltip("巨兽触发球比巨兽实体碰撞体大出来的半径")]
-        [SerializeField] private float m_deliveryTriggerMargin = 1.2f;
+        [SerializeField] private float m_deliveryTriggerMargin = 1.45f;
 
         [Header("斧头劈板栗的节拍")]
         [Tooltip("果实掉落前先被顶起的高度（米）")]
@@ -325,6 +325,52 @@ namespace Ivan.Puzzle
             if (m_grainZone != null)
             {
                 m_grainZone.Entered -= HandleGrainEntered;
+            }
+        }
+
+        private void FixedUpdate()
+        {
+            ClampPushablesInsideAirWall();
+        }
+
+        // Prevent undelivered nut halves (or the axe before split) from ever being pushed
+        // past the active air wall into the unreachable east area, which would softlock the puzzle.
+        private void ClampPushablesInsideAirWall()
+        {
+            if (m_airWall == null || !m_airWall.enabled) return;
+
+            Bounds wallBounds = m_airWall.bounds;
+            float referenceX = m_tree != null ? m_tree.position.x : (m_nutGlyph != null ? m_nutGlyph.position.x : wallBounds.min.x - 1f);
+            bool playableIsLeft = referenceX <= wallBounds.center.x;
+            float limitX = wallBounds.center.x;
+
+            void ClampBody(Transform target)
+            {
+                if (target == null || !target.gameObject.activeInHierarchy) return;
+                var rb = target.GetComponent<Rigidbody>();
+                if (rb == null || rb.isKinematic) return;
+                Vector3 pos = rb.position;
+                bool past = playableIsLeft ? pos.x > limitX : pos.x < limitX;
+                if (!past) return;
+                pos.x = limitX;
+                rb.position = pos;
+                Vector3 vel = rb.linearVelocity;
+                if ((playableIsLeft && vel.x > 0f) || (!playableIsLeft && vel.x < 0f))
+                {
+                    vel.x = 0f;
+                    rb.linearVelocity = vel;
+                }
+            }
+
+            foreach (var half in m_halves)
+            {
+                if (half == null || half.Delivered) continue;
+                ClampBody(half.Root);
+            }
+
+            if (m_halves.Count == 0)
+            {
+                ClampBody(m_axe);
             }
         }
 
