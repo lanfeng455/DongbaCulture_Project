@@ -53,9 +53,11 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         if(!NarrativePreview&&!IsRestorationEnding)return;
         if(fatherIntroActive){center=HomeStoryCenter;zoom=HomeStoryZoom;}
         if(journeyStage==JourneyStage.RestorationArrival){
-            float survey=restorationHomeHold?0:Mathf.SmoothStep(0,1,restorationSurveyAge/1.15f);
-            center=Vector3.Lerp(HomeStoryCenter,Vector3.Lerp(HearthPosition,restorationClearing,.55f),survey);
-            zoom=Mathf.Lerp(HomeStoryZoom,7.4f,survey);
+            float survey=restorationHomeHold?0:Mathf.SmoothStep(0,1,restorationSurveyAge/1.45f);
+            Vector3 clampedClearing=HearthPosition+Vector3.ClampMagnitude(restorationClearing-HearthPosition,4.5f);
+            Vector3 surveyTarget=Vector3.Lerp(HomeStoryCenter,clampedClearing,.45f);
+            center=Vector3.Lerp(HomeStoryCenter,surveyTarget,survey);
+            zoom=Mathf.Lerp(7.4f,7.9f,survey);
         }
         if(narrativeBeat==NarrativeBeat.EmptyClearing){center=captureCameraCenter;zoom=6.8f;}
         if(journeyStage==JourneyStage.ReturnForKnife&&shuConfrontationStarted)zoom=5.8f;

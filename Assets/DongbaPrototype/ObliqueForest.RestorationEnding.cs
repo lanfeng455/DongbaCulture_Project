@@ -6,7 +6,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     readonly List<Being> restorationStumps=new List<Being>();
     readonly HashSet<Being> restorationReplanted=new HashSet<Being>();
     float restorationAge,restorationWildlifeAt;Vector3 restorationClearing;int restorationSeeded;
-    bool restorationSeamlessArrival;bool restorationHomeHold;float restorationSurveyAge;int restorationStartingBalance;bool restorationPreviewRun;
+    bool restorationSeamlessArrival;bool restorationHomeHold;bool restorationSurveySpoken;float restorationSurveyAge;int restorationStartingBalance;bool restorationPreviewRun;
     public bool IsRestorationPreviewRun=>restorationPreviewRun;
     int RestorationLivingReplants {get {int n=0;foreach(var t in restorationStumps)if(t.health>0)n++;return n;}}
     int RestorationGrownReplants {get {int n=0;foreach(var t in restorationStumps)if(t.health>0&&t.targetScale>=.85f&&t.art.localScale.y>=t.initialScale.y*.84f)n++;return n;}}
@@ -16,7 +16,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     bool IsRestorationEnding=>StoryModeEnabled&&(journeyStage==JourneyStage.RestorationArrival||journeyStage==JourneyStage.RestorationOffering||journeyStage==JourneyStage.RestorationPlay||journeyStage==JourneyStage.RestorationComplete);
     bool RestorationArrivalLocked=>StoryModeEnabled&&journeyStage==JourneyStage.RestorationArrival;
     public event Action ForestRestorationCompleted;
-    void ResetRestorationEnding(){ResetRestorationOffering();restorationSeamlessArrival=false;ResetRestorationWildlife();restorationPreviewRun=false;restorationStartingBalance=0;restorationStumps.Clear();restorationReplanted.Clear();restorationAge=0;restorationSeeded=0;restorationHomeHold=false;restorationSurveyAge=0;}
+    void ResetRestorationEnding(){ResetRestorationOffering();restorationSeamlessArrival=false;ResetRestorationWildlife();restorationPreviewRun=false;restorationStartingBalance=0;restorationStumps.Clear();restorationReplanted.Clear();restorationAge=0;restorationSeeded=0;restorationHomeHold=false;restorationSurveySpoken=false;restorationSurveyAge=0;}
     // Call after the final rescue sequence has returned control to the forest scene.
     // This deliberately does not reset the player's earlier ecological damage.
     public void BeginRestorationEnding(bool showArrivalNarration=true,bool seamlessArrival=false){
@@ -48,17 +48,25 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         if(!IsRestorationEnding)return false;
         if(RestorationOfferingActive){UpdateRestorationOffering(dt);return true;}
         if(journeyStage==JourneyStage.RestorationArrival){
-            restorationAge+=dt;storyCurtain=restorationSeamlessArrival?0:1-Mathf.SmoothStep(0,1,restorationAge/1.2f);storyCurtainImage.color=new Color(.045f,.035f,.025f,storyCurtain);storyCurtainImage.transform.SetAsLastSibling();
-            {
-                // After the transition narration: reveal the identical home shot, then leave
-                // the father's empty place readable for two seconds before surveying the damage.
-                if(restorationAge>=3.2f){restorationHomeHold=false;restorationSurveyAge+=dt;}
-                if(restorationSurveyAge>=1.15f){
-                    facing=restorationClearing.x<Feet.x?-1:1;heading=Vector3.right*facing;
-                    var lines=restorationStumps.Count>0?new[]{RestorationArrivalLines[1],RestorationArrivalLines[2],RestorationArrivalLines[3]}:
-                        new[]{"Gaolequ: It's so quiet here.",RestorationArrivalLines[2],"Gaolequ: I'll care for this forest."};
-                    BeginManualStoryDialogue(lines,()=>journeyStage=JourneyStage.RestorationOffering);
-                }
+            if(!restorationSeamlessArrival&&storyCurtain>0){
+                restorationAge+=dt;
+                storyCurtain=1-Mathf.SmoothStep(0,1,restorationAge/1.2f);
+                storyCurtainImage.color=new Color(.045f,.035f,.025f,storyCurtain);
+                storyCurtainImage.transform.SetAsLastSibling();
+                return true;
+            }
+            storyCurtain=0;storyCurtainImage.color=Color.clear;
+            // Wait for any opening arrival narration line to finish before starting the silent home hold & survey pan.
+            if(ManualStoryDialogueActive)return true;
+            restorationAge+=dt;
+            float holdEnd=restorationSeamlessArrival?2.8f:3.0f;
+            if(restorationAge>=holdEnd){restorationHomeHold=false;restorationSurveyAge+=dt;}
+            if(!restorationSurveySpoken&&restorationSurveyAge>=1.45f){
+                restorationSurveySpoken=true;
+                facing=restorationClearing.x<Feet.x?-1:1;heading=Vector3.right*facing;
+                var lines=restorationStumps.Count>0?new[]{RestorationArrivalLines[1],RestorationArrivalLines[2],RestorationArrivalLines[3]}:
+                    new[]{"Gaolequ: It's so quiet here.",RestorationArrivalLines[2],"Gaolequ: I'll care for this forest."};
+                BeginManualStoryDialogue(lines,()=>journeyStage=JourneyStage.RestorationOffering);
             }
             return true;
         }
