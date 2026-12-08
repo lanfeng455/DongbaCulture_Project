@@ -26,9 +26,11 @@ namespace DongbaXR
         const int ScanLayer = 30;
         const string ScanPrompt = "Look at a clear spot on the floor or table.";
         const string PlacePrompt = "Right Trigger · Place Forest";
-        const string RepositionPrompt = "Right Stick ↑↓ · Resize   |   Hold Y · Reposition";
+        const string RepositionPrompt = "Both Grips + Spread · Resize   |   Hold Y · Reposition";
         const float MinWorldUnitsPerMetre = 28f;
         const float MaxWorldUnitsPerMetre = 115f;
+        bool twoHandScaling;
+        float twoHandStartDist, twoHandStartUnits;
         readonly Dictionary<Guid, GameObject> surfaces = new Dictionary<Guid, GameObject>();
         readonly List<XRMeshSubsystem> subsystems = new List<XRMeshSubsystem>();
         readonly List<InputDevice> devices = new List<InputDevice>();
@@ -351,20 +353,17 @@ namespace DongbaXR
             scanReadingAnchored=true;
         }
 
-        void UpdateControllerScaleInput(float elapsed)
+        static bool IsGripHeld(InputDevice device)
         {
-            if (!placed || titleActive || origin == null || xrCamera == null || forest == null) return;
-            var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-            if (!right.isValid || !right.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 rightStick)) return;
-            const float deadzone = 0.24f;
-            if (Mathf.Abs(rightStick.y) <= deadzone) return;
+            if (!device.isValid) return false;
+            if (device.TryGetFeatureValue(CommonUsages.gripButton, out bool pressed) && pressed) return true;
+            return device.TryGetFeatureValue(CommonUsages.grip, out float value) && value > .55f;
+        }
 
-            // Push right thumbstick UP to enlarge the tabletop forest (smaller worldUnitsPerMetre),
-            // pull DOWN to shrink it (larger worldUnitsPerMetre), anchored around the placed table center (0,0,0).
-            float sign = Mathf.Sign(rightStick.y);
-            float norm = (Mathf.Abs(rightStick.y) - deadzone) / (1f - deadzone);
+        void ApplyTabletopScale(float newUnits)
+        {
             float oldUnits = Mathf.Max(1f, worldUnitsPerMetre);
-            float newUnits = Mathf.Clamp(oldUnits * Mathf.Exp(-sign * norm * 0.72f * elapsed), MinWorldUnitsPerMetre, MaxWorldUnitsPerMetre);
+            newUnits = Mathf.Clamp(newUnits, MinWorldUnitsPerMetre, MaxWorldUnitsPerMetre);
             if (Mathf.Abs(newUnits - oldUnits) < 0.001f) return;
 
             float ratio = newUnits / oldUnits;
@@ -376,6 +375,50 @@ namespace DongbaXR
             Physics.SyncTransforms();
             forest.ConfigureXRHUD(newUnits);
             forest.AnchorXRReadingFrame();
+        }
+
+        void UpdateControllerScaleInput(float elapsed)
+        {
+            if (!placed || titleActive || origin == null || xrCamera == null || forest == null)
+            {
+                twoHandScaling = false;
+                return;
+            }
+
+            var left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+            var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+
+            // 1) Primary gesture: hold both left & right grips and spread controllers outward
+            // to enlarge (or bring inward to shrink) with 1:1 physical tracking-space distance.
+            if (IsGripHeld(left) && IsGripHeld(right)
+                && left.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 leftPos)
+                && right.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 rightPos))
+            {
+                float dist = Mathf.Max(0.06f, Vector3.Distance(leftPos, rightPos));
+                if (!twoHandScaling)
+                {
+                    twoHandScaling = true;
+                    twoHandStartDist = dist;
+                    twoHandStartUnits = Mathf.Max(1f, worldUnitsPerMetre);
+                    return;
+                }
+                // Larger controller spread -> smaller worldUnitsPerMetre -> larger tabletop forest.
+                float targetUnits = Mathf.Clamp(twoHandStartUnits * (twoHandStartDist / dist), MinWorldUnitsPerMetre, MaxWorldUnitsPerMetre);
+                float smoothUnits = Mathf.Lerp(worldUnitsPerMetre, targetUnits, 1f - Mathf.Exp(-elapsed * 18f));
+                ApplyTabletopScale(smoothUnits);
+                return;
+            }
+            twoHandScaling = false;
+
+            // 2) Single-hand fallback: right thumbstick up/down smoothly resizes the tabletop forest.
+            if (!right.isValid || !right.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 rightStick)) return;
+            const float deadzone = 0.24f;
+            if (Mathf.Abs(rightStick.y) <= deadzone) return;
+
+            float sign = Mathf.Sign(rightStick.y);
+            float norm = (Mathf.Abs(rightStick.y) - deadzone) / (1f - deadzone);
+            float oldUnits = Mathf.Max(1f, worldUnitsPerMetre);
+            ApplyTabletopScale(oldUnits * Mathf.Exp(-sign * norm * 0.72f * elapsed));
         }
 
         void ResetPlacement()
