@@ -34,10 +34,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     public IEnumerator ResumeStoryChapter(int node=-1){
         if(storySaveLoading)yield break;
         StoryLoadError=null;var saved=DongbaStorySave.Read();
-        bool exhibit=DongbaChapterSettings.Exhibition;
-        if(saved==null&&!exhibit){StoryLoadError=N("No valid story save is available.","没有可用的故事存档。");yield break;}
-        if(node<0)node=saved!=null?saved.recentNode:0;
-        if(!DongbaStorySave.Unlocked(saved,node)){StoryLoadError=N("That chapter is not unlocked.","这一章节尚未解锁。");yield break;}
+        if(node<0){
+            if(saved==null&&!DongbaChapterSettings.Exhibition){StoryLoadError=N("No valid story save is available.","没有可用的故事存档。");yield break;}
+            node=saved!=null?saved.recentNode:0;
+        }
+        if(node<0||node>=DongbaStorySave.NodeCount){StoryLoadError=N("That chapter is not available.","这一章节暂不可用。");yield break;}
         if(XRTrackingControlsCamera&&!XRExperienceReady){StoryLoadError=N("Place the forest first.","请先安放森林。");yield break;}
         var checkpoint=saved?.Find(node);
         storySaveLoading=true;
@@ -46,8 +47,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             var oldHost=reelPortalHost!=null?reelPortalHost:FindFirstObjectByType<ReelPortalHost>();
             if(oldHost!=null){yield return oldHost.LeaveForInterface();Destroy(oldHost.gameObject);reelPortalHost=null;yield return null;}
             StartForestMode(true);
-            if(checkpoint==null&&exhibit){
+            if(checkpoint==null){
                 if(node>0)PrepareRestorationPreview();
+                natureMotions.Clear();
                 checkpoint=new DongbaStoryCheckpoint{node=node,forestJson=CaptureForestSaveJson(),reelProgress=node<=1?1600:1600+(node-2)*1810,hasForestExit=true,exitZ=0};
                 StartForestMode(true);
             }

@@ -11,7 +11,7 @@ namespace DongbaXR {public sealed partial class DongbaPicoMR {
         if(cachedEntryChoices!=null&&entrySaveRevision==DongbaStorySave.Revision&&entryExhibition==exhibit)return cachedEntryChoices;
         var values=new List<int>{-3,-2};var progress=DongbaStorySave.Read();
         if(DongbaStorySave.Available)values.Add(-1);
-        if(DongbaStorySave.Available||DongbaChapterSettings.Exhibition)for(int i=0;i<DongbaStorySave.NodeCount;i++)if(DongbaStorySave.Unlocked(progress,i))values.Add(i);
+        for(int i=0;i<DongbaStorySave.NodeCount;i++)values.Add(i);
         cachedEntryChoices=values;entrySaveRevision=DongbaStorySave.Revision;entryExhibition=exhibit;return values;
     }
     string EntryChoiceName(int value){
