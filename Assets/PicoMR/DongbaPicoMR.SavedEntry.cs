@@ -39,7 +39,9 @@ namespace DongbaXR {public sealed partial class DongbaPicoMR {
         // Ready is assigned by UpdatePlacementVisibility after the current Place call.
         yield return null;
         while(!forest.XRExperienceReady)yield return null;
-        yield return forest.ResumeStoryChapter(savedEntryChoice);
+        var menu=DongbaInterface.Instance;
+        if(menu!=null)yield return menu.LoadPlacedChapter(savedEntryChoice);
+        else yield return forest.ResumeStoryChapter(savedEntryChoice);
         if(!string.IsNullOrEmpty(forest.StoryLoadError))Debug.LogWarning("[ForestSave] "+forest.StoryLoadError);
     }
     void BeginPlacedSavedMode(){

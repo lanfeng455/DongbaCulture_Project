@@ -16,6 +16,15 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
     void Check(bool value,string label){report.WriteLine((value?"PASS ":"FAIL ")+label);report.Flush();Debug.Log("[StorySaveCheck] "+(value?"PASS ":"FAIL ")+label);if(!value)failures++;}
     IEnumerator Wait(Func<bool> ready,string label,float seconds=45){float end=Time.realtimeSinceStartup+seconds;while(!ready()&&Time.realtimeSinceStartup<end)yield return null;Check(ready(),label);}
     IEnumerator Shot(string name){yield return new WaitForSecondsRealtime(.7f);yield return new WaitForEndOfFrame();ScreenCapture.CaptureScreenshot(Path.Combine(folder,name+".png"));yield return null;}
+    void CheckJourney(int node){
+        var root=GameObject.Find("Modal Loading");
+        var heading=root!=null?root.transform.Find("Journey/Heading")?.GetComponent<UnityEngine.UI.Text>():null;
+        Check(heading!=null&&heading.text==DongbaStorySave.NodeName(node),"loading sheet names destination "+node);
+        if(root!=null){
+            Check(root.transform.Find("Journey/Gaolequ on foot/Traveller")!=null,"traveller on loading sheet "+node);
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder,"loading-"+node+".png"));
+        }
+    }
     IEnumerator ClickMenu(string name,bool record){
         UnityEngine.UI.Button button=null;
         foreach(var candidate in FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None))
@@ -26,6 +35,7 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
         if(record)yield return new WaitForSecondsRealtime(1.5f);
         var pointer=new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
         UnityEngine.EventSystems.ExecuteEvents.Execute(button.gameObject,pointer,UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
+        CheckJourney(2);
     }
     IEnumerator Start(){
         folder=Path.GetFullPath("Verification/story-save");Directory.CreateDirectory(folder);report=new StreamWriter(Path.Combine(folder,"checks.txt"));
@@ -44,6 +54,8 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
                 film.Begin(folder+"/film");
             }
             ui.Open(DongbaInterface.Page.Pause);ui.Open(DongbaInterface.Page.Chapters);
+            var art=Resources.Load<ChapterLandscape>("ChapterLandscape");
+            Check(art!=null&&art.hill&&art.pine&&art.snake&&art.fox&&art.bear&&art.boar&&art.chestnut&&art.bird,"all chapter illustrations resolve to puzzle sprites");
             yield return ClickMenu(DongbaStorySave.NodeName(2),film!=null);
             yield return Wait(()=>SceneManager.GetActiveScene().name==DongbaStorySave.Scenes[2]&&ui.CurrentPage==DongbaInterface.Page.None&&FindFirstObjectByType<ReelPortalHost>()?.InLevel==true,"direct Beat3 without a checkpoint");
             DongbaStorySave.Invalidate();
@@ -66,7 +78,7 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
             if(film!=null)yield return new WaitForSecondsRealtime(1.5f);
             ui.Open(DongbaInterface.Page.Pause);ui.Open(DongbaInterface.Page.Chapters);yield return Shot("03-chapters");
             if(film!=null){yield return film.Finish();Destroy(film.gameObject);}
-            ui.ChooseStoryChapter(1);
+            ui.ChooseStoryChapter(1);CheckJourney(1);
             yield return Wait(()=>SceneManager.GetActiveScene().name==DongbaStorySave.Scenes[1]&&ui.CurrentPage==DongbaInterface.Page.None&&FindFirstObjectByType<ReelPortalHost>()?.InLevel==true,"pause chapter choice enters older actual Beat2");
             Check(!SceneManager.GetSceneByName(DongbaStorySave.Scenes[2]).isLoaded,"old additive Beat3 unloaded before replay");
             DongbaStorySave.Invalidate();
@@ -74,7 +86,7 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
             Check(replay?.recentNode==1&&replay.Find(1)!=null&&JsonUtility.ToJson(replay.Find(2))==original,"new choice records Beat2 and preserves the exact Beat3 checkpoint");
             if(failures>0){Finish();yield break;}
             yield return Shot("04-replayed-beat2");
-            ui.Open(DongbaInterface.Page.Pause);ui.Open(DongbaInterface.Page.Chapters);ui.ChooseStoryChapter(0);
+            ui.Open(DongbaInterface.Page.Pause);ui.Open(DongbaInterface.Page.Chapters);ui.ChooseStoryChapter(0);CheckJourney(0);
             yield return Wait(()=>SceneManager.GetActiveScene().name=="ObliqueForest"&&ui.CurrentPage==DongbaInterface.Page.None&&FindFirstObjectByType<ReelPortalHost>()==null,"chapter zero returns to original forest without leftover host");
             forest=FindFirstObjectByType<ObliqueForest>();Check(forest!=null&&forest.StoryModeEnabled&&forest.InterfaceFatherPresent,"opening restores story and father at the safe start");
             DongbaStorySave.Invalidate();
@@ -82,7 +94,7 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
             Check(!SceneManager.GetSceneByName(DongbaStorySave.Scenes[1]).isLoaded,"old Beat2 is unloaded");
             yield return Shot("05-opening-replay");
             foreach(int node in new[]{3,4,5,6}){
-                ui.Open(DongbaInterface.Page.Pause);ui.Open(DongbaInterface.Page.Chapters);ui.ChooseStoryChapter(node);
+                ui.Open(DongbaInterface.Page.Pause);ui.Open(DongbaInterface.Page.Chapters);ui.ChooseStoryChapter(node);CheckJourney(node);
                 int expected=node;
                 yield return Wait(()=>ui.CurrentPage==DongbaInterface.Page.None&&(expected==DongbaStorySave.RestorationNode?SceneManager.GetActiveScene().name=="ObliqueForest":SceneManager.GetActiveScene().name==DongbaStorySave.Scenes[expected]&&FindFirstObjectByType<ReelPortalHost>()?.InLevel==true),"actual safe entrance chapter "+node);
                 if(failures>0){Finish();yield break;}

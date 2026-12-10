@@ -3,12 +3,13 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace DongbaPrototype { public sealed partial class DongbaInterface {
     int pendingStoryChapter=-2;
+    static int ChapterDestination(int node)=>node==-1?(DongbaStorySave.Read()?.recentNode??0):Mathf.Max(0,node);
     public void ResumeStoryFromWorld(int node=-1){if(!loading)StartCoroutine(LoadStorySelection(node));}
-    public void ContinueStory(){if(!DongbaStorySave.Available)return;pendingStoryChapter=-1;if(onTitle)BeginMode(true);else StartCoroutine(LoadStorySelection(-1));}
+    public void ContinueStory(){if(!DongbaStorySave.Available)return;pendingStoryChapter=-1;if(onTitle)BeginMode(true,true);else StartCoroutine(LoadStorySelection(-1));}
     public void ChooseStoryChapter(int node){
-        if(node==0&&!DongbaStorySave.Available){pendingStoryChapter=-2;if(onTitle)BeginMode(true);else StartCoroutine(StartFirstStory());return;}
+        if(node==0&&!DongbaStorySave.Available){pendingStoryChapter=-2;if(onTitle)BeginMode(true,true);else StartCoroutine(StartFirstStory());return;}
         if(node<0||node>=DongbaStorySave.NodeCount)return;
-        pendingStoryChapter=node;if(onTitle)BeginMode(true);else StartCoroutine(LoadStorySelection(node));
+        pendingStoryChapter=node;if(onTitle)BeginMode(true,true);else StartCoroutine(LoadStorySelection(node));
     }
     void BuildChapterChoices(){
         for(int i=0;i<DongbaStorySave.NodeCount;i++){
@@ -21,16 +22,22 @@ namespace DongbaPrototype { public sealed partial class DongbaInterface {
         MenuButton("Back",566,Back);
     }
     IEnumerator StartFirstStory(){
-        forest?.SaveSandboxNow();Close(false);loading=true;Open(Page.Loading);Time.timeScale=1;AudioListener.pause=false;
+        forest?.SaveSandboxNow();Close(false);ShowJourney(0);yield return null;
         var host=FindFirstObjectByType<ReelPortalHost>();if(host!=null){yield return host.LeaveForInterface();Destroy(host.gameObject);}
         if(forest!=null){forest.StartForestMode(true);forest.BeginNewStorySave();}
         loading=false;Close();Time.timeScale=1;
     }
+    public IEnumerator LoadPlacedChapter(int node){
+        if(!loading)yield return LoadStorySelection(node);
+    }
     IEnumerator LoadStorySelection(int node){
         if(forest==null)yield break;
-        forest.SaveSandboxNow();Close(false);loading=true;Open(Page.Loading);Time.timeScale=1;AudioListener.pause=false;
+        if(page!=Page.Loading){
+            forest.SaveSandboxNow();Close(false);ShowJourney(ChapterDestination(node));
+            yield return null; // Paint before synchronous checkpoint restoration.
+        }
         yield return forest.ResumeStoryChapter(node);
         loading=false;Close();Time.timeScale=1;
-        if(!string.IsNullOrEmpty(forest.StoryLoadError)){Open(Page.Chapters);var label=DongbaUIStyle.Label("Load error",menuPage,forest.StoryLoadError,new Vector2(44,-494),new Vector2(532,64),18);label.color=DongbaUIStyle.Accent;}
+        if(!forest.XRTrackingControlsCamera&&!string.IsNullOrEmpty(forest.StoryLoadError)){Open(Page.Chapters);var label=DongbaUIStyle.Label("Load error",menuPage,forest.StoryLoadError,new Vector2(44,-494),new Vector2(532,64),18);label.color=DongbaUIStyle.Accent;}
     }
 }}

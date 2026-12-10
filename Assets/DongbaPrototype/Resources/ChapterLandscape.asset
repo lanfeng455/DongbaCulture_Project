@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 647ed4a4d28c4b989daff0685d0aee15, type: 3}
+  m_Name: ChapterLandscape
+  m_EditorClassIdentifier:
+  hill: {fileID: 21300000, guid: 742142a17a90035408e57119977b3a3f, type: 3}
+  pine: {fileID: 21300000, guid: 1ca4bcb648a63c94e868e116be79a7ae, type: 3}
+  snake: {fileID: 21300000, guid: 69adb39068cf46f4c9897155d8f6d029, type: 3}
+  fox: {fileID: 21300000, guid: e5b86b8f00157fd41aceab0c43b4d3c0, type: 3}
+  bear: {fileID: 21300000, guid: 209f8e04ecbe7a349b6a5a5a5e804763, type: 3}
+  boar: {fileID: 21300000, guid: 78dbec7ea4e59e54588d4930ccdab8ed, type: 3}
+  chestnut: {fileID: 21300000, guid: 4b49e64bcf933b546863e3f1cf3dbb24, type: 3}
+  bird: {fileID: 21300000, guid: 1e3e6da6b941fa84c8f0f618d6854c4c, type: 3}

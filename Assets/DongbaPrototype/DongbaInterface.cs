@@ -71,7 +71,8 @@ public sealed partial class DongbaInterface : MonoBehaviour {
     void Loaded(Scene scene,LoadSceneMode mode){if(mode==LoadSceneMode.Single)StartCoroutine(BindScene(scene));}
     IEnumerator BindScene(Scene scene){
         yield return null;
-        onTitle=scene.name=="Title";loading=false;forest=null;Close(false);EnsureEventSystem();
+        bool carryJourney=startStoryOnLoad&&page==Page.Loading;
+        onTitle=scene.name=="Title";forest=null;if(!carryJourney){loading=false;Close(false);}EnsureEventSystem();
         if(titleMenu!=null)Destroy(titleMenu);
         if(onTitle){
             titleTransition=FindFirstObjectByType<InkBloomTransition>();
@@ -82,6 +83,7 @@ public sealed partial class DongbaInterface : MonoBehaviour {
             // active component after scene initialization, not a PC-only scene label.
             forest=FindFirstObjectByType<ObliqueForest>();
             if(startStoryOnLoad&&forest!=null){startStoryOnLoad=false;bool story=PendingForestMode??true;forest.StartForestMode(story);PendingForestMode=null;if(story){if(pendingStoryChapter>=-1)yield return LoadStorySelection(pendingStoryChapter);else forest.BeginNewStorySave();}}
+            if(carryJourney&&page==Page.Loading){loading=false;Close(false);}
         }
     }
     void EnsureEventSystem(){
@@ -92,8 +94,8 @@ public sealed partial class DongbaInterface : MonoBehaviour {
     public void AttachForest(ObliqueForest value){forest=value;onTitle=false;}
     void Update(){
         var area=Screen.safeArea;safe.anchorMin=new Vector2(area.xMin/Screen.width,area.yMin/Screen.height);safe.anchorMax=new Vector2(area.xMax/Screen.width,area.yMax/Screen.height);
-        if(panel!=null&&!SpatialEnding){float scale=Mathf.Min(1,(safe.rect.width-32)/panel.sizeDelta.x,(safe.rect.height-32)/panel.sizeDelta.y);panel.localScale=Vector3.one*Mathf.Max(.5f,scale);}
-        if(loading)return;
+        if(panel!=null&&!SpatialEnding&&!SpatialLoading){float scale=Mathf.Min(1,(safe.rect.width-32)/panel.sizeDelta.x,(safe.rect.height-32)/panel.sizeDelta.y);panel.localScale=Vector3.one*Mathf.Max(.5f,scale);}
+        if(loading){if(page==Page.Loading)AnimateJourney();return;}
         if(SpatialEnding){ReadEndingController();return;}
         var kb=Keyboard.current;if(kb==null)return;
         if(DesktopDisplayControl&&(kb.f11Key.wasPressedThisFrame||((kb.leftAltKey.isPressed||kb.rightAltKey.isPressed)&&kb.enterKey.wasPressedThisFrame))){
@@ -183,18 +185,20 @@ public sealed partial class DongbaInterface : MonoBehaviour {
     }
     public void BeginStory(){pendingStoryChapter=-2;if(DongbaStorySave.Available)Open(Page.Restart);else BeginMode(true);}
     public void BeginSandbox()=>BeginMode(false);
-    void BeginMode(bool story){
+    void BeginMode(bool story,bool chapter=false){
         if(loading)return;Close(false);loading=true;PendingForestMode=story;startStoryOnLoad=true;consumeThroughFrame=Time.frameCount+2;if(titleMenu!=null)titleMenu.SetActive(false);
-        if(titleTransition!=null)titleTransition.BeginTransition();else StartCoroutine(LoadSingle("ObliqueForest"));
+        if(chapter){ShowJourney(ChapterDestination(pendingStoryChapter));StartCoroutine(LoadSingle("ObliqueForest"));}
+        else if(titleTransition!=null)titleTransition.BeginTransition();else StartCoroutine(LoadSingle("ObliqueForest"));
     }
     void BuildModal(){
         if(modal!=null){modal.SetActive(false);Destroy(modal);}volumeSlider=null;volumeReadout=null;muteButton=null;displayModeButton=null;
-        bool spatial=SpatialEnding;
+        bool spatial=SpatialEnding||SpatialLoading;
         var parent=spatial?forest.EndingReadingSurface:canvas.transform;
-        var root=DongbaUIStyle.Rect(spatial?"PICO ending manuscript":"Modal "+page,parent,Vector2.zero,Vector2.zero,Vector2.zero,Vector2.zero);root.anchorMax=Vector2.one;
+        var root=DongbaUIStyle.Rect(SpatialEnding?"PICO ending manuscript":SpatialLoading?"PICO journey":"Modal "+page,parent,Vector2.zero,Vector2.zero,Vector2.zero,Vector2.zero);root.anchorMax=Vector2.one;
         modal=root.gameObject;var shade=modal.AddComponent<Image>();
         shade.color=new Color(.12f,.095f,.065f,spatial?0:page==Page.Ending?.16f:page==Page.Loading?1:.62f);
         shade.raycastTarget=!spatial;
+        if(page==Page.Loading){BuildJourney(root,spatial);return;}
         panel=DongbaUIStyle.OpenManuscript(root,"Open manuscript",Vector2.one*.5f,Vector2.zero,out var left,out menuPage);
         if(spatial){panel.anchorMin=panel.anchorMax=new Vector2(.5f,1);panel.anchoredPosition=new Vector2(0,-350);}
         BuildStoryLeaf(left);
@@ -297,7 +301,7 @@ public sealed partial class DongbaInterface : MonoBehaviour {
         bool story=forest==null||forest.StoryModeEnabled;
         if(restart){if(story)DongbaStorySave.Clear();else if(forest!=null)forest.ForgetSandboxSession();else ObliqueForest.ClearSandboxSave();}else forest?.SaveSandboxNow();
         if(restart&&onTitle){pendingStoryChapter=-2;BeginMode(true);yield break;}
-        Close(false);loading=true;Open(Page.Loading);Time.timeScale=1;AudioListener.pause=false;
+        Close(false);ShowJourney(!restart?ToTitle:story?0:ToSandbox);yield return null;
         var host=FindFirstObjectByType<ReelPortalHost>();
         if(host!=null){yield return host.LeaveForInterface();Destroy(host.gameObject);}
         if(restart&&forest!=null&&forest.isActiveAndEnabled){forest.RestartFromInterface();if(story)forest.BeginNewStorySave();loading=false;Close();Time.timeScale=1;yield break;}
