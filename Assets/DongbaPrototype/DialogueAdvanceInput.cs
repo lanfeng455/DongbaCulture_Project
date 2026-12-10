@@ -9,7 +9,8 @@ public static class DialogueAdvanceInput {
     static readonly List<KeyControl> heldDialogueKeys = new List<KeyControl>(128);
     static int consumedFrame = -1;
     static bool IsUsable(KeyControl key) => key != null && key.device != null && key.device.added && key.device.enabled;
-    static bool IsAdvanceKey(KeyControl key) => IsUsable(key) && key.keyCode != Key.Escape && key.keyCode != Key.F8;
+    static bool IsAdvanceKey(KeyControl key) => IsUsable(key) && key.keyCode != Key.Escape && key.keyCode != Key.F8
+        && !(Application.platform == RuntimePlatform.WebGLPlayer && key.keyCode == Key.M);
 
     public static bool DialogueActive => DialogueDisplay.Instance != null && DialogueDisplay.Instance.AcceptsManualAdvance;
     public static bool GameplayInputBlocked {

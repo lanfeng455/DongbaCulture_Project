@@ -9,6 +9,14 @@ using UnityEngine.XR;
 
 namespace DongbaPrototype {
 public partial class ObliqueForest {
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")]
+    static extern int ForestDownloadPng(string name, byte[] bytes, int length);
+#endif
+    string PhotoReceipt() => Application.platform == RuntimePlatform.WebGLPlayer
+        ? N("Photo · Check browser downloads", "已留影 · 请查看浏览器下载")
+        : N("Photo saved · " + lastSavedPhotoShortFolder, "已留影 · " + lastSavedPhotoShortFolder);
+
     RectTransform sandboxPhotoButtonRect;
     Text sandboxPhotoButtonText;
     Canvas sandboxPhotoOverlayCanvas;
@@ -176,7 +184,7 @@ public partial class ObliqueForest {
             if (visible) {
                 if (!sandboxPhotoPreviewGroup.gameObject.activeSelf) sandboxPhotoPreviewGroup.gameObject.SetActive(true);
                 if (sandboxPhotoPreviewCaption != null) {
-                    sandboxPhotoPreviewCaption.text = N("Photo saved · " + lastSavedPhotoShortFolder, "已留影 · " + lastSavedPhotoShortFolder);
+                    sandboxPhotoPreviewCaption.text = PhotoReceipt();
                 }
                 float fade = remaining < .55f ? Mathf.Clamp01(remaining / .55f) : 1f;
                 sandboxPhotoPreviewGroup.alpha = Mathf.MoveTowards(sandboxPhotoPreviewGroup.alpha, fade, Time.unscaledDeltaTime * 8f);
@@ -268,12 +276,20 @@ public partial class ObliqueForest {
 
             if (captured != null) {
                 try {
-                    string folder = ResolveSandboxPhotoFolder(out shortFolder);
                     string fileName = "ForestOfGlyphs_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".png";
+#if UNITY_WEBGL && !UNITY_EDITOR
+                    byte[] png = captured.EncodeToPNG();
+                    if (ForestDownloadPng(fileName, png, png.Length) == 0)
+                        throw new IOException("Browser could not start the photo download.");
+                    savedPath = fileName;
+                    Debug.Log("[SandboxPhoto] Requested download: " + fileName);
+#else
+                    string folder = ResolveSandboxPhotoFolder(out shortFolder);
                     savedPath = Path.Combine(folder, fileName);
                     File.WriteAllBytes(savedPath, captured.EncodeToPNG());
-                    lastSavedSandboxPhotoPath = savedPath;
                     Debug.Log("[SandboxPhoto] Saved clean photo: " + savedPath);
+#endif
+                    lastSavedSandboxPhotoPath = savedPath;
                 } catch (Exception e) {
                     Debug.LogWarning("[SandboxPhoto] Failed to save photo: " + e.Message);
                     Destroy(captured);
@@ -296,7 +312,7 @@ public partial class ObliqueForest {
             sandboxPhotoPreviewTex = captured;
             if (sandboxPhotoPreviewImage != null) sandboxPhotoPreviewImage.texture = sandboxPhotoPreviewTex;
             if (sandboxPhotoPreviewCaption != null) {
-                sandboxPhotoPreviewCaption.text = N("Photo saved · " + lastSavedPhotoShortFolder, "已留影 · " + lastSavedPhotoShortFolder);
+                sandboxPhotoPreviewCaption.text = PhotoReceipt();
             }
             if (sandboxPhotoOverlayCanvas != null) {
                 sandboxPhotoOverlayCanvas.renderMode = XRTrackingControlsCamera ? RenderMode.WorldSpace : RenderMode.ScreenSpaceOverlay;

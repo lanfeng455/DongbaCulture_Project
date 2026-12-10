@@ -29,7 +29,8 @@ public sealed partial class DongbaInterface : MonoBehaviour {
     bool Sandbox => forest!=null&&!forest.StoryModeEnabled;
     ObliqueForest forest;InkBloomTransition titleTransition;EventSystem ownedEventSystem;
     const string VolumeKey="Dongba.Audio.Master",MuteKey="Dongba.Audio.Muted",DisplayModeKey="Dongba.Display.Borderless";
-    static bool DesktopDisplayControl=>!Application.isMobilePlatform&&!UnityEngine.XR.XRSettings.isDeviceActive;
+    static bool BrowserPlayer=>Application.platform==RuntimePlatform.WebGLPlayer;
+    static bool DesktopDisplayControl=>!BrowserPlayer&&!Application.isMobilePlatform&&!UnityEngine.XR.XRSettings.isDeviceActive;
     static bool HasCommandLineDisplayOverride(){
         foreach(var arg in System.Environment.GetCommandLineArgs()){
             if(arg.StartsWith("--")||arg=="-screen-fullscreen"||arg=="-screen-width"||arg=="-screen-height")return true;
@@ -98,9 +99,11 @@ public sealed partial class DongbaInterface : MonoBehaviour {
         if(DesktopDisplayControl&&(kb.f11Key.wasPressedThisFrame||((kb.leftAltKey.isPressed||kb.rightAltKey.isPressed)&&kb.enterKey.wasPressedThisFrame))){
             ApplyDisplayMode(!borderlessFullscreen,true);return;
         }
-        if(kb.escapeKey.wasPressedThisFrame){
+        // Browsers can consume Escape to leave fullscreen. M is the in-game fallback.
+        if(kb.escapeKey.wasPressedThisFrame||(BrowserPlayer&&kb.mKey.wasPressedThisFrame)){
             if(page==Page.None&&forest!=null&&(forest.DismissNatureWelcome()||forest.CancelNatureEditor()))return;
-            if(page!=Page.None)Back();else if(onTitle)Open(Page.Quit);else Open(Page.Pause);return;
+            if(page!=Page.None)Back();else if(!onTitle)Open(Page.Pause);else if(!BrowserPlayer)Open(Page.Quit);
+            return;
         }
         // Dialogue owns other gameplay keys; Escape remains the documented pause action.
         if(page==Page.None&&!onTitle&&DialogueAdvanceInput.GameplayInputBlocked)return;
@@ -169,7 +172,9 @@ public sealed partial class DongbaInterface : MonoBehaviour {
         var root=DongbaUIStyle.Rect("Story title actions",safe,new Vector2(.075f,.40f),new Vector2(0,.5f),Vector2.zero,new Vector2(350,430));titleMenu=root.gameObject;
         var intro=DongbaUIStyle.Label("Story title caption",root,Choose("ENTER THE FOREST","走入象形之森"),new Vector2(10,-2),new Vector2(330,28),16);intro.color=new Color(.92f,.86f,.73f);
         string[] names={Choose("New Game","新游戏"),Choose("Continue story","继续故事"),Choose("Chapters","章节"),"Sandbox Mode","Settings","Quit game"};
-        for(int i=0;i<names.Length;i++){
+        // Web players return to the title through Pause. Closing a browser tab belongs to the browser.
+        int actionCount=BrowserPlayer?names.Length-1:names.Length;
+        for(int i=0;i<actionCount;i++){
             var leaf=DongbaUIStyle.Rect("Cut title leaf",root,new Vector2(0,1),new Vector2(0,1),new Vector2(i*3,-38-i*62),new Vector2(340-i*10,54));DongbaUIStyle.EdgeShadow(DongbaUIStyle.Plate(leaf,Color.white));
             int action=i;var button=DongbaUIStyle.Button(leaf,names[i],new Vector2(10,-2),new Vector2(316-i*10,48),()=>{if(action==0)BeginStory();else if(action==1)ContinueStory();else if(action==2)Open(Page.Chapters);else if(action==3)BeginSandbox();else Open(action==4?Page.Settings:Page.Quit);});
             if(i==1)button.interactable=DongbaStorySave.Available;
@@ -199,12 +204,13 @@ public sealed partial class DongbaInterface : MonoBehaviour {
         DongbaUIStyle.Stroke(menuPage,new Vector2(36,-128),new Vector2(550,2),new Color(.33f,.23f,.13f,.55f));
         if(page==Page.Pause){
             MenuButton("Resume",147,()=>Close(),1);MenuButton(Choose("Chapters","章节"),205,()=>Open(Page.Chapters),2);MenuButton("Controls",263,()=>Open(Page.Help),3);MenuButton("Settings",321,()=>Open(Page.Settings),4);
-            MenuButton(Sandbox?"Restart forest":"Restart story",379,()=>Open(Page.Restart),5);MenuButton("Return to title",437,()=>Open(Page.ReturnTitle),6);MenuButton("Quit game",495,()=>Open(Page.Quit),7);
-            var foot=DongbaUIStyle.Label("Return key",menuPage,Choose("ESC  ·  Return to the forest","ESC  ·  回到故事"),new Vector2(54,-588),new Vector2(510,26),16);foot.color=DongbaUIStyle.Muted;
+            MenuButton(Sandbox?"Restart forest":"Restart story",379,()=>Open(Page.Restart),5);MenuButton("Return to title",437,()=>Open(Page.ReturnTitle),6);
+            if(!BrowserPlayer)MenuButton("Quit game",495,()=>Open(Page.Quit),7);
+            var foot=DongbaUIStyle.Label("Return key",menuPage,BrowserPlayer?Choose("M / ESC  ·  Resume","M / ESC  ·  继续游戏"):Choose("ESC  ·  Return to the forest","ESC  ·  回到故事"),new Vector2(54,-588),new Vector2(510,26),16);foot.color=DongbaUIStyle.Muted;
         }else if(page==Page.Chapters){BuildChapterChoices();
         }else if(page==Page.Help){
             bool puzzle=SceneManager.GetActiveScene().name=="Beat_2_Cleansing_Impurity";
-            string[] keys={"WASD","SPACE","J","E",Choose("ANY KEY","任意键"),"TAB","F8","ESC","H","R"};
+            string[] keys={"WASD","SPACE","J","E",Choose("ANY KEY","任意键"),"TAB","F8",BrowserPlayer?"M / ESC":"ESC","H","R"};
             string[] en={"Move / Arrow keys","Jump",puzzle?"Attack":"Chop / attack",puzzle?"Interact with nearby objects":"Tend / replant / feed","Reveal / continue dialogue",puzzle?"—":"Expand / fold chapter note","Switch Chinese / English","Pause / back","Controls","Restart the story"};
             string[] zh={"移动 / 方向键","跳跃",puzzle?"攻击":"砍伐 / 攻击",puzzle?"与附近对象交互":"照料 / 补种 / 喂养","显示整句 / 继续对白",puzzle?"—":"展开 / 收起章签","切换中英文","暂停 / 返回","操作说明","重新开始故事"};
             // Forest-only permissions must not replace the teammate puzzles' own controls.
@@ -231,7 +237,7 @@ public sealed partial class DongbaInterface : MonoBehaviour {
                 displayModeButton=MenuButton("Display mode",424,()=>ApplyDisplayMode(!borderlessFullscreen,true));
                 RefreshDisplayModeLabel();
             }
-            var hint=DongbaUIStyle.Label("Audio scope",menuPage,DesktopDisplayControl?Choose("F11 / Alt+Enter toggles borderless fullscreen. Settings are saved locally.","F11 / Alt+Enter 可随时切换无边框全屏与窗口模式，设置自动保存。"):"Controls all game audio. Settings are saved on this computer.",new Vector2(54,-492),new Vector2(510,58),17);hint.color=DongbaUIStyle.Muted;
+            var hint=DongbaUIStyle.Label("Audio scope",menuPage,BrowserPlayer?Choose("M opens the menu in fullscreen. Saves belong to this browser and site.","全屏时可按 M 打开菜单。存档保存在当前浏览器的本站数据中。"):DesktopDisplayControl?Choose("F11 / Alt+Enter toggles borderless fullscreen. Settings are saved locally.","F11 / Alt+Enter 可随时切换无边框全屏与窗口模式，设置自动保存。"):"Controls all game audio. Settings are saved on this computer.",new Vector2(54,-492),new Vector2(510,58),17);hint.color=DongbaUIStyle.Muted;
             MenuButton("Back",566,Back);RefreshVolume();
         }else if(page==Page.Ending){
             DongbaUIStyle.Label("Ending",menuPage,forest!=null&&forest.IsRestorationPreviewRun?Choose("This preview ends here.\nStay a while and care for the forest.","归来段预览到此结束。\n你可以留在林中，继续照料自然。"):Choose("Life has returned to the clearing.\nThe forest is still yours to care for.","林地重新有了生机。\n这片森林，仍等着你去照料。"),new Vector2(40,-163),new Vector2(540,150),28);
@@ -302,6 +308,13 @@ public sealed partial class DongbaInterface : MonoBehaviour {
         if(ownedEventSystem!=null)ownedEventSystem.gameObject.SetActive(false);
         var operation=SceneManager.LoadSceneAsync(name);while(operation!=null&&!operation.isDone)yield return null;
     }
+#if UNITY_WEBGL && !UNITY_EDITOR
+    void OnApplicationFocus(bool focused){
+        if(focused)return;
+        forest?.SaveSandboxNow();
+        PlayerPrefs.Save();
+    }
+#endif
     void OnApplicationQuit(){PlayerPrefs.Save();}
     void OnDestroy(){if(Instance!=this)return;SceneManager.sceneLoaded-=Loaded;DongbaLanguage.Changed-=RefreshLanguage;Time.timeScale=1;AudioListener.pause=false;Instance=null;}
 }

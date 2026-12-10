@@ -9,6 +9,15 @@ namespace DongbaPrototype {
 // last valid backup; loading never silently promotes an unsupported future schema.
 public static class DongbaLocalSave {
     const int Schema=1;
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")]
+    static extern void ForestFlushSaves();
+#endif
+    static void PersistChanges(){
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(verificationDirectory==null)ForestFlushSaves();
+#endif
+    }
     [Serializable] sealed class Envelope { public int schema;public string slot,payload,sha256;public long savedUtcTicks; }
     public static string LastError {get;private set;}
     static string verificationDirectory;
@@ -44,22 +53,35 @@ public static class DongbaLocalSave {
             Directory.CreateDirectory(DirectoryPath);string payload=JsonUtility.ToJson(data);
             var envelope=new Envelope{schema=Schema,slot=slot,payload=payload,sha256=Digest(payload),savedUtcTicks=DateTime.UtcNow.Ticks};
             using(var stream=new FileStream(temporary,FileMode.Create,FileAccess.Write,FileShare.None)){
-                byte[] bytes=Encoding.UTF8.GetBytes(JsonUtility.ToJson(envelope,true));stream.Write(bytes,0,bytes.Length);stream.Flush(true);
+                byte[] bytes=Encoding.UTF8.GetBytes(JsonUtility.ToJson(envelope,true));stream.Write(bytes,0,bytes.Length);
+#if UNITY_WEBGL && !UNITY_EDITOR
+                stream.Flush();
+#else
+                stream.Flush(true);
+#endif
             }
             if(File.Exists(path)){
                 // Do not overwrite a healthy backup with a corrupted primary.
                 if(!ReadEnvelope(path,slot,out _)){File.Delete(path);File.Move(temporary,path);}
                 else {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                    // The browser's virtual filesystem has no native File.Replace.
+                    File.Copy(path,backup,true);
+                    File.Delete(path);
+                    File.Move(temporary,path);
+#else
                     try{File.Replace(temporary,path,backup);}
                     catch(PlatformNotSupportedException){File.Copy(path,backup,true);File.Delete(path);File.Move(temporary,path);}
                     catch(IOException){File.Copy(path,backup,true);File.Delete(path);File.Move(temporary,path);}
+#endif
                 }
             }else File.Move(temporary,path);
+            PersistChanges();
             LastError=null;return true;
         }catch(Exception e){LastError=e.Message;Debug.LogWarning("[ForestSave] "+slot+": "+e.Message);return false;}
     }
     public static bool Delete(string slot){
-        try{string path=FilePath(slot);foreach(var suffix in new[]{"",".bak",".tmp"})if(File.Exists(path+suffix))File.Delete(path+suffix);LastError=null;return true;}
+        try{string path=FilePath(slot);foreach(var suffix in new[]{"",".bak",".tmp"})if(File.Exists(path+suffix))File.Delete(path+suffix);PersistChanges();LastError=null;return true;}
         catch(Exception e){LastError=e.Message;Debug.LogWarning("[ForestSave] Cannot clear "+slot+": "+e.Message);return false;}
     }
     // Automated preview fixtures must never replace the player's normal progress.
