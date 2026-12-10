@@ -9,6 +9,10 @@ public partial class ObliqueForest {
     const int MaxSavedBeings = 4096;
     float sandboxSaveAt = -1;
     bool sandboxSaveSession;
+#if UNITY_WEBGL && !UNITY_EDITOR
+    Vector3 webLastFeet;
+    float webWalkSaveAt = -1, webNextWalkSave;
+#endif
     static bool VerificationSession => DongbaLocalSave.IsVerificationRun;
 
     [Serializable]
@@ -234,6 +238,12 @@ public partial class ObliqueForest {
             ApplyForestSnapshot(state);
             QueueSandboxSave();
         }
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Establish the baseline after restoring the old layout and player position.
+        webLastFeet = Feet;
+        webWalkSaveAt = -1;
+        webNextWalkSave = 0;
+#endif
     }
 
     public void QueueSandboxSave() {
@@ -241,12 +251,34 @@ public partial class ObliqueForest {
     }
 
     void TickSandboxSave() {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Keep movement separate so walking cannot postpone an interaction save.
+        if (sandboxSaveSession && !StoryModeEnabled && jumpAge < 0) {
+            if ((Feet - webLastFeet).sqrMagnitude > .0001f) {
+                webLastFeet = Feet;
+                webWalkSaveAt = Mathf.Max(Time.unscaledTime + .75f, webNextWalkSave);
+            }
+            if (webWalkSaveAt >= 0 && Time.unscaledTime >= webWalkSaveAt) SaveSandboxNow();
+        }
+#endif
         if (sandboxSaveAt >= 0 && Time.unscaledTime >= sandboxSaveAt) SaveSandboxNow();
     }
 
     public void SaveSandboxNow() {
-        if (!sandboxSaveSession || StoryModeEnabled || sandboxSaveAt < 0 || natureMotions.Count != 0) return;
+        if (!sandboxSaveSession || StoryModeEnabled || natureMotions.Count != 0) return;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if (sandboxSaveAt < 0 && webWalkSaveAt < 0) return;
+        var snapshot = CaptureForestState();
+        if (jumpAge >= 0) snapshot.playerFeet = lastDryPosition;
+        bool saved = DongbaLocalSave.Save(SandboxSaveSlot, snapshot);
+        webLastFeet = snapshot.playerFeet;
+        webWalkSaveAt = -1;
+        webNextWalkSave = Time.unscaledTime + (saved ? 3f : 8f);
+        sandboxSaveAt = saved ? -1 : webNextWalkSave;
+#else
+        if (sandboxSaveAt < 0) return;
         sandboxSaveAt = DongbaLocalSave.Save(SandboxSaveSlot, CaptureForestState()) ? -1 : Time.unscaledTime + 8;
+#endif
     }
 
     public static void ClearSandboxSave() {
