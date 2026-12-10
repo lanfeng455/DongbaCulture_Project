@@ -40,15 +40,10 @@ public sealed partial class DongbaInterface : MonoBehaviour {
     void ApplyDisplayMode(bool borderless,bool save=true){
         borderlessFullscreen=borderless;
         if(!DesktopDisplayControl)return;
-        if(borderless){
-            int w=Display.main!=null&&Display.main.systemWidth>0?Display.main.systemWidth:Screen.currentResolution.width;
-            int h=Display.main!=null&&Display.main.systemHeight>0?Display.main.systemHeight:Screen.currentResolution.height;
-            Screen.SetResolution(w,h,FullScreenMode.FullScreenWindow);
-        }else{
-            Screen.SetResolution(1280,720,FullScreenMode.Windowed);
-        }
+        var pixels=DesktopPixels();
+        Screen.SetResolution(pixels.x,pixels.y,borderless?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
         if(save){PlayerPrefs.SetInt(DisplayModeKey,borderless?1:0);PlayerPrefs.Save();}
-        RefreshDisplayModeLabel();
+        RefreshDisplayModeLabel();RefreshResolution();
     }
     void RefreshDisplayModeLabel(){
         if(displayModeButton==null)return;
@@ -62,6 +57,8 @@ public sealed partial class DongbaInterface : MonoBehaviour {
         masterVolume=Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey,1));muted=PlayerPrefs.GetInt(MuteKey,0)!=0;ApplyVolume();
         borderlessFullscreen=PlayerPrefs.GetInt(DisplayModeKey,1)!=0;
         if(DesktopDisplayControl&&!Application.isEditor&&!HasCommandLineDisplayOverride())ApplyDisplayMode(borderlessFullscreen,false);
+        if(DesktopDisplayControl&&!Application.isEditor&&HasCommandLineDisplayOverride())borderlessFullscreen=Screen.fullScreen;
+        if(BrowserPlayer){webWidth=PreferredWidth();onTitle=SceneManager.GetActiveScene().name=="Title";UpdateWebResolution();}
         var root=new GameObject("Paper interface",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));root.transform.SetParent(transform,false);
         canvas=root.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=32700;
         var scaler=root.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1600,900);scaler.matchWidthOrHeight=.5f;
@@ -93,6 +90,7 @@ public sealed partial class DongbaInterface : MonoBehaviour {
     }
     public void AttachForest(ObliqueForest value){forest=value;onTitle=false;}
     void Update(){
+        UpdateWebResolution();
         var area=Screen.safeArea;safe.anchorMin=new Vector2(area.xMin/Screen.width,area.yMin/Screen.height);safe.anchorMax=new Vector2(area.xMax/Screen.width,area.yMax/Screen.height);
         if(panel!=null&&!SpatialEnding&&!SpatialLoading){float scale=Mathf.Min(1,(safe.rect.width-32)/panel.sizeDelta.x,(safe.rect.height-32)/panel.sizeDelta.y);panel.localScale=Vector3.one*Mathf.Max(.5f,scale);}
         if(loading){if(page==Page.Loading)AnimateJourney();return;}
@@ -235,13 +233,14 @@ public sealed partial class DongbaInterface : MonoBehaviour {
         }else if(page==Page.Settings){
             DongbaUIStyle.Label("Volume label",menuPage,"Master volume",new Vector2(40,-161),new Vector2(310,36),24);
             volumeReadout=DongbaUIStyle.Label("Volume value",menuPage,"",new Vector2(405,-161),new Vector2(143,36),22);volumeReadout.alignment=TextAnchor.MiddleRight;
-            BuildVolumeSlider();muteButton=MenuButton("Mute",280,()=>{muted=!muted;ApplyVolume();RefreshVolume();});
-            var language=MenuButton("Language / 语言",352,()=>DongbaLanguage.Set(DongbaLanguage.Chinese?DongbaLocale.English:DongbaLocale.Chinese));language.GetComponentInChildren<Text>().text=Choose("Language: English","语言：简体中文");
+            BuildVolumeSlider();muteButton=MenuButton("Mute",260,()=>{muted=!muted;ApplyVolume();RefreshVolume();});
+            var language=MenuButton("Language / 语言",315,()=>DongbaLanguage.Set(DongbaLanguage.Chinese?DongbaLocale.English:DongbaLocale.Chinese));language.GetComponentInChildren<Text>().text=Choose("Language: English","语言：简体中文");
             if(DesktopDisplayControl){
-                displayModeButton=MenuButton("Display mode",424,()=>ApplyDisplayMode(!borderlessFullscreen,true));
+                displayModeButton=MenuButton("Display mode",370,()=>ApplyDisplayMode(!borderlessFullscreen,true));
                 RefreshDisplayModeLabel();
             }
-            var hint=DongbaUIStyle.Label("Audio scope",menuPage,BrowserPlayer?Choose("M opens the menu in fullscreen. Saves belong to this browser and site.","全屏时可按 M 打开菜单。存档保存在当前浏览器的本站数据中。"):DesktopDisplayControl?Choose("F11 / Alt+Enter toggles borderless fullscreen. Settings are saved locally.","F11 / Alt+Enter 可随时切换无边框全屏与窗口模式，设置自动保存。"):"Controls all game audio. Settings are saved on this computer.",new Vector2(54,-492),new Vector2(510,58),17);hint.color=DongbaUIStyle.Muted;
+            if(BrowserPlayer||DesktopDisplayControl)BuildResolution(BrowserPlayer?380:427);
+            var hint=DongbaUIStyle.Label("Audio scope",menuPage,BrowserPlayer?Choose("Auto keeps menus sharp and adapts during play. Choose Native for full detail.","自动模式优先保持菜单清晰。选「原生」可在游玩时也保留屏幕细节。"):DesktopDisplayControl?Choose("F11 / Alt+Enter toggles borderless fullscreen. Settings are saved locally.","F11 / Alt+Enter 可随时切换无边框全屏与窗口模式，设置自动保存。"):"Controls all game audio. Settings are saved on this computer.",new Vector2(54,-492),new Vector2(510,58),17);hint.color=DongbaUIStyle.Muted;
             MenuButton("Back",566,Back);RefreshVolume();
         }else if(page==Page.Ending){
             DongbaUIStyle.Label("Ending",menuPage,forest!=null&&forest.IsRestorationPreviewRun?Choose("This preview ends here.\nStay a while and care for the forest.","归来段预览到此结束。\n你可以留在林中，继续照料自然。"):Choose("Life has returned to the clearing.\nThe forest is still yours to care for.","林地重新有了生机。\n这片森林，仍等着你去照料。"),new Vector2(40,-163),new Vector2(540,150),28);

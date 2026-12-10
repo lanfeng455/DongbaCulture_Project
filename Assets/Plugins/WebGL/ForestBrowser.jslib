@@ -1,4 +1,9 @@
 mergeInto(LibraryManager.library, {
+  ForestSetRenderWidth: function (width) {
+    var canvas = Module['canvas'];
+    if (canvas && canvas['forestSetRenderWidth']) canvas['forestSetRenderWidth'](width);
+  },
+
   // IDBFS flushes asynchronously. Keep at most one write in flight, then
   // flush again if either slot changed while the previous snapshot was saving.
   ForestFlushSaves__deps: ['$FS'],

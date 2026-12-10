@@ -42,31 +42,44 @@ function progress(f){
   document.querySelector('#ink').style.setProperty('--dry',(100-pct)+'%');
   statusLine.textContent=pct<100?'入林 · Loading '+pct+'%':'展开画卷 · Opening the forest';
 }
-// Keep CSS layout and pointer mapping under Unity control. Budget actual pixels
-// even on high-DPI monitors and when the player enters fullscreen.
-let budget=1280;
+// CSS owns the 16:9 display rectangle. Only the WebGL drawing buffer changes.
+// Start with a crisp title even before the C# interface has finished binding.
+let requestedWidth=-1, autoWidth=1280, playerModule=null, sampleId=0;
+let start=0,last=0,count=0,slow=0;
 function renderRatio(){
-  return Math.min(window.devicePixelRatio||1,budget/Math.max(1,canvas.getBoundingClientRect().width));
+  const pixels=requestedWidth===0?autoWidth:requestedWidth<0?3840:requestedWidth;
+  return Math.min(window.devicePixelRatio||1,pixels/Math.max(1,canvas.getBoundingClientRect().width));
 }
-function watchFrameTime(game){
-  function resize(){game.Module.devicePixelRatio=renderRatio()}
-  new ResizeObserver(resize).observe(canvas);
-  window.addEventListener('resize',resize);
-  // Ignore tab switches and isolated scene loads. Step down only after two
-  // sustained slow windows and stay there to avoid oscillating during play.
-  let start=0,last=0,count=0,slow=0;
-  function sample(now){
-    if(document.hidden||now-last>500){start=now;count=slow=0}
-    last=now;
-    if(now-start>=1800){
-      slow=count*1000/(now-start)<42?slow+1:0;
-      if(slow>=2){budget=budget===1280?1120:960;resize();slow=0}
-      start=now;count=0;
-    }
-    count++;
-    if(budget>960)requestAnimationFrame(sample);
+function resizeBuffer(){if(playerModule)playerModule.devicePixelRatio=renderRatio()}
+function clearSample(){start=last=count=slow=0}
+function sample(now){
+  sampleId=0;
+  if(requestedWidth!==0||autoWidth<=960||!playerModule)return;
+  if(!start||document.hidden||now-last>500){start=now;count=slow=0}
+  last=now;
+  if(now-start>=1800){
+    slow=count*1000/(now-start)<42?slow+1:0;
+    if(slow>=2){autoWidth=autoWidth===1280?1120:960;resizeBuffer();slow=0}
+    start=now;count=0;
   }
-  requestAnimationFrame(sample);
+  count++;
+  if(autoWidth>960)sampleId=requestAnimationFrame(sample);
+}
+// Called by the WebGL plugin. Manual choices never trigger the adaptive pass.
+// Remember the previous automatic gameplay budget when visiting a sharp menu.
+canvas.forestSetRenderWidth=function(width){
+  if(requestedWidth===width)return;
+  requestedWidth=width;
+  if(sampleId){cancelAnimationFrame(sampleId);sampleId=0}
+  clearSample();resizeBuffer();
+  if(playerModule&&width===0&&autoWidth>960)sampleId=requestAnimationFrame(sample);
+};
+function attachResolution(game){
+  playerModule=game.Module;
+  resizeBuffer();new ResizeObserver(resizeBuffer).observe(canvas);
+  window.addEventListener('resize',resizeBuffer);
+  document.addEventListener('fullscreenchange',resizeBuffer);
+  if(requestedWidth===0&&!sampleId)sampleId=requestAnimationFrame(sample);
 }
 const config={
   dataUrl:'Build/{{{ DATA_FILENAME }}}',
@@ -83,7 +96,7 @@ const config={
 function ready(game){
   if(failed)return;
   paper.classList.add('done');setTimeout(()=>{if(!failed)paper.style.display='none'},420);
-  watchFrameTime(game);
+  attachResolution(game);
   canvas.focus();full.hidden=!document.fullscreenEnabled;
   full.onclick=()=>{canvas.focus();game.SetFullscreen(1)};
   document.addEventListener('pointermove',()=>{
