@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="pine.png">
+<title>象形之森 · Forest of Glyphs</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#ede4cf;color:#38281c}
+body{display:grid;place-items:center;font-family:Georgia,"Songti SC",SimSun,serif}
+canvas{width:min(100vw,177.77778vh);height:min(100vh,56.25vw);outline:0}
+#paper{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse,#f9f3e4,#e8dec5);transition:opacity .38s}
+#paper.done{opacity:0;pointer-events:none}
+#tree{position:relative;height:clamp(72px,19vh,170px);background:#37241924;mask:url(pine.png) center/contain no-repeat}
+#ink{position:absolute;inset:0;background:#352418;clip-path:inset(var(--dry,100%) 0 0);transition:clip-path .35s}
+h1{font-size:clamp(25px,5vh,46px);letter-spacing:.24em;padding-left:.24em;margin:2vh 0 6px}
+small{font-size:clamp(15px,2.4vh,23px);letter-spacing:.07em}
+#status{color:#89452e;font:15px/1.65 system-ui,sans-serif;max-width:80vw;margin:5vh auto 0;overflow-wrap:anywhere}
+#full{position:fixed;right:12px;bottom:10px;opacity:0;transition:opacity .2s;border:1px solid #72593766;background:#faf2dd;color:#372719;padding:6px 10px;font:16px Georgia;cursor:pointer}
+#full:hover,#full:focus-visible,body.active #full{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="象形之森 Forest of Glyphs"></canvas>
+<button id="full" title="全屏 / Full screen" aria-label="全屏 / Full screen" hidden>⛶</button>
+<div id="paper"><div id="tree"><div id="ink"></div></div><h1>象形之森</h1><small>Forest of Glyphs</small><div id="status" role="status">入林 · Loading 0%</div></div>
+<script>
+const canvas=document.querySelector('#game'),paper=document.querySelector('#paper'),statusLine=document.querySelector('#status'),full=document.querySelector('#full');
+canvas.addEventListener('keydown',event=>{
+  if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code))event.preventDefault();
+});
+let timer,failed=false;
+function failure(message){
+  failed=true;paper.classList.remove('done');paper.hidden=false;paper.style.display='grid';
+  statusLine.textContent='加载失败，请刷新或换用支持 WebGL 2 的桌面浏览器。 / Could not load the game. '+message;
+  console.error(message);
+}
+function progress(f){
+  if(failed)return;
+  const pct=Math.round(100*f);
+  document.querySelector('#ink').style.setProperty('--dry',(100-pct)+'%');
+  statusLine.textContent=pct<100?'入林 · Loading '+pct+'%':'展开画卷 · Opening the forest';
+}
+const config={
+  dataUrl:'Build/{{{ DATA_FILENAME }}}',
+  frameworkUrl:'Build/{{{ FRAMEWORK_FILENAME }}}',
+  codeUrl:'Build/{{{ CODE_FILENAME }}}',
+#if SYMBOLS_FILENAME
+  symbolsUrl:'Build/{{{ SYMBOLS_FILENAME }}}',
+#endif
+  streamingAssetsUrl:'StreamingAssets',
+  companyName:{{{ JSON.stringify(COMPANY_NAME) }}},productName:{{{ JSON.stringify(PRODUCT_NAME) }}},productVersion:{{{ JSON.stringify(PRODUCT_VERSION) }}},
+  devicePixelRatio:Math.min(1.5,window.devicePixelRatio||1),
+  showBanner:(msg,type)=>type==='error'?failure(msg):console.warn(msg)
+};
+function ready(game){
+  if(failed)return;
+  paper.classList.add('done');setTimeout(()=>{if(!failed)paper.style.display='none'},420);
+  canvas.focus();full.hidden=!document.fullscreenEnabled;
+  full.onclick=()=>{canvas.focus();game.SetFullscreen(1)};
+  document.addEventListener('pointermove',()=>{
+    document.body.classList.add('active');clearTimeout(timer);
+    timer=setTimeout(()=>document.body.classList.remove('active'),1800);
+  });
+}
+if(location.protocol==='file:')failure('请通过 HTTP 打开。 Use an HTTP server.');
+else{
+  const loader=document.createElement('script');loader.src='Build/{{{ LOADER_FILENAME }}}';
+  loader.onerror=()=>failure('Loader unavailable');
+  loader.onload=()=>createUnityInstance(canvas,config,progress).then(ready).catch(failure);
+  document.body.appendChild(loader);
+}
+</script>
+</body>
+</html>

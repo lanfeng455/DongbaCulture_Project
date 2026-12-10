@@ -8,6 +8,10 @@
 
 树木与动物的纳西语回应录音接入规则见 [自然回应语音说明](Docs/NaxiWordResponseAudio.md)。
 
+## 网页试玩
+
+已有本地 Web 构建时，双击 `Tools/Play-Web.bat`。从源码构建、浏览器存档和网站部署见[网页试玩说明](Docs/WebPlayer.md)。
+
 ## 打开项目
 
 1. 用 GitHub Desktop 克隆仓库，再在 Unity Hub 添加仓库根目录，不是 Assets 或 exe 文件夹。
