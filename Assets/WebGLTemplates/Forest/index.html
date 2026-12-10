@@ -42,6 +42,32 @@ function progress(f){
   document.querySelector('#ink').style.setProperty('--dry',(100-pct)+'%');
   statusLine.textContent=pct<100?'入林 · Loading '+pct+'%':'展开画卷 · Opening the forest';
 }
+// Keep CSS layout and pointer mapping under Unity control. Budget actual pixels
+// even on high-DPI monitors and when the player enters fullscreen.
+let budget=1280;
+function renderRatio(){
+  return Math.min(window.devicePixelRatio||1,budget/Math.max(1,canvas.getBoundingClientRect().width));
+}
+function watchFrameTime(game){
+  function resize(){game.Module.devicePixelRatio=renderRatio()}
+  new ResizeObserver(resize).observe(canvas);
+  window.addEventListener('resize',resize);
+  // Ignore tab switches and isolated scene loads. Step down only after two
+  // sustained slow windows and stay there to avoid oscillating during play.
+  let start=0,last=0,count=0,slow=0;
+  function sample(now){
+    if(document.hidden||now-last>500){start=now;count=slow=0}
+    last=now;
+    if(now-start>=1800){
+      slow=count*1000/(now-start)<42?slow+1:0;
+      if(slow>=2){budget=budget===1280?1120:960;resize();slow=0}
+      start=now;count=0;
+    }
+    count++;
+    if(budget>960)requestAnimationFrame(sample);
+  }
+  requestAnimationFrame(sample);
+}
 const config={
   dataUrl:'Build/{{{ DATA_FILENAME }}}',
   frameworkUrl:'Build/{{{ FRAMEWORK_FILENAME }}}',
@@ -51,12 +77,13 @@ const config={
 #endif
   streamingAssetsUrl:'StreamingAssets',
   companyName:{{{ JSON.stringify(COMPANY_NAME) }}},productName:{{{ JSON.stringify(PRODUCT_NAME) }}},productVersion:{{{ JSON.stringify(PRODUCT_VERSION) }}},
-  devicePixelRatio:Math.min(1.5,window.devicePixelRatio||1),
+  devicePixelRatio:renderRatio(),
   showBanner:(msg,type)=>type==='error'?failure(msg):console.warn(msg)
 };
 function ready(game){
   if(failed)return;
   paper.classList.add('done');setTimeout(()=>{if(!failed)paper.style.display='none'},420);
+  watchFrameTime(game);
   canvas.focus();full.hidden=!document.fullscreenEnabled;
   full.onclick=()=>{canvas.focus();game.SetFullscreen(1)};
   document.addEventListener('pointermove',()=>{
