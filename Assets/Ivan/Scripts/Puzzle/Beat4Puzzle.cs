@@ -187,6 +187,7 @@ namespace Ivan.Puzzle
         private sealed class Half
         {
             public Transform Root;
+            public Collider Shape;
             public bool Delivered;
         }
 
@@ -328,50 +329,79 @@ namespace Ivan.Puzzle
             }
         }
 
-        private void FixedUpdate()
+        // The player must be able to walk around a half even at an oblique wall.
+        // Parallel solid guides let PhysX slide the fruit along the boundary without
+        // snapping it back every tick. The player still collides with the original walls.
+        private readonly List<BoxCollider> m_foodGuides = new();
+        private float m_foodEdge;
+
+        private void PrepareFoodGuides()
         {
-            ClampPushablesInsideAirWall();
+            if (m_airWall == null || m_controller == null) return;
+            var player = m_controller.GetComponent<CapsuleCollider>();
+            if (player == null) return;
+            float clearance = player.bounds.size.x + 0.42f;
+            m_foodEdge = m_airWall.bounds.min.x - clearance;
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            foreach (var wall in root.GetComponentsInChildren<BoxCollider>())
+            {
+                bool east = wall == m_airWall;
+                // The authored perimeter (including the diagonal segments and
+                // southwest alcove) uses long static boxes. Skip props and tripwires.
+                if (!wall.enabled || wall.isTrigger || wall.attachedRigidbody != null ||
+                    (!east && Mathf.Max(wall.bounds.size.x, wall.bounds.size.z) < 4f)) continue;
+
+                var host = new GameObject("Chestnut clearance");
+                host.transform.SetParent(wall.transform, false);
+                var guide = host.AddComponent<BoxCollider>();
+                Vector3 scale = wall.transform.lossyScale;
+                guide.center = wall.center;
+                // Extend the eastern stop beyond both ends of the short passage.
+                // Fruit must not slip around the corner into the next scene.
+                guide.size = wall.size + new Vector3(2 * clearance / Mathf.Abs(scale.x),
+                    4 / Mathf.Abs(scale.y), (east ? 2 * m_controller.HalfDepth : 2 * clearance) / Mathf.Abs(scale.z));
+                Physics.IgnoreCollision(guide, player);
+                m_foodGuides.Add(guide);
+            }
         }
 
-        // Prevent undelivered nut halves (or the axe before split) from ever being pushed
-        // past the active air wall into the unreachable east area, which would softlock the puzzle.
-        private void ClampPushablesInsideAirWall()
+        private void FixedUpdate()
         {
             if (m_airWall == null || !m_airWall.enabled) return;
-
-            Bounds wallBounds = m_airWall.bounds;
-            float referenceX = m_tree != null ? m_tree.position.x : (m_nutGlyph != null ? m_nutGlyph.position.x : wallBounds.min.x - 1f);
-            bool playableIsLeft = referenceX <= wallBounds.center.x;
-            float limitX = wallBounds.center.x;
-
-            void ClampBody(Transform target)
-            {
-                if (target == null || !target.gameObject.activeInHierarchy) return;
-                var rb = target.GetComponent<Rigidbody>();
-                if (rb == null || rb.isKinematic) return;
-                Vector3 pos = rb.position;
-                bool past = playableIsLeft ? pos.x > limitX : pos.x < limitX;
-                if (!past) return;
-                pos.x = limitX;
-                rb.position = pos;
-                Vector3 vel = rb.linearVelocity;
-                if ((playableIsLeft && vel.x > 0f) || (!playableIsLeft && vel.x < 0f))
-                {
-                    vel.x = 0f;
-                    rb.linearVelocity = vel;
-                }
-            }
-
-            foreach (var half in m_halves)
-            {
-                if (half == null || half.Delivered) continue;
-                ClampBody(half.Root);
-            }
-
             if (m_halves.Count == 0)
             {
-                ClampBody(m_axe);
+                // Keep the original pre-split prop limit.
+                if (m_axe != null && m_axe.gameObject.activeInHierarchy &&
+                    m_axe.TryGetComponent(out Rigidbody body) && !body.isKinematic)
+                    StopAtEastEdge(body, body.position.x - m_airWall.bounds.center.x);
+                return;
             }
+            if (m_foodGuides.Count == 0) return;
+            foreach (var half in m_halves)
+            {
+                if (half.Delivered || !half.Shape.enabled) continue;
+                StopAtEastEdge(half.Shape.attachedRigidbody, half.Shape.bounds.max.x - m_foodEdge);
+                Bounds food = half.Shape.bounds;
+                if (food.max.x < m_foodEdge - 0.08f) continue;
+                // A retreating bear can be just beyond normal contact range. Accept
+                // an aligned offering at the stop, without opening the passage.
+                foreach (var beast in m_beasts)
+                {
+                    if (beast.HasFood || beast.Root.position.x < m_foodEdge ||
+                        Mathf.Abs(food.center.z - beast.Root.position.z) > m_deliveryTriggerMargin) continue;
+                    Deliver(half, beast);
+                    break;
+                }
+            }
+        }
+
+        // Also recover a body already on the wrong side (e.g. a large impulse).
+        private static void StopAtEastEdge(Rigidbody body, float excess)
+        {
+            if (excess <= 0.01f) return;
+            body.position -= Vector3.right * excess;
+            Vector3 velocity = body.linearVelocity;
+            if (velocity.x > 0) body.linearVelocity = new Vector3(0, velocity.y, velocity.z);
         }
 
         private void Update()
@@ -585,6 +615,7 @@ namespace Ivan.Puzzle
         private void SplitNut()
         {
             if (m_halves.Count != 0) return;
+            PrepareFoodGuides();
             Transform parent = m_nutRoot.parent;
 
             for (int i = 0; i < 2; i++)
@@ -598,12 +629,10 @@ namespace Ivan.Puzzle
                 ConfigureNutHalfFeedback(clone);
                 AnimateSplitHalf(clone);
 
-                // 食物必须能穿过空气墙，否则玩家被墙挡住就送不到巨兽那儿
-                IgnoreAirWallFor(clone.GetComponent<Collider>());
-
                 m_halves.Add(new Half
                 {
                     Root = clone.transform,
+                    Shape = clone.GetComponent<DioramaObstacle>().Collider,
                 });
             }
 
@@ -878,7 +907,6 @@ namespace Ivan.Puzzle
 
         // ---------- 空气墙 ----------
 
-        // 不可见的实体墙：玩家从两只巨兽中间穿不过去，食物与斧头可以穿过去。
         // 墙是场景里的实物（BoxCollider 已挂好），这里只取引用；解谜后关掉它
         private void CacheAirWall()
         {
@@ -890,14 +918,6 @@ namespace Ivan.Puzzle
                 Debug.LogWarning($"[Beat4Puzzle] 空气墙「{m_airWallName}」上没有 BoxCollider，" +
                                  "玩家可能从巨兽之间穿过去。", this);
             }
-        }
-
-        // 食物要能穿墙到巨兽那边，否则玩家被墙挡住就再也送不到
-        private void IgnoreAirWallFor(Collider target)
-        {
-            if (m_airWall == null || target == null) return;
-
-            Physics.IgnoreCollision(m_airWall, target, true);
         }
 
         // ---------- 金粮交付 ----------
@@ -1157,7 +1177,18 @@ namespace Ivan.Puzzle
                 Bounds wall = m_airWall.bounds;
                 bool inLane = player.z >= wall.min.z - k_laneMargin &&
                               player.z <= wall.max.z + k_laneMargin;
-                return inLane && player.x >= wall.min.x - m_threatRadius;
+                if (!inLane || player.x < wall.min.x - m_threatRadius) return false;
+                if (player.x >= wall.min.x) return true;
+                // Leave room to circle an undelivered half. Otherwise knockback
+                // creates a second invisible wall west of the physical one.
+                foreach (var half in m_halves)
+                {
+                    if (half.Delivered) continue;
+                    Bounds food = half.Shape.bounds;
+                    Vector3 delta = player - food.ClosestPoint(player);
+                    if (delta.x * delta.x + delta.z * delta.z < 2.25f) return false;
+                }
+                return true;
             }
 
             // 场景里没有空气墙时，退回按巨兽自身的球形距离
@@ -1179,6 +1210,8 @@ namespace Ivan.Puzzle
             }
 
             m_isSolved = true;
+            foreach (var guide in m_foodGuides) if (guide != null) Destroy(guide.gameObject);
+            m_foodGuides.Clear();
 
             // 两只巨兽都让路后，空气墙撤掉，玩家可以继续往前走
             if (m_airWall != null)
