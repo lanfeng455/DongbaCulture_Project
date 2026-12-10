@@ -55,11 +55,12 @@ namespace DongbaXR.Editor
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
-            Directory.CreateDirectory("Builds/Android");
+            var destination = Path.Combine(Environment.GetEnvironmentVariable("DONGBA_BUILD_ROOT") ?? "Builds", "Android");
+            Directory.CreateDirectory(destination);
             var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = scene == DongbaPicoSetup.ScenePath ? System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Distinct(System.Linq.Enumerable.Concat(new[] { scene }, System.Linq.Enumerable.Select(System.Linq.Enumerable.Where(EditorBuildSettings.scenes, s => s.enabled), s => s.path)))) : new[] { scene },
-                locationPathName = "Builds/Android/" + apk,
+                locationPathName = Path.Combine(destination, apk),
                 target = BuildTarget.Android,
                 options = BuildOptions.Development
             });

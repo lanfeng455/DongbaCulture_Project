@@ -11,12 +11,14 @@
 ## 打开项目
 
 1. 用 GitHub Desktop 克隆仓库，再在 Unity Hub 添加仓库根目录，不是 Assets 或 exe 文件夹。
-2. 使用团队指定的 **Unity 6000.3.12f1**，安装 Windows Build Support。
-3. 打开 `Assets/DongbaPrototype/ObliqueForest.unity`，或菜单 `Dongba Prototype > Open Current Forest`，再点击 Play。
+2. 使用团队指定的 **Unity 6000.3.27f1**，安装 Windows Build Support。
+3. 打开 `Assets/Ivan/Scenes/Title.unity`，点击 Play 进入完整菜单。单独调试森林可使用 `Dongba Prototype > Open Current Forest`。F8 切换中英文。
 
 WASD / 方向键移动，Space 跳跃，J / Enter 挥斧，E 照料、喂养或补种，R 从开局重新开始当前世界。 H 展开或收起操作说明。
 
-菜单 `Dongba Prototype > Build Current Forest (Windows x64)` 输出到 `Builds/Windows/ForestPrototype/ForestPrototype.exe`，不要求队友具有固定盘符。旧横版和旧构建菜单在 Legacy 下，不代表当前版本。
+菜单 `Dongba Prototype > Build Current Forest (Windows x64)` 输出到 `Builds/Current/ForestPrototype.exe`，不要求队友具有固定盘符。旧横版和旧构建菜单在 Legacy 下，不代表当前版本。
+
+PICO 与 PC 使用同一工程及依赖锁文件。头显构建与操作见 [PICO MR](PICO-MR-SETUP.md)。批量验证时可临时设置环境变量 `DONGBA_BUILD_ROOT` 指向暂存目录，两端均在该目录下按平台分别输出。验证成功后再更新常用运行包。
 
 ## 目录
 
