@@ -49,6 +49,11 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             // Integration-only simulation: emit the real completion event, not a claim of solving the puzzle.
             if(rescueEnding){
                 bool sawLamps=false,sawShu=false,sawReunion=false;
+                ChapterVideoCapture film=null;
+                if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--record-rescue")>=0){
+                    film=new GameObject("Rescue verification video").AddComponent<ChapterVideoCapture>();
+                    film.Begin(folder+"/film");
+                }
                 System.Action<string> onMilestone=stage=>{
                     if(stage=="lamps-lit"){sawLamps=true;WriteJourneyFrame(folder+"/rescue-lamps-lit.png");}
                     else if(stage=="shu-present"){sawShu=true;WriteJourneyFrame(folder+"/rescue-shu-present.png");}
@@ -59,6 +64,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
                     reelPortalHost.ReturnToForestForRestoration();age=0;while(reelPortalHost.IsBusy&&age<28){age+=Time.unscaledDeltaTime;yield return null;}
                 }finally{RescueFatherCutscene.OnVerificationMilestone-=onMilestone;}
                 yield return new WaitForEndOfFrame();WriteJourneyFrame(folder+"/rescue-scroll-revealed.png");
+                if(film!=null){yield return new WaitForSecondsRealtime(.7f);yield return film.Finish();Destroy(film.gameObject);}
                 log.AppendLine("Rescue cutscene lit lamps and revealed father reunion="+(sawLamps&&sawShu&&sawReunion));
                 log.AppendLine("Final rescue callback enters homeward reel="+HomewardReelActive);
                 log.AppendLine("Father rejoins the homeward reel="+storyFatherRoot.gameObject.activeSelf);

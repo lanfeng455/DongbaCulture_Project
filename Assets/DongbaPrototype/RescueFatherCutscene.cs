@@ -98,201 +98,6 @@ public sealed class RescueFatherCutscene : MonoBehaviour {
         return RegisterSprite(tex, size);
     }
 
-    static float SmoothEdge(float edge0, float edge1, float x) {
-        float t = Mathf.Clamp01((x - edge0) / Mathf.Max(1e-6f, edge1 - edge0));
-        return t * t * (3f - 2f * t);
-    }
-
-    // Authentic Dongba pictograph for "神灯" (Sacred Lamp, Entry 1773, p. 304 of
-    // 《纳西族象形标音文字字典》): ritual oil-lamp pedestal dish (供神灯盏) with
-    // rising three-tongue flame above, cut on a warm luminous Dongba paper silhouette.
-    Sprite CreateDongbaLampGlyphSprite(int size) {
-        var ink = new float[size * size];
-
-        void StrokeSegment(Vector2 a, Vector2 b, float rA, float rB) {
-            Vector2 ab = b - a;
-            float lenSq = Mathf.Max(1e-6f, Vector2.Dot(ab, ab));
-            float maxR = Mathf.Max(rA, rB) + 0.025f;
-            int minX = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(a.x, b.x) - maxR) * size));
-            int maxX = Mathf.Min(size - 1, Mathf.CeilToInt((Mathf.Max(a.x, b.x) + maxR) * size));
-            int minY = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(a.y, b.y) - maxR) * size));
-            int maxY = Mathf.Min(size - 1, Mathf.CeilToInt((Mathf.Max(a.y, b.y) + maxR) * size));
-            for (int y = minY; y <= maxY; y++) {
-                float py = (y + .5f) / size;
-                for (int x = minX; x <= maxX; x++) {
-                    float px = (x + .5f) / size;
-                    float t = Mathf.Clamp01(Vector2.Dot(new Vector2(px - a.x, py - a.y), ab) / lenSq);
-                    Vector2 closest = a + ab * t;
-                    float dist = Vector2.Distance(new Vector2(px, py), closest);
-                    float wobble = 0.0024f * Mathf.Sin(px * 47f + py * 31f) * Mathf.Cos(py * 53f - px * 19f);
-                    float r = Mathf.Lerp(rA, rB, t) + wobble;
-                    float cov = 1f - SmoothEdge(r - 0.006f, r + 0.006f, dist);
-                    int idx = y * size + x;
-                    if (cov > ink[idx]) ink[idx] = cov;
-                }
-            }
-        }
-
-        void StrokeCurve(Vector2[] pts, float[] radii) {
-            for (int i = 0; i < pts.Length - 1; i++) {
-                StrokeSegment(pts[i], pts[i + 1], radii[i], radii[i + 1]);
-            }
-        }
-
-        // --- Lower ritual oil-lamp dish & pedestal (供神灯盏, Entry 1773) ---
-        // Top horizontal rim of the saucer bowl with slight upturned ritual ears.
-        StrokeCurve(
-            new[] {
-                new Vector2(.22f, .475f),
-                new Vector2(.26f, .455f),
-                new Vector2(.50f, .448f),
-                new Vector2(.74f, .455f),
-                new Vector2(.78f, .475f)
-            },
-            new[] { .016f, .021f, .023f, .021f, .016f }
-        );
-        // Inner oil surface line inside the lamp dish.
-        StrokeSegment(new Vector2(.31f, .395f), new Vector2(.69f, .395f), .017f, .017f);
-
-        // Left wall of saucer curving inward to pinched goblet waist, then flaring to pedestal foot.
-        StrokeCurve(
-            new[] {
-                new Vector2(.25f, .455f),
-                new Vector2(.30f, .385f),
-                new Vector2(.42f, .325f),
-                new Vector2(.43f, .255f),
-                new Vector2(.35f, .195f),
-                new Vector2(.29f, .155f)
-            },
-            new[] { .019f, .022f, .023f, .023f, .022f, .020f }
-        );
-        // Right wall of saucer curving inward to pinched waist, then flaring to pedestal foot.
-        StrokeCurve(
-            new[] {
-                new Vector2(.75f, .455f),
-                new Vector2(.70f, .385f),
-                new Vector2(.58f, .325f),
-                new Vector2(.57f, .255f),
-                new Vector2(.65f, .195f),
-                new Vector2(.71f, .155f)
-            },
-            new[] { .019f, .022f, .023f, .023f, .022f, .020f }
-        );
-        // Horizontal collar at narrow waist & wide grounded pedestal base.
-        StrokeSegment(new Vector2(.41f, .295f), new Vector2(.59f, .295f), .017f, .017f);
-        StrokeCurve(
-            new[] {
-                new Vector2(.25f, .152f),
-                new Vector2(.50f, .148f),
-                new Vector2(.75f, .152f)
-            },
-            new[] { .020f, .024f, .020f }
-        );
-
-        // --- Upper sacred flame (灯火 / 火) rising from the center of the dish ---
-        // Central tall wavy Dongba flame tongue.
-        StrokeCurve(
-            new[] {
-                new Vector2(.50f, .465f),
-                new Vector2(.485f, .565f),
-                new Vector2(.525f, .675f),
-                new Vector2(.495f, .785f),
-                new Vector2(.505f, .865f)
-            },
-            new[] { .022f, .025f, .023f, .018f, .011f }
-        );
-        // Left curving flame tongue.
-        StrokeCurve(
-            new[] {
-                new Vector2(.46f, .475f),
-                new Vector2(.39f, .545f),
-                new Vector2(.355f, .635f),
-                new Vector2(.375f, .725f)
-            },
-            new[] { .020f, .022f, .019f, .012f }
-        );
-        // Right curving flame tongue.
-        StrokeCurve(
-            new[] {
-                new Vector2(.54f, .475f),
-                new Vector2(.61f, .545f),
-                new Vector2(.645f, .635f),
-                new Vector2(.625f, .725f)
-            },
-            new[] { .020f, .022f, .019f, .012f }
-        );
-        // Two small Dongba spark/flame accents flanking the lower flame.
-        StrokeSegment(new Vector2(.29f, .545f), new Vector2(.31f, .595f), .015f, .011f);
-        StrokeSegment(new Vector2(.71f, .545f), new Vector2(.69f, .595f), .015f, .011f);
-
-        // Dilate ink mask to create a crisp warm Dongba paper-cut border around the glyph
-        // matching the ReelPlayerInk aesthetic so the dark ink reads clearly on black.
-        int pad = Mathf.Max(6, Mathf.RoundToInt(size * 0.048f));
-        var paper = new float[size * size];
-        float padSq = pad * pad;
-        for (int y = 0; y < size; y++) {
-            for (int x = 0; x < size; x++) {
-                float best = ink[y * size + x];
-                if (best < 0.99f) {
-                    int y0 = Mathf.Max(0, y - pad);
-                    int y1 = Mathf.Min(size - 1, y + pad);
-                    int x0 = Mathf.Max(0, x - pad);
-                    int x1 = Mathf.Min(size - 1, x + pad);
-                    for (int ny = y0; ny <= y1; ny++) {
-                        int dy = ny - y;
-                        int dy2 = dy * dy;
-                        int row = ny * size;
-                        for (int nx = x0; nx <= x1; nx++) {
-                            int dx = nx - x;
-                            float d2 = dx * dx + dy2;
-                            if (d2 > padSq) continue;
-                            float src = ink[row + nx];
-                            if (src <= 0.08f) continue;
-                            float d = Mathf.Sqrt(d2);
-                            float falloff = 1f - SmoothEdge(pad - 2.4f, pad, d);
-                            float v = src * falloff;
-                            if (v > best) best = v;
-                        }
-                    }
-                }
-                paper[y * size + x] = best;
-            }
-        }
-
-        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        tex.wrapMode = TextureWrapMode.Clamp;
-        var pixels = new Color[size * size];
-        Color warmPaperBase = new Color(.945f, .895f, .775f, 1f);
-        Color warmFlamePaper = new Color(1.00f, .925f, .720f, 1f);
-        Color deepInk = new Color(.14f, .105f, .075f, 1f);
-
-        for (int y = 0; y < size; y++) {
-            float v = (y + .5f) / size;
-            for (int x = 0; x < size; x++) {
-                int idx = y * size + x;
-                float pA = paper[idx];
-                if (pA <= 0.004f) {
-                    pixels[idx] = Color.clear;
-                    continue;
-                }
-                float iA = ink[idx];
-                float flameWarmth = SmoothEdge(.44f, .78f, v);
-                float grain = 0.022f * Mathf.Sin(x * 0.37f + y * 0.21f) * Mathf.Cos(y * 0.43f - x * 0.17f);
-                Color sheet = Color.Lerp(warmPaperBase, warmFlamePaper, flameWarmth * 0.72f);
-                sheet.r = Mathf.Clamp01(sheet.r + grain);
-                sheet.g = Mathf.Clamp01(sheet.g + grain * 0.85f);
-                sheet.b = Mathf.Clamp01(sheet.b + grain * 0.65f);
-                Color col = Color.Lerp(sheet, deepInk, iA);
-                col.a = Mathf.Clamp01(Mathf.Max(pA, iA));
-                pixels[idx] = col;
-            }
-        }
-
-        tex.SetPixels(pixels);
-        tex.Apply();
-        return RegisterSprite(tex, size);
-    }
-
     AudioClip CreateLampChime(float freqHz) {
         const int sampleRate = 22050;
         const float duration = 1.4f;
@@ -358,7 +163,9 @@ public sealed class RescueFatherCutscene : MonoBehaviour {
         blackoutImage.raycastTarget = false;
 
         Sprite glowSprite = CreateGlowSprite(128);
-        Sprite lampGlyphSprite = CreateDongbaLampGlyphSprite(256);
+        // Dictionary 1773, printed p. 304 (PDF p. 376), main form. The paper border is baked around the scanned ink.
+        Sprite lampGlyphSprite = Resources.Load<Sprite>("ApprovedArt/sacred_lamp_1773");
+        if (lampGlyphSprite == null) Debug.LogError("Missing sacred lamp sprite (dictionary 1773).");
 
         // Three sacred Dongba "神灯" (1773) glyphs arranged in a ceremonial arc above the lower-center figures.
         Vector2[] lampPositions = {
@@ -385,6 +192,7 @@ public sealed class RescueFatherCutscene : MonoBehaviour {
             var glyphGo = DongbaUIStyle.Rect("Dongba lamp glyph 1773", lampRoot, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(154, 154));
             lampGlyphs[i] = glyphGo.gameObject.AddComponent<Image>();
             lampGlyphs[i].sprite = lampGlyphSprite;
+            lampGlyphs[i].enabled = lampGlyphSprite != null;
             lampGlyphs[i].color = new Color(1f, 1f, 1f, 0f);
             lampGlyphs[i].preserveAspect = true;
             lampGlyphs[i].raycastTarget = false;
