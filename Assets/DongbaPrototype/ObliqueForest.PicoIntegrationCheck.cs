@@ -10,6 +10,35 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return new WaitForSecondsRealtime(2);
         var pico=FindFirstObjectByType<DongbaXR.DongbaPicoMR>();
         Check(pico!=null&&XRTrackingControlsCamera&&!XRExperienceReady,"MR environment waits for surface placement");
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--mr-chapter-check")>=0){
+            const string folder="Verification/mr-chapter";
+            Directory.CreateDirectory(folder);
+            using(DongbaLocalSave.BeginVerificationScope(Path.Combine(folder,System.Guid.NewGuid().ToString("N")))){
+                Check(!DongbaStorySave.Available,"Fresh isolated MR save");
+                pico.SimulateScanReadingForVerification();
+                // Sandbox, new story, then all chapter entrances. Holding X must count only once.
+                for(int i=0;i<=DongbaStorySave.NodeCount;i++){
+                    pico.SimulateModeChoiceForVerification(true);
+                    pico.SimulateModeChoiceForVerification(true);
+                    pico.SimulateModeChoiceForVerification(false);
+                }
+                Check(!pico.startInSandbox,"X cycles away from sandbox");
+                pico.SimulateSurfacePlacementForVerification(new Vector3(2,0,3));
+                float deadline=Time.realtimeSinceStartup+15;
+                while((!IsRestorationEnding||StorySaveLoading)&&Time.realtimeSinceStartup<deadline)yield return null;
+                Check(XRExperienceReady&&IsRestorationEnding,"Placement enters the selected restoration chapter");
+                DongbaStorySave.Invalidate();
+                var saved=DongbaStorySave.Read();
+                Check(saved!=null&&saved.recentNode==DongbaStorySave.RestorationNode&&saved.Find(saved.recentNode)!=null,"Fresh direct entry persists after reloading disk");
+                var origin=pico.origin.transform.position;
+                if(saved!=null){
+                    yield return ResumeStoryChapter();
+                    Check(string.IsNullOrEmpty(StoryLoadError)&&IsRestorationEnding&&XRExperienceReady&&Vector3.Distance(origin,pico.origin.transform.position)<.001f,"Continue re-enters restoration without losing placement");
+                }
+            }
+            File.WriteAllText(Path.Combine(folder,"checks.txt"),report.ToString());
+            UnityEditor.EditorApplication.Exit(passed?0:1);yield break;
+        }
         Check(XRArtworkScale==1f&&MaxFriendlyAnimals==6,"MR keeps current forest proportions and animal settings");
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--mr-entry-check")>=0){yield return VerifyMREntrance();yield break;}
         pico.SimulateModeChoiceForVerification(false);pico.SimulateModeChoiceForVerification(true);

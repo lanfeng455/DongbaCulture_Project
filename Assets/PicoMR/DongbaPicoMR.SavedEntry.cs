@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using DongbaPrototype;
 using UnityEngine;
 namespace DongbaXR {public sealed partial class DongbaPicoMR {
-    // -3 sandbox; -2 new story; -1 continue; 0..NodeCount-1 unlocked chapter starts.
+    // -3 sandbox; -2 new story; -1 continue; 0..NodeCount-1 chapter starts.
     int savedEntryChoice=-3;
     List<int> cachedEntryChoices;int entrySaveRevision=-1;bool entryExhibition;
     List<int> EntryChoices(){
         bool exhibit=DongbaChapterSettings.Exhibition;
         if(cachedEntryChoices!=null&&entrySaveRevision==DongbaStorySave.Revision&&entryExhibition==exhibit)return cachedEntryChoices;
-        var values=new List<int>{-3,-2};var progress=DongbaStorySave.Read();
+        var values=new List<int>{-3,-2};
         if(DongbaStorySave.Available)values.Add(-1);
         for(int i=0;i<DongbaStorySave.NodeCount;i++)values.Add(i);
         cachedEntryChoices=values;entrySaveRevision=DongbaStorySave.Revision;entryExhibition=exhibit;return values;
@@ -29,7 +29,9 @@ namespace DongbaXR {public sealed partial class DongbaPicoMR {
         entryStoryText.fontSize=28;entrySandboxText.fontSize=25;
         entryStoryPaper.color=new Color(.88f,.82f,.68f);entrySandboxPaper.color=Color.white;
         entryStoryText.color=DongbaUIStyle.Accent;entrySandboxText.color=DongbaUIStyle.Muted;
-        if(savedEntryChoice>=-1)entryCopy.text=DongbaInterface.Choose("Resume at a safe chapter entrance.\nLater chapter unlocks are kept.","从章节入口继续。\n保留后续已解锁章节。");
+        if(savedEntryChoice>=-1)entryCopy.text=DongbaChapterSettings.Exhibition
+            ?DongbaInterface.Choose("Exhibition mode. Story progress will not be saved.","展示模式不会保存故事进度。")
+            :DongbaInterface.Choose("Start at the chapter entrance.\nContinue will return here.","从章节入口开始。\n下次可从这里继续故事。");
         else if(savedEntryChoice==-2&&DongbaStorySave.Available)entryCopy.text=DongbaInterface.Choose("Starts over and clears story progress.\nYour sandbox stays unchanged.","重新开始并清除故事进度。\n沙盒存档不受影响。");
         entryHint.text=DongbaInterface.Choose("X: next choice · A: choose, then place","X 切换选项 · A 确认后安放森林");
     }

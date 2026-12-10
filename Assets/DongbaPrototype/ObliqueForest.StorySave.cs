@@ -56,7 +56,6 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             if(checkpoint==null||!RestoreForestSaveJson(checkpoint.forestJson)){
                 StoryLoadError=N("This chapter's forest could not be restored. Your save was kept.","未能恢复此章节的森林，原存档已保留。");yield break;
             }
-            storySaveTracking=true;storySavedNode=node;
             if(node==0){
                 // Opening snapshot was captured before the survey/first conversation.
                 player.position=ForestSpawn;lastDryPosition=Feet;FollowPlayerCamera(100);
@@ -89,7 +88,17 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     if(reelPortalHost==null||!reelPortalHost.InLevel){StoryLoadError=N("The chapter could not finish loading.","章节载入未完成。");yield break;}
                 }
             }
-            DongbaStorySave.SelectRecent(node);
+            // Only commit once the destination is live. A first direct jump has no
+            // existing entry for SelectRecent, so persist the same safe snapshot
+            // that was loaded (never the live puzzle or an in-flight transition).
+            if(!DongbaLocalSave.IsVerificationRun&&!DongbaChapterSettings.Exhibition){
+                bool alreadyCurrent=saved!=null&&saved.recentNode==node&&DongbaStorySave.Unlocked(saved,node);
+                if(!alreadyCurrent&&!DongbaStorySave.Record(checkpoint)){
+                    StoryLoadError=N("Chapter opened, but progress could not be saved.","章节已打开，但未能保存进度。");
+                    yield break;
+                }
+            }
+            storySaveTracking=true;storySavedNode=node;
         }finally{storySaveLoading=false;}
     }
     void CompleteStoryReelReturn(int entryIndex){
