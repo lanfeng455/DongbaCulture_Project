@@ -151,7 +151,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         StartForestMode(true);yield return null;
         check(!NatureEditorOpen&&!natureUnlocked&&sleepingPlants.Count==0&&forestCompanions.Count==0&&natureMotions.Count==0,"Nature: mode switch resets composition state");
         check(plants.Count==initialPlantCount&&animals.Count==initialAnimalCount&&natureInitialPlants.All(b=>b.home==natureOriginalHomes[b]),"Nature: restart restores original map and objects after editing");
-        check(!ForestCareAvailable&&ForestDamageAvailable&&!NatureRequest(NatureAction.Plant,null,"plant_00",0,spot),"Nature: story hunting restrictions and no-edit rule preserved");
+        check(!ForestCareAvailable&&NeedsOpeningAxe&&!ForestDamageAvailable&&!NatureRequest(NatureAction.Plant,null,"plant_00",0,spot),"Nature: story hunting restrictions and no-edit rule preserved");
         StartForestMode(false);yield return null;
     }
     IEnumerator PlayNatureEditing(){

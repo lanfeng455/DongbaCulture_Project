@@ -4,10 +4,46 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     Vector3 restorationAxeFrom,restorationAxeTo;
     float restorationAxeAge;
     bool restorationAxePlaced,restorationAxePlacing;
+    bool openingAxeTaken;
+    float pickupAge=-1;
+    internal bool NeedsOpeningAxe=>StoryModeEnabled&&journeyStage==JourneyStage.Hunting&&!openingAxeTaken;
+    bool PickingUpAxe=>NeedsOpeningAxe&&pickupAge>=0;
+    void TakeOpeningAxe(){
+        if(!NearRestorationHearth||PickingUpAxe||fatherIntroActive||ManualStoryDialogueActive||restorationRestingAxe==null)return;
+        facing=HearthPosition.x<Feet.x?-1:1;
+        heading=Vector3.right*facing;
+        CompletePlayerTurnForAttack();
+        playerMotion.Care();
+        pickupAge=0;
+    }
+    void TickOpeningAxe(float dt){
+        if(!NeedsOpeningAxe){
+            if(!restorationAxePlaced&&!restorationAxePlacing&&restorationRestingAxe!=null){
+                Destroy(restorationRestingAxe.gameObject);
+                restorationRestingAxe=null;
+            }
+            return;
+        }
+        if(restorationRestingAxe==null)CreateHearthAxe();
+        float t=0;
+        if(PickingUpAxe){
+            pickupAge+=dt;
+            t=Mathf.SmoothStep(0,1,pickupAge/.52f);
+        }
+        restorationRestingAxe.position=Vector3.Lerp(restorationAxeTo,hand.position,t)+Vector3.up*(Mathf.Sin(t*Mathf.PI)*.14f);
+        restorationRestingAxe.rotation=billboard*Quaternion.Euler(0,0,Mathf.Lerp(-48,-10,t));
+        if(t<1)return;
+        PlayForestSfx("wood_0",Feet,.45f);
+        Destroy(restorationRestingAxe.gameObject);
+        restorationRestingAxe=null;
+        openingAxeTaken=true;
+        pickupAge=-1;
+    }
     bool RestorationOfferingActive=>StoryModeEnabled&&journeyStage==JourneyStage.RestorationOffering;
     bool RestorationAxePlacing=>RestorationOfferingActive&&restorationAxePlacing;
     bool NearRestorationHearth=>Vector3.Distance(Feet,HearthPosition)<2.25f&&jumpAge<0;
     void ResetRestorationOffering(){
+        openingAxeTaken=false;pickupAge=-1;
         restorationAxePlaced=restorationAxePlacing=false;restorationAxeAge=0;
         if(restorationRestingAxe!=null)Destroy(restorationRestingAxe.gameObject);
         restorationRestingAxe=null;
@@ -20,6 +56,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         CompletePlayerTurnForAttack();attackAge=-1;axe.gameObject.SetActive(false);
         playerMotion.Care();restorationAxePlacing=true;restorationAxeAge=0;
         restorationAxeFrom=hand.position;
+        CreateHearthAxe();
+        restorationRestingAxe.position=restorationAxeFrom;
+        return true;
+    }
+    void CreateHearthAxe(){
         restorationAxeTo=HearthPosition+new Vector3(.65f,.035f,-.35f);
         // Keep the validated grip pivot while the prop leaves the hand.
         var sourceSprite=axe.GetComponent<SpriteRenderer>().sprite;
@@ -31,11 +72,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             bottom=Mathf.Min(bottom,(restRotation*Vector3.Scale(corner,restorationRestingAxe.localScale)).y);
         }
         restorationAxeTo.y-=bottom;
-        restorationRestingAxe.position=restorationAxeFrom;
         var image=restorationRestingAxe.GetComponent<SpriteRenderer>();
         image.sharedMaterial=axe.GetComponent<SpriteRenderer>().sharedMaterial;
         image.color=Color.white;image.sortingOrder=DepthOrder(restorationAxeTo.z);
-        return true;
     }
     void UpdateRestorationOffering(float dt){
         if(!restorationAxePlacing||restorationRestingAxe==null)return;
@@ -48,15 +87,16 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         PlayForestSfx("wood_0",restorationAxeTo,.48f);
         journeyStage=JourneyStage.RestorationPlay;
     }
+    string PickupPrompt(bool headset)=>headset?N("Right trigger   Pick up the axe","右扳机  拿起斧头"):N("E   Pick up the axe","E  拿起斧头");
     bool RefreshRestorationOfferingPrompt(bool headset,bool allowed){
-        if(!RestorationOfferingActive)return false;
+        if(!RestorationOfferingActive&&!NeedsOpeningAxe)return false;
         bool visible=allowed&&InterfaceExploring&&NearRestorationHearth&&!restorationAxePlacing;
         promptPanel.SetActive(visible);selectionRing.gameObject.SetActive(visible&&!photoCapturing);
         if(!visible)return true;
-        selectionRing.position=HearthPosition;
+        selectionRing.position=NeedsOpeningAxe?new Vector3(restorationAxeTo.x,HearthPosition.y,restorationAxeTo.z):HearthPosition;
         if(interactionGlyph!=null)interactionGlyph.sprite=Get("axe_glyph");
         hudPromptTitle.text=N("Beside the hearth","火塘旁");
-        hudPrompt.text=headset?N("R trigger   Lay down the axe","右扳机  放下斧头"):N("E   Lay down the axe","E  放下斧头");
+        hudPrompt.text=NeedsOpeningAxe?PickupPrompt(headset):headset?N("R trigger   Lay down the axe","右扳机  放下斧头"):N("E   Lay down the axe","E  放下斧头");
         interactionResult.text="";interactionWait.transform.parent.gameObject.SetActive(false);
         return true;
     }

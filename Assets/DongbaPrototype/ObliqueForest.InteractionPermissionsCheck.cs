@@ -14,9 +14,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             yield return null;
             ProcessXRInput(Vector2.zero,false,false,false,false,false,false);
         }else{
-            var keyboard=Keyboard.current??InputSystem.AddDevice<Keyboard>();keyboard.MakeCurrent();
+            var keyboard=InputSystem.AddDevice<Keyboard>();keyboard.MakeCurrent();
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(key));yield return null;yield return null;
-            InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;InputSystem.RemoveDevice(keyboard);
         }
     }
     IEnumerator PermissionScreenshot(string name){
@@ -26,9 +26,21 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     internal IEnumerator VerifyStoryInteractionPermissions(Action<bool,string> check){
         var locale=DongbaLanguage.Current;DongbaLanguage.Set(DongbaLocale.English,false);
         InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
-        StartForestMode(true);SkipOpeningForVerification();ResetForestSubtitles();ResetNarrativePreview();
+#if UNITY_EDITOR
+        var priorInput=InputSystem.settings.editorInputBehaviorInPlayMode;
+        InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+        StartForestMode(true);SkipCurrentSegment();ResetForestSubtitles();ResetNarrativePreview();
         storyOpeningState=StoryOpeningState.Off;storyFatherRoot.gameObject.SetActive(false);tonePreviewFreezeAnimals=true;
         yield return null;yield return null;
+        check(NeedsOpeningAxe&&restorationRestingAxe!=null&&!ForestDamageAvailable,"Skip leaves axe at hearth");
+        yield return PressForestPermissionKey(Key.J);
+        check(attackAge<0&&!ForestCareAvailable,"Attack blocked before pickup");
+        yield return PermissionScreenshot("pickup");
+        yield return PressForestPermissionKey(Key.E);
+        Debug.Log($"Pickup test: age={pickupAge} near={NearRestorationHearth} blocked={DialogueAdvanceInput.GameplayInputBlocked} editor={NatureOwnsInput}");
+        yield return new WaitForSeconds(.75f);
+        check(openingAxeTaken&&restorationRestingAxe==null&&Balance==0,"Take axe without ecology change");
         check(ForestDamageAvailable&&!ForestCareAvailable,"Hunting permits destruction and locks all restoration");
         var tree=plants.Where(b=>b.tree).OrderBy(b=>Vector3.Distance(b.home,ForestSpawn)).First();
         var adult=animals.First(b=>b.age==2&&b.health>0);int originalPlants=plants.Count,originalAnimals=animals.Count;
@@ -41,7 +53,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(XRTrackingControlsCamera)check(!xrContext.text.Contains("X  ")&&xrContext.text.Contains("Axe"),"MR hunting prompt has no care button");
         yield return PermissionScreenshot("hunt-only");
         yield return PressForestPermissionKey(Key.J);check(attackAge>=0,"J / trigger still starts an early-story axe swing");yield return new WaitForSeconds(.8f);
-        while(tree.health>0)ApplyEcologyHit(tree);int damage=damageCount;
+        for(int hitIndex=0;hitIndex<10&&tree.health>0;hitIndex++)ApplyEcologyHit(tree);int damage=damageCount;
         player.position=tree.home;interactionTarget=null;PerformCare();
         check(tree.health==0&&careCount==0&&damageCount==damage,"Early-story stump cannot be replanted to undo ecological damage");
         check(!ForestTargetAvailable(tree),"Locked stump is not advertised as an actionable object");
@@ -76,11 +88,14 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(XRTrackingControlsCamera)check(!xrContext.text.Contains("Axe")&&xrContext.text.Contains("Already tended"),"MR restoration prompt retains tended status and removes attack");
         yield return PermissionScreenshot("return-care-only");
         journeyStage=JourneyStage.RestorationComplete;check(ForestCareAvailable&&!ForestDamageAvailable,"Completed story keeps peaceful restoration available");
-        RestartFromInterface();check(StoryModeEnabled&&ForestDamageAvailable&&!ForestCareAvailable&&Balance==0,"Restart story relocks restoration and restores hunting");
+        RestartFromInterface();check(StoryModeEnabled&&NeedsOpeningAxe&&!ForestDamageAvailable&&!ForestCareAvailable&&Balance==0,"Restart story relocks restoration and restores hunting");
         StartForestMode(false);check(ForestDamageAvailable&&ForestCareAvailable,"Sandbox still permits both interactions");
         BeginAxeAttack();check(attackAge>=0,"Sandbox axe still works");
         StartForestMode(false);GrowAround(plants.First(b=>b.tree));check(careCount==1,"Sandbox care remains available from normal ecology");
         StartForestMode(false);DongbaLanguage.Set(locale,false);
+#if UNITY_EDITOR
+        InputSystem.settings.editorInputBehaviorInPlayMode=priorInput;
+#endif
     }
     IEnumerator CheckStoryInteractionPermissions(){
         Directory.CreateDirectory("Verification/story-interaction");var results=new List<string>();bool passed=true;

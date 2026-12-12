@@ -26,7 +26,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
 #if UNITY_EDITOR
         if(mr){xrSimX=true;yield return null;yield return null;xrSimX=false;}else
 #endif
-        {yield return PressStoryKey(Key.E);}
+        {yield return PressForestPermissionKey(Key.E);}
         check(restorationAxePlacing&&!ForestCareAvailable,"E / X begins the visible hand-to-hearth action, not instant care");
         yield return new WaitForSeconds(.85f);
         check(restorationAxePlaced&&restorationRestingAxe!=null&&restorationRestingAxe.gameObject.activeInHierarchy&&Vector3.Distance(restorationRestingAxe.position,HearthPosition)<1.2f,"The axe remains visibly laid beside the original hearth");

@@ -78,7 +78,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         if(HomewardForestWalk)return N("Return to the hearth\nFollow the familiar riverbank home.","回到火塘旁\n沿熟悉的河岸回家。");
         if(HomewardReelActive)return N("Bring Father home\nWalk west along the scroll together.","携父归家\n沿卷轴向西一起回家。");
         switch(journeyStage){
-            case JourneyStage.Hunting:return HuntingResourceObjective();
+            case JourneyStage.Hunting:return NeedsOpeningAxe?N("By the hearth","火塘旁")+"\n"+PickupPrompt(XRTrackingControlsCamera):HuntingResourceObjective();
             case JourneyStage.BoarPass:return "A great boar crosses the river.";
             case JourneyStage.Invitation:return "Return to Father\nHe wants to speak about the boar.";
             case JourneyStage.Boar:return "Hunt the great boar\nCross the river to the eastern clearing.";

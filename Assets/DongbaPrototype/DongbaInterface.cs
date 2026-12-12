@@ -218,7 +218,8 @@ public sealed partial class DongbaInterface : MonoBehaviour {
             // Forest-only permissions must not replace the teammate puzzles' own controls.
             if(forest!=null&&forest.isActiveAndEnabled&&(SceneManager.GetActiveScene().name=="ObliqueForest"||SceneManager.GetActiveScene().name=="DongbaPicoMR")){
                 if(!forest.ForestCareAvailable){en[3]="Care unlocks on your return";zh[3]="归来后解锁培育修复";}
-                if(!forest.ForestDamageAvailable){en[2]="Axe put away in this chapter";zh[2]="此阶段收起斧头";}
+                if(forest.NeedsOpeningAxe){en[3]="Pick up the axe by the hearth";zh[3]="在火塘旁拿起斧头";en[2]="Pick up the axe first";zh[2]="先拿起斧头";}
+                else if(!forest.ForestDamageAvailable){en[2]="Axe put away in this chapter";zh[2]="此阶段收起斧头";}
             }
             int row=0;for(int i=0;i<keys.Length;i++){
                 if(puzzle&&keys[i]=="TAB")continue;
