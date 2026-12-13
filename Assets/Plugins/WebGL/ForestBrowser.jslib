@@ -1,4 +1,8 @@
 mergeInto(LibraryManager.library, {
+  ForestReadTouch: function (layout, chinese) {
+    var read = Module['canvas']['forestReadTouch'];
+    return read ? read(layout, chinese) : 0;
+  },
   ForestSetRenderWidth: function (width) {
     var canvas = Module['canvas'];
     if (canvas && canvas['forestSetRenderWidth']) canvas['forestSetRenderWidth'](width);

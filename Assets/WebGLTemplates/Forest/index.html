@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="pine.png">
 <title>象形之森 · Forest of Glyphs</title>
 <style>
@@ -25,6 +25,7 @@ small{font-size:clamp(15px,2.4vh,23px);letter-spacing:.07em}
 <canvas id="game" tabindex="0" aria-label="象形之森 Forest of Glyphs"></canvas>
 <button id="full" title="全屏 / Full screen" aria-label="全屏 / Full screen" hidden>⛶</button>
 <div id="paper"><div id="tree"><div id="ink"></div></div><h1>象形之森</h1><small>Forest of Glyphs</small><div id="status" role="status">入林 · Loading 0%</div></div>
+<script src="touch.js"></script>
 <script>
 const canvas=document.querySelector('#game'),paper=document.querySelector('#paper'),statusLine=document.querySelector('#status'),full=document.querySelector('#full');
 canvas.addEventListener('keydown',event=>{
@@ -96,9 +97,14 @@ const config={
 function ready(game){
   if(failed)return;
   paper.classList.add('done');setTimeout(()=>{if(!failed)paper.style.display='none'},420);
-  attachResolution(game);
+  attachResolution(game);installForestTouch(canvas);
   canvas.focus();full.hidden=!document.fullscreenEnabled;
-  full.onclick=()=>{canvas.focus();game.SetFullscreen(1)};
+  full.onclick=()=>{
+    canvas.focus();
+    if(document.fullscreenElement){document.exitFullscreen();return}
+    if(document.body.classList.contains('touching'))document.documentElement.requestFullscreen();
+    else game.SetFullscreen(1);
+  };
   document.addEventListener('pointermove',()=>{
     document.body.classList.add('active');clearTimeout(timer);
     timer=setTimeout(()=>document.body.classList.remove('active'),1800);
