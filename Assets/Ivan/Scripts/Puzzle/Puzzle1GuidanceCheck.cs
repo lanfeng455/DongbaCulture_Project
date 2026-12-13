@@ -210,16 +210,15 @@ namespace Ivan.Puzzle
             while (Time.realtimeSinceStartup < deadline && !(sawGaze && !display.IsPlaying))
             {
                 string line=display.SubtitleText.text;
-                sawGaze |= line.Contains("目光");
-                sawRedStones |= line.Contains("红色的石头") && line.Contains("派上用场");
-                sawSolution |= line.Contains("隔在中间") || line.Contains("各自的洞");
-                if(line.Contains("目光")) yield return Shot("05-observation-subtitle");
+                sawGaze |= line.Contains("眼神还咬着不放");
+                sawRedStones |= line.Contains("红石头") && line.Contains("挡一挡");
+                sawSolution |= line.Contains("挡在中间") || line.Contains("隔在中间") || line.Contains("各自的洞");
+                if(line.Contains("眼神还咬着不放")) yield return Shot("05-observation-subtitle");
                 yield return Key(UnityEngine.InputSystem.Key.Enter);
             }
             yield return new WaitForSeconds(3.1f);
             Check("rock conversation links the locked gaze to red stones without a full walkthrough", sawGaze && sawRedStones && !sawSolution && !display.IsPlaying);
             Check("gaze and red stone clue appear only after their conversation", presentation.LearnedClueCount == 2 && presentation.Instruction.Contains("相望") && presentation.Instruction.Contains("红石"));
-            string remembered = presentation.Instruction;
             yield return Shot("06-learned-clues-zh-900");
             DongbaLanguage.Set(DongbaLocale.English, false); Screen.SetResolution(1280, 720, false);
             yield return new WaitForSeconds(.5f); yield return Shot("07-learned-clues-en-720");
@@ -238,7 +237,7 @@ namespace Ivan.Puzzle
             rock.transform.position = (white.SightPosition+black.SightPosition)*.5f; rb.position = rock.transform.position; rock.enabled = true;
             Physics.SyncTransforms(); yield return new WaitForSeconds(.3f);
             Check("red stone blocks sight and enables pushing", director.Stage == 2 && white.State == SnakeState.Blinded && black.State == SnakeState.Blinded);
-            Check("blinding snakes does not replace clues with next-step instructions", presentation.Instruction == remembered);
+            Check("broken gaze is acknowledged", presentation.GazeBroken && presentation.Instruction.Contains("目光已断"));
             yield return Shot("06-sight-blocked");
             CaveSlot high = FindObjectsByType<CaveSlot>(FindObjectsSortMode.None).First(c => c.RequiredSide == SnakeSide.White);
             CaveSlot low = FindObjectsByType<CaveSlot>(FindObjectsSortMode.None).First(c => c.RequiredSide == SnakeSide.Black);
@@ -249,29 +248,31 @@ namespace Ivan.Puzzle
             PlaceSnake(white, low.GetComponent<Collider>().bounds.center);
             Physics.SyncTransforms(); yield return new WaitForSeconds(.2f);
             Check("wrong cave rejects white snake", !white.IsCaptured);
-            PlaceSnake(white, high.GetComponent<Collider>().bounds.center);
-            Physics.SyncTransforms(); yield return new WaitForSeconds(.4f);
-            Check("correct cave captures white snake", white.IsCaptured);
-            Check("one snake in cave does not open exit", presentation.Locked);
-            director.enabled=true; yield return new WaitForSeconds(.15f);
-            Check("restored sight releases snake", !white.IsCaptured && presentation.Locked);
-            yield return new WaitForSeconds(1f);
-            Check("snake finishes exiting animation", white.State != SnakeState.Exiting);
-            // Set up both cave destinations and block the actual segment between them.
-            director.enabled=false; white.transform.DOKill(); black.transform.DOKill();
-            white.EnterFree(); black.EnterFree();
+            bool blackFirst = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "--black-first") >= 0;
+            var first = blackFirst ? black : white;
+            var second = blackFirst ? white : black;
+            var firstCave = blackFirst ? low : high;
+            var secondCave = blackFirst ? high : low;
             PlaceSnake(white, new Vector3(74,0,2)); PlaceSnake(black, new Vector3(74,0,-2));
-            Physics.SyncTransforms(); yield return new WaitForSeconds(.3f);
-            var middle=(high.transform.position+low.transform.position)*.5f; middle.y=0;
-            rock.transform.position=middle; rb.position=middle; rock.enabled=true;
-            Place(new Vector3(88,0,0)); yield return new WaitForSeconds(.6f);
+            Place(new Vector3(76,0,0)); director.enabled=true;
+            yield return new WaitForSeconds(.5f);
+            Check("before capture sight still locks both", white.State==SnakeState.Staring && black.State==SnakeState.Staring);
             if (RecordExitRequested) { recordingExit = true; Time.captureFramerate = 30; exitRecording = StartCoroutine(RecordExitFrames()); }
-            PlaceSnake(white, high.GetComponent<Collider>().bounds.center);
-            PlaceSnake(black, low.GetComponent<Collider>().bounds.center);
+            rock.transform.position = (white.SightPosition+black.SightPosition)*.5f;
+            rb.position = rock.transform.position; rock.enabled = true;
             Physics.SyncTransforms(); yield return new WaitForSeconds(.5f);
-            Check("both actual cave triggers capture", white.IsCaptured && black.IsCaptured);
-            report.AppendLine("FINAL SNAKES " + white.State + " " + white.transform.position + " / " + black.State + " " + black.transform.position);
-            director.enabled=true; yield return new WaitForSeconds(.4f);
+            PlaceSnake(first, firstCave.GetComponent<Collider>().bounds.center);
+            Physics.SyncTransforms(); yield return new WaitForSeconds(.6f);
+            rock.enabled=false;
+            yield return new WaitForSeconds(1.3f);
+            Check("first snake stays home with clear sight: "+first.Side, first.IsCaptured && presentation.Locked && !director.IsCompleted);
+            Check("partner remains pushable without a stone", second.State==SnakeState.Free && !second.GetComponent<Rigidbody>().isKinematic);
+            Check("only the remaining cave is hinted", presentation.OneHome && presentation.Instruction.Contains(blackFirst?"白蛇的洞":"黑蛇的洞") && !presentation.Instruction.Contains("红石"));
+            yield return Shot("one-home");
+            Place(new Vector3(88,0,0)); yield return new WaitForSeconds(.6f);
+            PlaceSnake(second, secondCave.GetComponent<Collider>().bounds.center);
+            Physics.SyncTransforms(); yield return new WaitForSeconds(.4f);
+            Check("both actual cave triggers capture without a blocker", white.IsCaptured && black.IsCaptured);
             var exit = GetComponent<Puzzle1ExitJourney>();
             Check("solving begins a reveal without leaving the puzzle", director.IsCompleted && exit != null && !exit.HasExited && !exit.ExitReady && presentation.Locked);
             Check("completed puzzle hides remembered clues", presentation.HintAlpha < .01f);

@@ -6,7 +6,7 @@ namespace Ivan.Puzzle
     // Puzzle1 的判定中枢：
     //   纠缠 → 分开（可自由推动，玩家先把白蛇推开）→ 玩家退开后开始判视线
     //   → 视线通畅 / 被石头挡住，两种状态每帧动态切换（不锁存）→ 两条蛇各入其洞 = 通关
-    // 「不可见」刻意不做锁存：石头一挪开视线恢复，蛇立刻变回可见，这样玩家才能反复试。
+    // 第一条蛇归洞后对视结束，另一条可直接推动。
     [DisallowMultipleComponent]
     [AddComponentMenu("Puzzle/Puzzle 1 Director")]
     public class Puzzle1Director : PuzzleDirectorBase
@@ -65,33 +65,31 @@ namespace Ivan.Puzzle
             if (!m_hasSplit) return;                        // 还没分开，什么都不做
             if (m_whiteSnake == null || m_blackSnake == null) return;
 
-            if (!m_hasSeparated && !ShouldStartPuzzle()) return;
+            // A correct cave is a checkpoint, even during the initial free push.
+            bool whiteHome = m_whiteSnake.IsCaptured;
+            bool blackHome = m_blackSnake.IsCaptured;
+            if (whiteHome || blackHome)
+            {
+                if (m_sightLine != null) m_sightLine.SetVisible(false);
+                if (whiteHome && blackHome)
+                {
+                    m_whiteSnake.Depart();
+                    m_blackSnake.Depart();
+                    SetStage((int)PuzzleStage.Complete);
+                    CompletePuzzle();
+                }
+                else
+                {
+                    (whiteHome ? m_blackSnake : m_whiteSnake).EnterFree();
+                    SetStage((int)PuzzleStage.Blinded);
+                }
+                return;
+            }
 
-            // 每帧动态重算：石头挪开就恢复可见，不做锁存。
-            // 端点取蛇的 Sight Anchor（眼部锚点），没有就用蛇根
+            if (!m_hasSeparated && !ShouldStartPuzzle()) return;
             bool blocked = SightLineSensor.IsBlocked(
                 m_whiteSnake.SightPosition,
                 m_blackSnake.SightPosition);
-
-            // 视线通：洞关不住还想会合的蛇，待在洞里的会自己窜出来——
-            // 这堵死了「先关一只、拿石头挡线再轻松送另一只」的取巧解法
-            if (!blocked)
-            {
-                if (m_whiteSnake.IsCaptured) m_whiteSnake.ExitCave(m_blackSnake);
-                if (m_blackSnake.IsCaptured) m_blackSnake.ExitCave(m_whiteSnake);
-            }
-
-            // 通关 = 两只都在洞里且连线被挡（互相看不见才安分待着）。
-            // 只要还看得见，上一段就会把蛇放出来，到不了这里
-            if (blocked && m_whiteSnake.IsCaptured && m_blackSnake.IsCaptured)
-            {
-                if (m_sightLine != null) m_sightLine.SetVisible(false);
-                m_whiteSnake.Depart();
-                m_blackSnake.Depart();
-                SetStage((int)PuzzleStage.Complete);
-                CompletePuzzle();
-                return;
-            }
 
             if (m_sightLine != null)
             {

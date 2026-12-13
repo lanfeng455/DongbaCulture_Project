@@ -166,15 +166,26 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                 }
                 return;
             }
+            if (beat2 != null && beat2.OneHome) {
+                title = zh ? "双蛇归洞 (1/2)" : "Snakes home (1/2)";
+                detail = beat2.RemainingHint(zh);
+                return;
+            }
+            if (beat2 != null && beat2.GazeBroken) {
+                title = zh ? "目光已断" : "The gaze is broken";
+                detail = beat2.HasHeightClue ? (zh ? "白归高处，黑归低处。" : "White above, black below.")
+                    : (zh ? "两条蛇都能移动了。" : "Both snakes can move now.");
+                return;
+            }
             var clues = new List<string>(3);
             if (beat2 != null && beat2.HasHeightClue)
                 clues.Add(zh ? "白归高处，黑归低处。" : "White above, black below.");
             if (beat2 != null && beat2.HasGazeClue)
-                clues.Add(zh ? "两蛇始终相望，红石或许能派上用场。" : "Neither snake looks away. The red stones may help.");
+                clues.Add(zh ? "两蛇相望。红石能隔开它们的目光吗？" : "Can a red stone break their gaze?");
             if (clues.Count > 0) {
                 title = zh ? "记下的话" : "Remembered words";
                 if (beat2 != null && beat2.HasSplit && !beat2.HasGazeClue)
-                    clues.Add(zh ? "走到道路尽头看看。" : "Walk to the end of the path.");
+                    clues.Add(zh ? "去东边的路尽头看看。" : "Look at the eastern end of the path.");
                 detail = string.Join("\n", clues);
             } else if (beat2 != null && beat2.HasSplit) {
                 title = zh ? "前方的路" : "The way ahead";
@@ -196,7 +207,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                 detail = zh ? "白归高处，黑归低处。" : "White above, black below.";
             } else {
                 title = zh ? "林间寻路" : "Seek the way forward";
-                detail = zh ? "向前行进，听听林中生灵的话语。" : "Head forward and listen to those on the path.";
+                detail = zh ? "沿林间小路向东走，留意白狐的踪迹。" : "Follow the forest path east. Watch for the fox.";
             }
             return;
         }
@@ -214,7 +225,10 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
             } else if (beat4 != null && beat4.IsSplit) {
                 int fed = beat4.FedBeastCount;
                 title = zh ? $"平分山果 ({fed}/2)" : $"Share the harvest ({fed}/2)";
-                detail = zh ? "将两瓣山果分别推给野猪与老熊。" : "Push one half to the boar and one to the bear.";
+                if (fed == 1)
+                    detail = beat4.BoarFed ? (zh ? "老熊还在等它的那一半。" : "The bear is waiting for its half.")
+                        : (zh ? "野猪还在等它的那一半。" : "The boar is waiting for its half.");
+                else detail = zh ? "山果分成了两半，正好一人一半。" : "Two halves, one for each.";
             } else {
                 title = zh ? "山道遇阻" : "A dispute on the path";
                 detail = zh ? "向东查看熊与野猪，设法平息争执。" : "Head east and find a way to settle the dispute.";
@@ -241,7 +255,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                 int count = beat6NutCollector.Count;
                 int req = Mathf.Max(1, beat6NutCollector.RequiredCount);
                 title = zh ? $"寻找松子 ({count}/{req})" : $"Gather pine nuts ({count}/{req})";
-                detail = zh ? "把草丛里的松子推到松鼠身旁。" : "Push the pine nuts from the grass to the squirrel.";
+                detail = zh ? "松鼠在等松子。草丛里还有吗？" : "The squirrel needs pine nuts. Check the grass.";
             } else if (beat6NutCollector != null && beat6NutCollector.IsCompleted) {
                 int req = Mathf.Max(1, beat6NutCollector.RequiredCount);
                 title = zh ? $"松子已齐 ({req}/{req})" : $"Pine nuts delivered ({req}/{req})";

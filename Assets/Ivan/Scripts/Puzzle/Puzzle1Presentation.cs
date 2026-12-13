@@ -36,6 +36,16 @@ namespace Ivan.Puzzle
         public bool HasGazeClue => (learnedClues & GazeClue) != 0;
         public bool HasSplit => director != null && director.HasSplit;
         public bool IsCompleted => director != null && director.IsCompleted;
+        public bool WhiteHome => director != null && director.WhiteSnake != null && director.WhiteSnake.IsCaptured;
+        public bool BlackHome => director != null && director.BlackSnake != null && director.BlackSnake.IsCaptured;
+        public bool OneHome => WhiteHome != BlackHome;
+        public bool GazeBroken => HasGazeClue && !OneHome && !IsCompleted &&
+            director != null && director.Stage == (int)Puzzle1Director.PuzzleStage.Blinded;
+        public string RemainingHint(bool zh)
+        {
+            if (WhiteHome) return zh ? "白蛇已归洞。黑蛇的洞在低处。" : "White is home. Black belongs in the lower cave.";
+            return zh ? "黑蛇已归洞。白蛇的洞在高处。" : "Black is home. White belongs in the upper cave.";
+        }
         public bool ExitReady => exitJourney != null && exitJourney.ExitReady && !exitJourney.HasExited;
 
         sealed class CaveLight
@@ -159,8 +169,9 @@ namespace Ivan.Puzzle
             // room for investigation. After solving, the same corner points out
             // the opened route, rather than quietly hiding every instruction.
             int guidancePhase = director.IsCompleted ? (exitJourney != null && exitJourney.ExitReady && !exitJourney.HasExited ? 2 : 3)
+                : OneHome ? (WhiteHome ? 4 : 5) : GazeBroken ? 6
                 : director.HasSplit && (learnedClues & GazeClue) == 0 ? 1 : 0;
-            bool shown = (guidancePhase == 1 || guidancePhase == 2 || (guidancePhase == 0 && learnedClues != 0)) && player.transform.position.x >= m_hintStartX &&
+            bool shown = (guidancePhase >= 4 || guidancePhase == 1 || guidancePhase == 2 || (guidancePhase == 0 && learnedClues != 0)) && player.transform.position.x >= m_hintStartX &&
                          player.transform.position.x < m_exitX + 6f &&
                          !dialogue && !DongbaInterface.GameplayBlocked &&
                          (portal == null || !portal.PresentationTransitionActive);
@@ -178,6 +189,8 @@ namespace Ivan.Puzzle
                     instruction.text += (instruction.text.Length > 0 ? "\n" : "") + (zh ? "走到道路尽头。" : "Walk to the end of the path.");
                 if (guidancePhase == 2)
                     instruction.text = zh ? "走到道路尽头，继续向东。" : "Follow the open path east.";
+                if (OneHome && !director.IsCompleted) instruction.text = RemainingHint(zh);
+                if (GazeBroken) instruction.text = zh ? "目光已断，双蛇可以移动了。" : "The snakes can move again.";
                 if (guidancePhase == 3) instruction.text = "";
                 controls.text = MRPuzzleInput.Active ? (zh ? "左摇杆  移动　·　A  对话　·　B  操作说明" : "Left stick  Move   ·   A  Dialogue   ·   B  Controls") : zh ? "WASD / 方向键  移动　·　任意键  对话　·　Esc  菜单"
                     : "WASD / Arrows  Move   ·   Any key  Dialogue   ·   Esc  Menu";
@@ -186,7 +199,8 @@ namespace Ivan.Puzzle
             {
                 if (light.rim == null) continue;
                 float pulse = .5f + .5f * Mathf.Sin(Time.time * 2.1f + light.phase);
-                bool active = (learnedClues & HeightClue) != 0 && director.HasSplit && !director.IsCompleted;
+                bool occupied = light.cave.RequiredSide == SnakeSide.White ? WhiteHome : BlackHome;
+                bool active = !occupied && (HasHeightClue || OneHome) && director.HasSplit && !director.IsCompleted;
                 // A soft edge of the existing pictograph, never a replacement glyph or a beacon.
                 light.rim.transform.localScale = Vector3.one * (1.045f + pulse * .035f);
                 Color tint = light.cave.RequiredSide == SnakeSide.White
