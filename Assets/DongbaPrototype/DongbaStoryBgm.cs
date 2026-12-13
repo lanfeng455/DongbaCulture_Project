@@ -29,38 +29,45 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
     // to the quieter forest interludes (-17 dB). Preserve dynamics within a cut.
     readonly struct Cue {
         public readonly string path;
-        public readonly float gain,pitch;
-        public Cue(string path,float gain,int semitones=0){
-            this.path=path;this.gain=gain;pitch=Mathf.Pow(2,semitones/12f);
+        public readonly float gain,pitch,start,end;
+        public readonly int phrase;
+        public Cue(int phrase,string file,float gain,float start=0,float end=0,float semitones=0){
+            this.phrase=phrase;path="StoryBgm/shu_"+file;this.gain=gain;
+            this.start=start;this.end=end;pitch=Mathf.Pow(2,semitones/12f);
         }
     }
-    static readonly Cue intro=new("StoryBgm/shu_intro",.84f),
-        prelude=new("StoryBgm/shu_prelude",.65f),verse=new("StoryBgm/shu_verse",.65f),
-        bridge=new("StoryBgm/shu_bridge",.64f),chorus=new("StoryBgm/shu_chorus",.64f),
-        peak=new("StoryBgm/shu_chorus_climax",.51f),ending=new("StoryBgm/shu_ending",.69f),
-        shortSuite=new("StoryBgm/shu_condensed",.84f),suite=new("StoryBgm/shu_full",.65f),
-        wood=new("ForestBgm/forest_bgm_main",.78f),
-        dim=new("ForestBgm/forest_bgm_decline",.60f,-2),
-        air=new("ForestBgm/forest_bgm_flourish",.80f,2);
-    // Only the isolated, wordless forest interludes change key. Their slight
-    // tempo shift is intentional. Never overlap a transposition with a melody.
+    // Offsets in the 184s instrumental. Condensed and the three forest mixes
+    // repeat its opening. Count variations of the same bars as one phrase.
+    static readonly Cue intro=new(1,"intro",.84f),
+        prelude=new(2,"prelude",.65f,0,15.1f),
+        bridge=new(3,"bridge",.64f), chorus=new(4,"chorus",.64f),
+        verse=new(5,"verse",.65f,0,30.5f),
+        response=new(6,"full",.61f,101.7f,132.2f),
+        peak=new(7,"chorus_climax",.50f), ending=new(8,"ending",.69f),
+        dusk=new(2,"prelude",.54f,0,15.1f,-1),
+        shadow=new(6,"full",.51f,101.7f,132.2f,-1),
+        spring=new(4,"chorus",.58f,0,0,1);
     static readonly Dictionary<MusicScene,Cue[]> sequences=new(){
-        [MusicScene.Woods]=new[]{intro,prelude,wood,verse,bridge,wood,shortSuite},
-        [MusicScene.Decline]=new[]{dim,intro,wood,bridge},
-        [MusicScene.Bloom]=new[]{chorus,air,verse,peak,wood,suite},
-        [MusicScene.Hunt]=new[]{bridge,chorus,verse},
-        [MusicScene.Shu]=new[]{prelude,dim,bridge},
-        [MusicScene.Loss]=new[]{dim,wood,intro},
-        [MusicScene.Scroll]=new[]{verse,wood,prelude,bridge},
-        [MusicScene.Snakes]=new[]{bridge,wood,prelude,verse,dim},
-        [MusicScene.Fox]=new[]{verse,wood,intro,prelude},
-        [MusicScene.Nuts]=new[]{chorus,wood,bridge,verse},
-        [MusicScene.Hills]=new[]{shortSuite,wood,prelude,verse},
-        [MusicScene.Bird]=new[]{peak,air,verse,chorus},
-        [MusicScene.Rescue]=new[]{intro,prelude,wood},
-        [MusicScene.Return]=new[]{ending,wood,verse},
-        [MusicScene.Finale]=new[]{peak,ending,air,suite}
+        [MusicScene.Woods]=new[]{intro,prelude,bridge,verse,response,chorus,ending},
+        [MusicScene.Decline]=new[]{shadow,dusk,verse,bridge,ending},
+        [MusicScene.Bloom]=new[]{spring,verse,peak,ending,prelude,response},
+        [MusicScene.Hunt]=new[]{chorus,bridge,response,peak,verse},
+        [MusicScene.Shu]=new[]{shadow,bridge,dusk,verse,ending},
+        [MusicScene.Loss]=new[]{ending,dusk,shadow,intro,verse},
+        [MusicScene.Scroll]=new[]{verse,bridge,response,prelude,chorus},
+        [MusicScene.Snakes]=new[]{bridge,shadow,verse,dusk,ending},
+        [MusicScene.Fox]=new[]{prelude,verse,intro,bridge,response},
+        [MusicScene.Nuts]=new[]{chorus,response,bridge,verse,prelude},
+        [MusicScene.Hills]=new[]{verse,prelude,bridge,response,ending},
+        [MusicScene.Bird]=new[]{peak,response,chorus,bridge,verse},
+        [MusicScene.Rescue]=new[]{prelude,verse,response,intro,ending},
+        [MusicScene.Return]=new[]{verse,ending,prelude,bridge,response},
+        [MusicScene.Finale]=new[]{peak,ending,spring,verse,response,prelude}
     };
+    readonly Queue<int> recent=new();
+    float rest;
+    MusicScene pending;
+    float stable;
     readonly Dictionary<MusicScene,int> next=new();
     readonly HashSet<string> missing=new();
     ObliqueForest forest;
@@ -117,12 +124,16 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
         float presence=desired==MusicScene.Loss?.44f:desired==MusicScene.Decline?.68f:1;
         float dt=Mathf.Min(.15f,Time.unscaledDeltaTime);
         master=Mathf.Lerp(master,forest.ForestBgmVolume*duck*presence,1-Mathf.Exp(-dt*(duck<.9f?7:2)));
-        Tick(desired,dt);
+        // Let a transient ecological boundary settle before interrupting a phrase.
+        if(pending!=desired){pending=desired;stable=0;}
+        stable+=dt;
+        bool ecology=desired==MusicScene.Bloom||desired==MusicScene.Decline||desired==MusicScene.Woods;
+        Tick(ecology&&scene!=MusicScene.Silence&&stable<1.4f?scene:desired,dt);
     }
 
     void StopBoth(){
         front.Stop();back.Stop();front.clip=back.clip=null;
-        front.volume=back.volume=master=0;scene=MusicScene.Silence;fade=1;playing=default;
+        front.volume=back.volume=master=0;scene=MusicScene.Silence;fade=1;playing=default;rest=0;
     }
 
     void Tick(MusicScene desired,float dt){
@@ -130,24 +141,44 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
         // Web Audio decodes asynchronously. Play() queues the start. While it
         // loads, do not query duration or treat isPlaying=false as a finished cut.
         bool advance=false;
+        if(changed)rest=0;
+        if(rest>0){
+            rest-=dt;
+            if(rest>0)return;
+            advance=true;
+        }
         if(!changed && desired!=MusicScene.Silence && fade>=1 && front.clip!=null){
             var state=front.clip.loadState;
             if(state==AudioDataLoadState.Loaded)
-                advance=!front.isPlaying || front.clip.length-front.time<=1.65f*playing.pitch;
+                {
+                float left=((playing.end>0?playing.end:front.clip.length)-front.time)/playing.pitch;
+                // Leave room for the fire, river and animal calls between phrases.
+                float gap=desired==MusicScene.Loss?7f:desired==MusicScene.Decline?4f:
+                    desired==MusicScene.Woods||desired==MusicScene.Snakes?2.4f:0f;
+                if(gap>0&&!advance&&left<=1.65f&&front.isPlaying){
+                    front.volume=master*playing.gain*Mathf.SmoothStep(0,1,left/1.65f);
+                    if(left>.04f)return;
+                }
+                advance=advance||!front.isPlaying||left<=1.65f;
+                if(advance&&gap>0&&rest==0){
+                    front.Stop();front.clip=null;front.volume=0;rest=gap;return;
+                }
+            }
             else if(state==AudioDataLoadState.Failed){
                 if(missing.Add(playing.path))Debug.LogWarning("Score decode failed "+playing.path);
                 advance=true;
             }
         }
         if(changed || advance){
-            if(changed && desired!=MusicScene.Scroll && desired!=MusicScene.Woods)next[desired]=0;
+            rest=0;
             Cue incoming=default;
             AudioClip clip=null;
             if(sequences.TryGetValue(desired,out var list)){
                 next.TryGetValue(desired,out int index);
-                for(int i=0;i<list.Length;i++){
+                for(int i=0;i<list.Length*2;i++){
                     var candidate=list[index];index=(index+1)%list.Length;
-                    if(candidate.path==playing.path && i+1<list.Length)continue;
+                    if(i<list.Length && recent.Contains(candidate.phrase))continue;
+                    if(candidate.phrase==playing.phrase && i+1<list.Length*2)continue;
                     if(missing.Contains(candidate.path))continue;
                     clip=Resources.Load<AudioClip>("Audio/"+candidate.path);
                     if(clip!=null){incoming=candidate;break;}
@@ -160,7 +191,13 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
             backLevel=back.volume;
             front.Stop();front.clip=clip;front.volume=0;
             separate=Mathf.Abs(back.pitch-incoming.pitch)>.01f;
-            if(clip!=null){front.pitch=incoming.pitch;front.Play();}
+            if(clip!=null){
+                recent.Enqueue(incoming.phrase);
+                if(recent.Count>3)recent.Dequeue();
+                front.pitch=incoming.pitch;
+                front.time=incoming.start;
+                front.Play();
+            }
             scene=desired;playing=incoming;fade=0;
             fadeSeconds=changed?2.05f:1.6f;
             if(backLevel<=.001f){separate=false;fadeSeconds=.6f;}

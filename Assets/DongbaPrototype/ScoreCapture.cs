@@ -35,13 +35,13 @@ public sealed partial class DongbaStoryBgm {
         CheckMusic(ObliqueForest.EcologyMusic(.19f,MusicScene.Bloom)==MusicScene.Bloom,"Ecology hysteresis");
         foreach(var state in new[]{MusicScene.Woods,MusicScene.Decline,MusicScene.Snakes,MusicScene.Bloom,MusicScene.Return,MusicScene.Silence,MusicScene.Finale}){
             audition=state;
-            yield return new WaitForSecondsRealtime(2.5f);
+            yield return new WaitForSecondsRealtime(state==MusicScene.Decline||state==MusicScene.Bloom?3.9f:2.5f);
             bool silence=state==MusicScene.Silence;
             CheckMusic(scene==state && !back.isPlaying && (silence?!front.isPlaying:front.isPlaying&&front.volume>.01f&&!front.loop),
                 state+" "+playing.path+" volume="+front.volume+" pitch="+front.pitch);
             if(state==MusicScene.Woods){
                 string first=playing.path;
-                yield return new WaitForSecondsRealtime(9.5f);
+                yield return new WaitForSecondsRealtime(12f);
                 CheckMusic(playing.path!=first&&front.isPlaying,"Natural end advances to "+playing.path);
             }else if(!silence)yield return new WaitForSecondsRealtime(3.5f);
         }
