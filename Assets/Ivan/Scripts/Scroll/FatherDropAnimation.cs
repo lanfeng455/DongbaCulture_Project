@@ -64,6 +64,12 @@ namespace Ivan.Scroll
                 m_hangingFatherTransform.gameObject.SetActive(true);
             }
 
+            // 1.5 停掉吊挂晃动（HangingSway 在 SetActive 时自动开始晃，降落前要先停 + 复位 X）
+            if (m_hangingFatherTransform.TryGetComponent<HangingSway>(out var sway))
+            {
+                sway.StopSway();
+            }
+
             // 2. 站着的父亲先 alpha=0 隐藏，等挂着的消失后再淡入
             Color c = m_standingFatherRenderer.color;
             c.a = 0f;
