@@ -82,6 +82,10 @@ namespace Ivan.Scroll
         private ScrollPlayDirector m_director;
         private bool m_hasFired;
 
+        // 全局计数器：所有 Player 都跑完才真正解锁玩家。
+        // 避免 "Player A 在 Event 里 Fire Player B，但 Player A 的 finally 先解锁" 的覆盖问题
+        private static int s_activeLockCount;
+
         public bool HasFired => m_hasFired;
         public TriggerKind Trigger => m_trigger;
 
@@ -152,11 +156,18 @@ namespace Ivan.Scroll
         public bool SequenceRunning {get;private set;}
         private async Awaitable RunSequenceAsync()
         {
-            SequenceRunning=true;
-            // 演出期间锁玩家移动（可选）；用 try/finally 保证序列提前结束也恢复
+            SequenceRunning = true;
+
+            // 全局 ref count：防止 "Player A Fire Player B 后 Player A 先 finally 解锁" 的覆盖 bug
+            bool weAcquiredLock = false;
             if (m_lockPlayerMovement && m_player != null)
             {
-                m_player.SetStageMovementLock(true);
+                if (s_activeLockCount == 0)
+                {
+                    m_player.SetStageMovementLock(true);
+                }
+                s_activeLockCount++;
+                weAcquiredLock = true;
             }
 
             try
@@ -170,10 +181,10 @@ namespace Ivan.Scroll
                     {
                         case StepKind.Dialogue:
                         {
-                            if (Beat2DebugSkip.IsSkipping) break;   // 剧情跳过：不播对话，直接下一步
+                            if (Beat2DebugSkip.IsSkipping) break;
 
                             var display = DialogueDisplay.Instance;
-                            if (display == null) continue;   // 场景没对话组件：跳过对话步，别卡死序列
+                            if (display == null) continue;
 
                             display.PlayRange(step.m_fromIndex, step.m_toIndex);
                             if (m_pauseWalking && m_director != null)
@@ -186,7 +197,7 @@ namespace Ivan.Scroll
 
                         case StepKind.Wait:
                         {
-                            if (Beat2DebugSkip.IsSkipping) break;   // 剧情跳过：不等，直接下一步
+                            if (Beat2DebugSkip.IsSkipping) break;
 
                             if (step.m_seconds > 0f)
                             {
@@ -197,7 +208,7 @@ namespace Ivan.Scroll
 
                         case StepKind.Event:
                         {
-                            step.m_onEvent?.Invoke();   // 事件步：无论跳过与否都照常触发
+                            step.m_onEvent?.Invoke();
                             break;
                         }
 
@@ -213,7 +224,6 @@ namespace Ivan.Scroll
                                 break;
                             }
 
-                            // 剧情跳过时对话与等待照旧跳过，事件节点仍会触发（与 Event 步一致）
                             await DialogueGraphPlayer.PlayAsync(step.m_graph, start.id, Beat2DebugSkip.IsSkipping);
                             break;
                         }
@@ -222,10 +232,18 @@ namespace Ivan.Scroll
             }
             finally
             {
-                SequenceRunning=false;
-                if (m_lockPlayerMovement && m_player != null)
+                SequenceRunning = false;
+                if (weAcquiredLock)
                 {
-                    m_player.SetStageMovementLock(false);
+                    s_activeLockCount--;
+                    if (s_activeLockCount <= 0)
+                    {
+                        s_activeLockCount = 0;
+                        if (m_player != null)
+                        {
+                            m_player.SetStageMovementLock(false);
+                        }
+                    }
                 }
             }
         }

@@ -601,6 +601,45 @@ public partial class DialogueDisplay : MonoBehaviour
                 break;
             }
 
+            case StageCommandType.MoveWithTarget:
+            {
+                if (float.IsNaN(command.TargetX))
+                {
+                    Debug.LogWarning($"[{GetType().Name}] @以N为速度移动到X 缺少目标坐标，该行已跳过。", this);
+                    break;
+                }
+
+                StageActor actor = StageActorRegistry.Find(speaker);
+                if (actor != null)
+                {
+                    actor.StartMove(command.Value);   // Value = 速度
+                    actor.MoveTo(command.TargetX);    // TargetX = 目标 X
+
+                    // 玩家身上的 StageActor：MoveTo 转发给了 DioramaPlayerController，
+                    // actor.HasReachedMoveTarget 永远是 true，要等 player.HasReachedStageMoveTarget
+                    var player = actor.GetComponent<DioramaPlayerController>();
+                    if (player == null) player = actor.GetComponentInParent<DioramaPlayerController>();
+
+                    // 走到目标才继续下一行；演员中途被销毁时视为到达
+                    while (true)
+                    {
+                        if (token.IsCancellationRequested) return;
+
+                        if (player != null)
+                        {
+                            if (player.HasReachedStageMoveTarget) break;
+                        }
+                        else
+                        {
+                            if (actor == null || actor.HasReachedMoveTarget) break;
+                        }
+
+                        await Awaitable.NextFrameAsync(token);
+                    }
+                }
+                break;
+            }
+
             case StageCommandType.Hide:
                 StageActorRegistry.Find(speaker)?.Hide();
                 break;
