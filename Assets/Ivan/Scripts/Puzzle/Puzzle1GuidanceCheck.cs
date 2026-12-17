@@ -268,6 +268,7 @@ namespace Ivan.Puzzle
             Check("first snake stays home with clear sight: "+first.Side, first.IsCaptured && presentation.Locked && !director.IsCompleted);
             Check("partner remains pushable without a stone", second.State==SnakeState.Free && !second.GetComponent<Rigidbody>().isKinematic);
             Check("only the remaining cave is hinted", presentation.OneHome && presentation.Instruction.Contains(blackFirst?"白蛇的洞":"黑蛇的洞") && !presentation.Instruction.Contains("红石"));
+            Check("no gift before both snakes are home", !director.GetComponent<Puzzle1ExitJourney>().WhiteStoneReceived);
             yield return Shot("one-home");
             Place(new Vector3(88,0,0)); yield return new WaitForSeconds(.6f);
             PlaceSnake(second, secondCave.GetComponent<Collider>().bounds.center);
@@ -285,10 +286,11 @@ namespace Ivan.Puzzle
             }
             Check("camera reveal opens the gate and visibly moves both original stones", exit != null && exit.ExitReady && !presentation.Locked && exit.UpperStoneTravel > 4f && exit.LowerStoneTravel > 4f);
             display.CompleteCurrentLine();yield return null;
+            Check("white stone received and visible", exit.WhiteStoneReceived && GameObject.Find("White stone from the snakes") != null && display.SubtitleText.text.Contains("白石"));
             Check("opened stones start Gaolequ departure line", exit.DepartureDialogueShown && display.IsPlaying && display.SubtitleText.text.Contains("下一座山"));
             yield return new WaitForSecondsRealtime(.65f); yield return Shot("08-next-hill-subtitle");
             DongbaLanguage.Set(DongbaLocale.English,false);yield return null;display.CompleteCurrentLine();yield return null;
-            Check("departure line switches to English", display.SubtitleText.text.Contains("next hill"));
+            Check("departure line switches to English", display.SubtitleText.text.Contains("white stone") && display.SubtitleText.text.Contains("next hill"));
             DongbaLanguage.Set(DongbaLocale.Chinese,false);display.CompleteCurrentLine();yield return null;yield return Key(UnityEngine.InputSystem.Key.Enter);yield return new WaitForSeconds(3.2f);
             Check("opened path retains a clear exit objective after dialogue", presentation.HintAlpha>.98f && presentation.Instruction.Contains("继续向东"));
             float stoppedX = body.position.x; yield return new WaitForSeconds(1.3f);

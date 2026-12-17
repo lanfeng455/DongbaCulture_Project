@@ -161,7 +161,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                     title = zh ? "前路已开" : "The path is open";
                     detail = zh ? "走到道路尽头，继续向东。" : "Follow the open path east.";
                 } else {
-                    title = zh ? "石门开启" : "The stones part";
+                    title = zh ? "收下白石" : "White stone received";
                     detail = zh ? "双蛇已各归其位。" : "Both snakes have returned to their places.";
                 }
                 return;

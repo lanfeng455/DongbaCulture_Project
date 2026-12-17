@@ -11,6 +11,8 @@ namespace Ivan.Puzzle
     [DisallowMultipleComponent, RequireComponent(typeof(Puzzle1Director))]
     public sealed class Puzzle1ExitJourney : MonoBehaviour
     {
+        [SerializeField] Sprite m_whiteStone;
+        public bool WhiteStoneReceived { get; private set; }
         [SerializeField] GameObject m_upperStone;
         [SerializeField] GameObject m_lowerStone;
         [SerializeField] GameObject m_upperOuterStone;
@@ -162,19 +164,51 @@ namespace Ivan.Puzzle
             yield return new WaitForSeconds(.35f);
             if (view != null) yield return Pan(view.transform.position, returnCameraPosition, m_returnDuration);
             RestoreCamera();
+            WhiteStoneReceived = true;
+            if (m_whiteStone != null && player != null && view != null)
+                StartCoroutine(ShowWhiteStone());
             ExitReady = true;
             // This is the character's intention, not a second gameplay tutorial.
             var dialogue = DialogueDisplay.Instance;
             if (dialogue != null && dialogue.gameObject.scene == gameObject.scene)
             {
                 DepartureDialogueShown = true;
-                dialogue.PlayBilingualLine("Gao", "The way is clear. On to the next hill.", "路通了，继续去下一座山吧。", true);
+                dialogue.PlayBilingualLine("Gao", "The snakes left me a white stone. I'll take it to the next hill.", "双蛇送了我一块白石。收好了，去下一座山吧。", true);
                 while (dialogue != null && dialogue.IsPlaying) yield return null;
                 if (dialogue != null) dialogue.HideDialogue();
             }
             ReleaseMovement();
             crossedFromInside = player != null && player.transform.position.x < m_exitX;
             opening = null;
+        }
+
+        // Present the same glyph offered to Shu. No extra input or separate pickup gate.
+        IEnumerator ShowWhiteStone()
+        {
+            var stone = new GameObject("White stone from the snakes").AddComponent<SpriteRenderer>();
+            stone.transform.SetParent(transform, false);
+            stone.sprite = m_whiteStone;
+            stone.sortingOrder = 250;
+            var shade = new GameObject("Ink edge").AddComponent<SpriteRenderer>();
+            shade.transform.SetParent(stone.transform, false);
+            shade.sprite = m_whiteStone;
+            shade.sortingOrder = 249;
+            shade.transform.localPosition = new Vector3(.045f, -.05f, 0);
+            var body = player.BodyRenderer;
+            for (float age = 0; age < 1.65f; age += Time.deltaTime)
+            {
+                float collect = Smooth((age - 1.1f) / .55f);
+                float opacity = Smooth(age / .22f) * (1 - collect);
+                float lift = 1.35f + .35f * Smooth(age / .6f);
+                stone.transform.rotation = view.transform.rotation;
+                stone.transform.localScale = Vector3.one * ((1 - .8f * collect) * 1.55f / m_whiteStone.bounds.size.x);
+                stone.transform.position = body.bounds.center + view.transform.up * (lift * (1 - collect))
+                    - stone.transform.TransformVector(m_whiteStone.bounds.center);
+                stone.color = new Color(1, 1, 1, opacity);
+                shade.color = new Color(.23f, .16f, .09f, opacity);
+                yield return null;
+            }
+            Destroy(stone.gameObject);
         }
 
         IEnumerator Pan(Vector3 from, Vector3 to, float duration)
