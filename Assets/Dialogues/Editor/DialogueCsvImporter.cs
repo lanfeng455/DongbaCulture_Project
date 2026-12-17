@@ -231,8 +231,11 @@ public static class DialogueCsvImporter
             string note = noteCol >= 0 ? GetCell(row, noteCol) : string.Empty;
             bool manualContinue = manualCol >= 0 && ParseBool(GetCell(row, manualCol));
 
-            // 说话人和内容都空的行视为空行，跳过
-            if (string.IsNullOrEmpty(speaker) && string.IsNullOrEmpty(content))
+            // 说话人、英文内容、中文内容三者都空的行才视为空行，跳过
+            // （纯中文关卡可以只填 ChineseContent，英文 Content 留空）
+            if (string.IsNullOrEmpty(speaker) &&
+                string.IsNullOrEmpty(content) &&
+                string.IsNullOrEmpty(chinese))
             {
                 continue;
             }

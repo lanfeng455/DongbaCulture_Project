@@ -11,6 +11,7 @@ namespace Ivan.Scroll
         Move,
         Stop,
         MoveTo,
+        MoveWithTarget,   // 复合指令：@以N为速度移动到X — 同时设速度 + 定点
         Hide,
         StopCameraFollow,   // 相机取消跟随玩家，由外部接管
         ResumeCameraFollow, // 恢复相机跟随玩家
@@ -21,11 +22,20 @@ namespace Ivan.Scroll
     {
         public readonly StageCommandType Type;
         public readonly float Value;
+        public readonly float TargetX;
 
         public StageCommand(StageCommandType type, float value)
         {
             Type = type;
             Value = value;
+            TargetX = float.NaN;
+        }
+
+        public StageCommand(StageCommandType type, float value, float targetX)
+        {
+            Type = type;
+            Value = value;
+            TargetX = targetX;
         }
     }
 
@@ -96,6 +106,16 @@ namespace Ivan.Scroll
             if (text.StartsWith("等待"))
             {
                 command = new StageCommand(StageCommandType.Wait, ExtractNumber(text, 1f));
+                return true;
+            }
+            // 复合指令：以N为速度移动到X — 同时设速度 + 定点（先匹配避免被下面两个前缀吞掉）
+            if (text.StartsWith("以") && text.Contains("速度移动到"))
+            {
+                float speed = ExtractNumber(text, 1f);
+                int marker = text.IndexOf("速度移动到", System.StringComparison.Ordinal);
+                string after = marker >= 0 ? text.Substring(marker + "速度移动到".Length) : "";
+                float targetX = ExtractNumber(after, float.NaN);
+                command = new StageCommand(StageCommandType.MoveWithTarget, speed, targetX);
                 return true;
             }
             if (text.StartsWith("以") && text.Contains("速度移动"))

@@ -52,14 +52,31 @@ namespace Ivan.Puzzle
             if (IsCompleted) return;
 
             var collectible = other.GetComponentInParent<PushCollectible>();
-            if (collectible == null) return;
+            GameObject collectibleGO;
+            string kind;
+
+            if (collectible != null)
+            {
+                collectibleGO = collectible.gameObject;
+                kind = collectible.Kind;
+            }
+            else
+            {
+                // Fallback for PrefabInstances without PushCollectible component
+                collectibleGO = other.transform.root.gameObject;
+                string goName = collectibleGO.name;
+                if (goName == "\u91D1\u7CAE" || goName == "\u767D\u77F3")
+                    kind = "ShuOffering";
+                else
+                    return; // Not a known collectible
+            }
 
             // 同一件东西的多个碰撞体只算一次
-            int id = collectible.gameObject.GetInstanceID();
+            int id = collectibleGO.GetInstanceID();
             if (m_collected.Contains(id)) return;
 
             if (!string.IsNullOrEmpty(m_acceptsKind) &&
-                !string.Equals(collectible.Kind, m_acceptsKind, StringComparison.OrdinalIgnoreCase))
+                !string.Equals(kind, m_acceptsKind, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
@@ -70,11 +87,11 @@ namespace Ivan.Puzzle
             m_onReceived?.Invoke();
             EnsureReceiveFeedback();
             Progress?.Invoke(m_count, m_requiredCount);
-            Debug.Log($"[PushCollector] {name} 收到 {collectible.name}（{m_count}/{m_requiredCount}）", this);
+            Debug.Log($"[PushCollector] {name} 收到 {collectibleGO.name}（{m_count}/{m_requiredCount}）", this);
 
             if (m_consumeOnReceive)
             {
-                collectible.gameObject.SetActive(false);
+                collectibleGO.SetActive(false);
             }
 
             if (IsCompleted)
@@ -122,15 +139,22 @@ namespace Ivan.Puzzle
 
         private void EnsureTrigger()
         {
-            var sphere = GetComponent<SphereCollider>();
-            if (sphere == null)
+            // 优先复用已有的 Collider（场景里可能手动放了 BoxCollider），
+            // 避免运行时再加一个 SphereCollider 导致双 Collider 混乱
+            var existing = GetComponent<Collider>();
+            if (existing == null)
             {
-                sphere = gameObject.AddComponent<SphereCollider>();
+                existing = gameObject.AddComponent<SphereCollider>();
             }
 
-            sphere.isTrigger = true;
-            sphere.radius = m_radius;
-            sphere.center = Vector3.zero;
+            existing.isTrigger = true;
+
+            // 如果是 SphereCollider，顺便把半径设成 m_radius
+            if (existing is SphereCollider sphere)
+            {
+                sphere.radius = m_radius;
+                sphere.center = Vector3.zero;
+            }
         }
     }
 }
