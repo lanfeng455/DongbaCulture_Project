@@ -9,6 +9,18 @@ using UnityEngine.UI;
 namespace DongbaPrototype {
 // Beat3 continues inside its chapter; Beat4/6 require a deliberate walk out after their endings.
 public sealed class NativeBeatExit:MonoBehaviour {
+    public const string ShuScene="Beat_7 Fight Against Shu";
+    public PushCollector Offerings {get; private set;}
+    public StorySequencePlayer Reunion {get; private set;}
+    public bool Farewell=>ending!=null&&ending.HasFired;
+    GhostDissolve ghost;
+    internal static MusicScene ShuMusic(){
+        foreach(var gate in gates)if(gate!=null&&gate.Offerings!=null){
+            if(gate.Farewell)return MusicScene.Loss;
+            if(gate.Offerings.IsCompleted)return MusicScene.Rescue;
+        }
+        return MusicScene.Shu;
+    }
     static readonly List<NativeBeatExit> gates=new();
     DioramaPlayerController actor;Beat3Puzzle fox;Beat4Puzzle feeding;StorySequencePlayer ending;FadeOutGroup fog;
     StorySequencePlayer[] sequences;float exitX,lastX;bool configured;
@@ -18,7 +30,8 @@ public sealed class NativeBeatExit:MonoBehaviour {
     public event Action ExitReached;
     public static NativeBeatExit Attach(Scene scene){
         bool third=scene.name=="Beat_3 Fox 1",fourth=scene.name=="Beat_4 Bear and Pig",sixth=scene.name=="Beat_6 Bird God";
-        if(!third&&!fourth&&!sixth)return null;
+        bool seventh=scene.name==ShuScene;
+        if(!third&&!fourth&&!sixth&&!seventh)return null;
         foreach(var root in scene.GetRootGameObjects()){
             var actor=root.GetComponentInChildren<DioramaPlayerController>(true);if(actor==null)continue;
             var gate=actor.GetComponent<NativeBeatExit>();if(gate==null)gate=actor.gameObject.AddComponent<NativeBeatExit>();
@@ -31,6 +44,21 @@ public sealed class NativeBeatExit:MonoBehaviour {
                 if(gate.fog==null)gate.fog=node.GetComponentInChildren<FadeOutGroup>(true);
             }
             gate.sequences=list.ToArray();
+            if(seventh){
+                foreach(var seq in gate.sequences){
+                    if(seq.name=="Beat 7 Left Boundary")gate.ending=seq;
+                    if(seq.name=="Beat 7 Shu Thanks")gate.Reunion=seq;
+                }
+                foreach(var node in scene.GetRootGameObjects()){
+                    foreach(var c in node.GetComponentsInChildren<PushCollector>(true))
+                        if(c.name=="Beat 7 ShuOffering Collector")gate.Offerings=c;
+                    if(gate.ghost==null)gate.ghost=node.GetComponentInChildren<GhostDissolve>(true);
+                }
+                gate.exitX=float.PositiveInfinity;
+                if(gate.ending==null||gate.ghost==null||gate.Offerings==null||gate.Reunion==null)
+                    Debug.LogError("Missing fifth hill sequence or offering references");
+                return gate;
+            }
             foreach(var seq in gate.sequences)if(seq.name==(third?"StorySequencePlayer 完成剧情":"Beat 6 Fog Cleared"))gate.ending=seq;
             foreach(var node in scene.GetRootGameObjects())foreach(var s in node.GetComponentsInChildren<ScrollPlayDirector>(true))s.DisableAutomaticCompletionWalk();
             if(!third)gate.CreateGuidance();
@@ -53,6 +81,16 @@ public sealed class NativeBeatExit:MonoBehaviour {
         if(!configured||actor==null||HasExited)return;
         bool talking=DialogueDisplay.Instance!=null&&DialogueDisplay.Instance.IsPlaying;
         bool running=false;foreach(var seq in sequences)if(seq!=null&&seq.SequenceRunning)running=true;
+        if(Offerings!=null){
+            if(Farewell&&!running&&!talking){
+                actor.SetStageMovementLock(true);
+                if(ghost!=null&&!ghost.gameObject.activeSelf){
+                    Ready=HasExited=true;
+                    ExitReached?.Invoke();
+                }
+            }
+            return;
+        }
         bool finished=feeding!=null?feeding.IsJourneyCompleted:ending!=null&&ending.HasFired&&(fox!=null?fox.IsCompleted:fog!=null&&fog.HasFinished);
         float x=actor.transform.position.x;
         if(!Ready&&finished&&!running&&!talking){

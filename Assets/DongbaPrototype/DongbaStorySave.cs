@@ -10,22 +10,22 @@ namespace DongbaPrototype {
     public bool hasForestExit;
 }
 [Serializable] public sealed class DongbaStoryProgress {
-    public int version=2,recentNode,unlockedMask=1;
+    public int version=3,recentNode,unlockedMask=1;
     public List<DongbaStoryCheckpoint> checkpoints=new List<DongbaStoryCheckpoint>();
     public DongbaStoryCheckpoint Find(int node)=>checkpoints.Find(x=>x!=null&&x.node==node);
 }
 public static class DongbaStorySave {
-    public const int NodeCount=7;
+    public const int NodeCount=8;
     public const int RestorationNode=NodeCount-1;
     static bool cacheReady;static DongbaStoryProgress cached;
     public static int Revision {get;private set;}
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetCache(){Invalidate();}
     public static void Invalidate(){cacheReady=false;cached=null;Revision++;}
     public static DongbaStoryProgress Read(){if(!cacheReady){cached=ReadUncached();cacheReady=true;}return cached;}
-    public static readonly string[] Scenes={null,"Beat_2_Cleansing_Impurity","Beat_3 Fox 1","Beat_4 Bear and Pig","Beat_5 Walkthrough Hills","Beat_6 Bird God",null};
+    public static readonly string[] Scenes={null,"Beat_2_Cleansing_Impurity","Beat_3 Fox 1","Beat_4 Bear and Pig","Beat_5 Walkthrough Hills","Beat_6 Bird God",NativeBeatExit.ShuScene,null};
     public static string NodeName(int node){
-        string[] en={"Into the forest","First hill · Two snakes","White mountains, black water","Bear and wild boar","Across the hills · Journey","Fourth hill · Sacred bird","Return · Restore the forest"};
-        string[] zh={"入林","第一座山 · 双蛇","山巅 · 白山黑水","熊与野猪","跋涉群山 · 行旅","第四座山 · 神鸟","归来 · 修复森林"};
+        string[] en={"Into the forest","First hill · Two snakes","White mountains, black water","Bear and wild boar","Across the hills · Journey","Fourth hill · Sacred bird","Fifth hill · Shu","Return · Restore the forest"};
+        string[] zh={"入林","第一座山 · 双蛇","山巅 · 白山黑水","熊与野猪","跋涉群山 · 行旅","第四座山 · 神鸟","第五座山 · 署","归来 · 修复森林"};
         return DongbaInterface.Choose(en[Mathf.Clamp(node,0,NodeCount-1)],zh[Mathf.Clamp(node,0,NodeCount-1)]);
     }
     static DongbaStoryProgress ReadUncached(){
@@ -47,7 +47,14 @@ public static class DongbaStorySave {
             data.unlockedMask=mask;
             data.version=2;
         }
-        if(data.version!=2||data.recentNode<0||data.recentNode>=NodeCount)return null;
+        if(data.version==2){
+            // The original restoration checkpoint remains a restoration checkpoint.
+            if(data.recentNode==6)data.recentNode=RestorationNode;
+            foreach(var item in data.checkpoints)if(item!=null&&item.node==6)item.node=RestorationNode;
+            if((data.unlockedMask&64)!=0)data.unlockedMask=(data.unlockedMask&63)|(1<<RestorationNode);
+            data.version=3;
+        }
+        if(data.version!=3||data.recentNode<0||data.recentNode>=NodeCount)return null;
         if(data.Find(data.recentNode)==null)return null;
         foreach(var item in data.checkpoints)if(item==null||item.node<0||item.node>=NodeCount||string.IsNullOrEmpty(item.forestJson))return null;
         return data;

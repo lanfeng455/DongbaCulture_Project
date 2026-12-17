@@ -45,11 +45,22 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
     }
     IEnumerator CheckSecondPuzzle(){
+        Application.runInBackground=true;
         Directory.CreateDirectory(SecondCheckFolder);File.WriteAllText(SecondCheckFolder+"/checks.txt","");
         Application.logMessageReceived+=(message,stack,type)=>{if(type==LogType.Exception||type==LogType.Error)SecondAssert(false,"Runtime error: "+message);};
         InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
         var keyboard=InputSystem.AddDevice<Keyboard>();keyboard.MakeCurrent();
         yield return new WaitForSeconds(1);Screen.SetResolution(1598,898,false);yield return new WaitForSeconds(.2f);Screen.SetResolution(1600,900,false);
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"--shu-route-check")>=0){
+            DongbaLanguage.Set(DongbaLocale.Chinese,false);
+            Debug.Log("Checking bird chapter jump");
+            yield return ResumeStoryChapter(5);
+            SecondAssert(string.IsNullOrEmpty(StoryLoadError),"Chapter load: "+StoryLoadError);
+            if(secondChecksPassed)yield return VerifyAddedBeat(true,false,keyboard,SecondAssert,SecondShot);
+            SecondAssert(HomewardReelActive&&homewardLossSpoken&&!storyFatherRoot.gameObject.activeSelf,"Return alone after the farewell");
+            yield return SecondShot("shu-home");
+            InputSystem.RemoveDevice(keyboard);Application.Quit(secondChecksPassed?0:1);yield break;
+        }
         yield return VerifyOpeningResources();
         VerifyForestSegmentSkip(SecondAssert);
         DongbaLanguage.Set(DongbaLocale.Chinese,false);SetStoryModeEnabled(true);RestartRun();
@@ -239,7 +250,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return SecondWait(()=>reelPortalHost.InLevel&&!reelPortalHost.DirectContinuationActive&&SceneManager.GetActiveScene().name=="Beat_6 Bird God",30);
         SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_6 Bird God"&&!SceneManager.GetSceneByName("Beat_5 Walkthrough Hills").isLoaded,"Beat 5 smoothly continues directly into Beat 6 Bird God and unloads Beat 5");
         yield return VerifyAddedBeat(true,false,keyboard,SecondAssert,SecondShot);
-        SecondAssert(JourneyReelNextDestinationIndex==5&&JourneyReelNextScene==null,"All five beats complete in order and enter homeward restoration");
+        SecondAssert(JourneyReelNextDestinationIndex==6&&JourneyReelNextScene==null,"All six beats complete in order and enter homeward restoration");
         RestartRun();yield return null;
         SecondAssert(JourneyReelNextDestinationIndex==0&&JourneyReelNextScene=="Beat_2_Cleansing_Impurity","Restart clears both checkpoint completions");
         File.AppendAllText(SecondCheckFolder+"/checks.txt","First puzzle completion simulated. Second puzzle tested with physics-body placement fixtures plus actual triggers, dialogue and return; not a full manual solve.\n");

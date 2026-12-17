@@ -269,27 +269,36 @@ public partial class ReelPortalHost:MonoBehaviour {
             while(!completed)yield return null;
         }
         if(level.name=="Beat_5 Walkthrough Hills"&&!restorationRequested){
-            yield return ContinueHillsToBird(false);
+            yield return ContinueFromHills(false);
             if(!InLevel)yield break;
             controller=FindFirstObjectByType<DioramaPlayerController>();destination=controller.BodyRenderer;destinationCamera=Camera.main;
             while(!completed)yield return null;
         }
+        if(level.name=="Beat_6 Bird God"&&!restorationRequested){
+            yield return ContinueFromHills(false,true);
+            if(!InLevel)yield break;
+            controller=FindFirstObjectByType<DioramaPlayerController>();
+            while(!completed)yield return null;
+        }
+        bool afterShu=level.name==NativeBeatExit.ShuScene;
         DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,true);
         if(puzzle1Exit==null)yield return new WaitForSeconds(1);
         if(controller!=null){controller.SetStageMovementLock(true);controller.enabled=false;}
-        restorationRequested|=level.name=="Beat_6 Bird God";
+        restorationRequested|=afterShu;
         if(restorationRequested){
             // Post-mist Rescue-Father micro-cutscene: fade to black -> three lamps light -> Gaolequ & Father appear -> reveal Homeward Scroll.
             UnsubscribeCompletion();
-            var cutscene=RescueFatherCutscene.Create(forest,false);
+            var cutscene=RescueFatherCutscene.Create(forest,false,afterShu);
             yield return cutscene.FadeToBlack(1.0f);
             var unloadRescue=SceneManager.UnloadSceneAsync(level);while(!unloadRescue.isDone)yield return null;
             level=default;preloadedScene=null;preparedDialogue=null;preparedRoots.Clear();StopPreparation();
             SceneManager.SetActiveScene(forestScene);foreach(var root in hiddenRoots)if(root!=null)root.SetActive(true);hiddenRoots.Clear();if(forestDialogue!=null)forestDialogue.RestoreAfterSceneHandoff();
             forest.SetReelActorScale(1);forest.SetReelTransitionFocus(0);resume?.Invoke();
             forest.enabled=true;forest.BeginHomewardReel(false,true);
+            if(afterShu)forest.ReturnAfterShu();
             yield return null;yield return new WaitForEndOfFrame();
-            yield return cutscene.PlayLampsReunionAndReveal(forest);
+            if(afterShu)yield return cutscene.RevealSolitaryReturn(forest);
+            else yield return cutscene.PlayLampsReunionAndReveal(forest);
             InLevel=false;busy=false;entryRoutine=null;resume=null;forest.RefreshLanguagePresentation();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
             yield break;
         }

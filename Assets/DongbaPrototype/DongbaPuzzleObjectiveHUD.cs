@@ -46,7 +46,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
         sceneName == "Beat_3 Fox 1" ||
         sceneName == "Beat_4 Bear and Pig" ||
         sceneName == "Beat_5 Walkthrough Hills" ||
-        sceneName == "Beat_6 Bird God";
+        sceneName == "Beat_6 Bird God" || sceneName == NativeBeatExit.ShuScene;
 
     static void TryInstall(Scene scene) {
         if (!scene.IsValid() || !scene.isLoaded || !IsPuzzleScene(scene.name)) return;
@@ -68,7 +68,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
         root.transform.SetParent(transform, false);
         canvas = root.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 100;
+        canvas.sortingOrder = gameObject.scene.name==NativeBeatExit.ShuScene ? 30005 : 100;
         var scaler = root.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1600, 900);
@@ -243,6 +243,28 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
             return;
         }
 
+        if (sceneName == NativeBeatExit.ShuScene) {
+            // Keep the journey chapter numeral used throughout the hills.
+            tag=zh?"第五山 · 署":"HILL V · SHU";
+            title=detail="";
+            if(nativeExit==null||nativeExit.Offerings==null||nativeExit.Farewell||
+                (player!=null&&player.CinematicActive)||(DialogueDisplay.Instance!=null&&DialogueDisplay.Instance.IsPlaying))return;
+            var gifts=nativeExit.Offerings;
+            if(!gifts.gameObject.activeInHierarchy&&!gifts.IsCompleted){
+                title=zh?"循光寻父":"Find Father";
+                detail=zh?"向右走，靠近火塘。":"Walk right toward the hearth.";
+            }else if(!gifts.IsCompleted){
+                title=(zh?"献上信物":"Offer the gifts")+"  "+gifts.Count+"/2";
+                detail=zh?"将白石和金粮推到署的身边。":"Push the white stone and golden grain to Shu.";
+            }else if(nativeExit.Reunion!=null&&!nativeExit.Reunion.HasFired){
+                title=zh?"迎接父亲":"Go to Father";
+                detail=zh?"向右走到父亲身边。":"Walk right to meet Father.";
+            }else{
+                title=zh?"踏上归途":"Head home";
+                detail=zh?"带父亲向左走，沿原路返回。":"Walk left with Father.";
+            }
+            return;
+        }
         if (sceneName == "Beat_6 Bird God") {
             tag = zh ? "第四山 · 神鸟" : "HILL IV · SACRED BIRD";
             if (nativeExit != null && nativeExit.Ready || (beat6Fog != null && beat6Fog.HasFinished)) {

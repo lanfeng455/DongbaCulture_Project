@@ -51,7 +51,7 @@ namespace DongbaPrototype { public partial class ReelPortalHost {
         DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
         Debug.Log("[Journey] Fox introduction continues directly into feeding; no reel or forest reactivation");
     }
-    IEnumerator ContinueHillsToBird(bool mr){
+    IEnumerator ContinueFromHills(bool mr,bool toShu=false){
         directContinuation=true;InLevel=false;reelScroll=0;
         DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,true);
         var oldActor=FindFirstObjectByType<DioramaPlayerController>();
@@ -69,7 +69,7 @@ namespace DongbaPrototype { public partial class ReelPortalHost {
         if(DialogueDisplay.Instance!=null)DialogueDisplay.Instance.ReleaseForSceneHandoff();
         UnsubscribeCompletion();StopPreparation();
         var unload=SceneManager.UnloadSceneAsync(level);while(!unload.isDone)yield return null;level=default;
-        preparedRoots.Clear();preparedDialogue=null;preloadedScene="Beat_6 Bird God";
+        preparedRoots.Clear();preparedDialogue=null;preloadedScene=toShu?NativeBeatExit.ShuScene:"Beat_6 Bird God";
         if(mr){preparingXREyes=forest.ReelViewCamera;preparingEyeTag=preparingXREyes.tag;preparingXREyes.tag="Untagged";}
         SceneManager.sceneLoaded+=ParkPreparedScene;
         preload=SceneManager.LoadSceneAsync(preloadedScene,LoadSceneMode.Additive);while(!preload.isDone)yield return null;preload=null;
@@ -79,7 +79,7 @@ namespace DongbaPrototype { public partial class ReelPortalHost {
             if(native==null)native=root.GetComponentInChildren<Camera>(true);
             if(actor==null)actor=root.GetComponentInChildren<DioramaPlayerController>(true);
         }
-        if(native==null||actor==null){Debug.LogError("Hills continuation missing Beat6 dependencies");directContinuation=false;yield return RestartForestSession();yield break;}
+        if(native==null||actor==null){Debug.LogError("Missing camera or actor in "+preloadedScene);directContinuation=false;yield return RestartForestSession();yield break;}
         if(mr){
             forest.SetXRPuzzleActive(true);
             mrStage=new GameObject("MR fixed puzzle stage").AddComponent<MRPuzzleStage>();SceneManager.MoveGameObjectToScene(mrStage.gameObject,gameObject.scene);
@@ -89,7 +89,7 @@ namespace DongbaPrototype { public partial class ReelPortalHost {
         if(preparedDialogue!=null)preparedDialogue.RestoreAfterSceneHandoff();
         actor.SetStageMovementLock(true);yield return null;if(mr)yield return null;else yield return new WaitForEndOfFrame();
         completed=false;nativeBeatExit=NativeBeatExit.Attach(level);if(nativeBeatExit!=null)nativeBeatExit.ExitReached+=OnCompleted;
-        forest.AdvanceHillsToBirdPart();
+        if(toShu)forest.AdvanceBirdToShu();else forest.AdvanceHillsToBirdPart();
         if(mr){
             for(float t=0;t<.8f;t+=Time.unscaledDeltaTime){mrStage.SetAlpha(Mathf.SmoothStep(0,1,t/.8f));yield return null;}
             mrStage.SetAlpha(1);mrStage.Ready=true;
@@ -105,6 +105,6 @@ namespace DongbaPrototype { public partial class ReelPortalHost {
         }
         actor.enabled=true;actor.SetStageMovementLock(false);directContinuation=false;InLevel=true;
         DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
-        Debug.Log("[Journey] Beat 5 hills walkthrough continues directly into Beat 6 Bird God");
+        Debug.Log("[Journey] Entered "+level.name);
     }
 }}

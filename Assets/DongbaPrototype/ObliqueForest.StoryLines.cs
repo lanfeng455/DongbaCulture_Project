@@ -38,7 +38,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     };
     // Game adaptation: an intimate farewell, not a quotation or an instruction list.
     static readonly string[] RestorationReflections={
-        "Gaolequ: Father... the woods are green again. I wish you were here to see them.",
+        "Gaolequ: Father, the woods are green again. Can you see the way home now?",
         "Gaolequ: Back then, we only counted what we carried home. We never looked at what we left behind.",
         "Gaolequ: Now I know—home was never just the patch of earth by our hearth.",
         "Gaolequ: Trees need years to stand tall. Birds and beasts need a place to stay.",

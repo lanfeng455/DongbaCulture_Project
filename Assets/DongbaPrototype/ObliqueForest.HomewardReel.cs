@@ -58,6 +58,10 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         if(!preview&&!storySaveLoading)SaveStoryCheckpoint(DongbaStorySave.RestorationNode);
         FollowPlayerCamera(100);
     }
+    public void ReturnAfterShu(){
+        homewardDialogueDeferred=false;
+        CompleteHomewardBank();
+    }
     public void StartDeferredHomewardDialogue(){
         if(!HomewardReelActive||!homewardDialogueDeferred)return;
         homewardDialogueDeferred=false;

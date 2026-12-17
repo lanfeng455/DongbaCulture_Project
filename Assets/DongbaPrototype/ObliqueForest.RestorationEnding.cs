@@ -93,10 +93,17 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     }
     void PrepareRestorationPreview(){
         SetStoryModeEnabled(true);RestartRun();fatherIntroActive=false;
+          // Direct chapter starts synthesize the post-hunt forest without replaying the axe pickup.
+          openingAxeTaken=true;
+          void FinishHunt(Being target){
+              int hits=target.health;
+              for(int i=0;i<hits;i++)ApplyEcologyHit(target);
+              if(target.health>0)Debug.LogError("Could not prepare the post-hunt forest");
+          }
         var trees=new List<Being>();foreach(var tree in plants)if(tree.tree&&tree.home.x<RiverX(tree.home.z)-3)trees.Add(tree);
         trees.Sort((a,b)=>Vector3.Distance(a.home,ForestSpawn).CompareTo(Vector3.Distance(b.home,ForestSpawn)));
-        for(int i=0;i<Mathf.Min(8,trees.Count);i++){while(trees[i].health>0)ApplyEcologyHit(trees[i]);trees[i].fall=1;}
-        int killed=0;foreach(var a in animals)if(killed<2){while(a.health>0)ApplyEcologyHit(a);a.root.gameObject.SetActive(false);killed++;}
+        for(int i=0;i<Mathf.Min(8,trees.Count);i++){FinishHunt(trees[i]);trees[i].fall=1;}
+        int killed=0;foreach(var a in animals)if(killed<2){FinishHunt(a);a.root.gameObject.SetActive(false);killed++;}
         ecologyVisual=-1;greenHeight=0;greenVelocity=0;UpdateFlourish(0);BeginRestorationEnding();restorationPreviewRun=true;
         // Preview bootstrap only: place already-departed animals outside the first shot.
         // Actual story entry never removes animals on screen; existing migration still handles it.

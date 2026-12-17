@@ -41,7 +41,7 @@ public sealed partial class DongbaInterface {
         var top=new Vector2(0,1);
         var stamp=Rect("Vermilion seal",panel,top,top,new Vector2(70,-60),new Vector2(72,76));
         Plate(stamp,Accent);
-        string[] marks={"I","II","III","IV","V","VI","VII"};
+        string[] marks={"I","II","III","IV","V","VI","VII","VIII"};
         if(n>=0&&n<marks.Length){
             var number=Label("Chapter number",stamp,marks[n],Vector2.zero,stamp.sizeDelta,26);
             number.alignment=TextAnchor.MiddleCenter;number.color=Color.white;Serif(number);
@@ -73,7 +73,7 @@ public sealed partial class DongbaInterface {
     void PaintJourney(ChapterLandscape art,int n){
         var far=new Color(.41f,.32f,.20f,.21f);
         var middle=new Color(.38f,.29f,.18f,.48f);
-        var trees=n==6?new Color(.29f,.38f,.15f):Ink;
+        var trees=n==DongbaStorySave.RestorationNode?new Color(.29f,.38f,.15f):Ink;
         // Place by the foot of each glyph. Mirroring follows the characters'
         // stage directions, without modifying the source art.
         Image Place(Sprite sprite,float x,float y,float h,Color tint,bool flip=false,RectTransform layer=null){
@@ -113,6 +113,7 @@ public sealed partial class DongbaInterface {
             case 4:
                 Place(art.hill,642,389,100,middle);Place(art.hill,515,459,82,Ink);
                 Place(art.hill,755,472,100,Ink);break;
+            case 6:Place(Glyph("shu_glyph"),610,451,150,Color.white);Place(Glyph("hearth_glyph"),708,467,46,Color.white);break;
             case 5:Place(art.bird,640,451,171,Accent);break;
             default:
                 Place(Glyph("home_glyph"),642,418,128,Color.white);

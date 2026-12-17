@@ -38,6 +38,7 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
         CheckJourney(2);
     }
     IEnumerator Start(){
+        Application.runInBackground=true;
         folder=Path.GetFullPath("Verification/story-save");Directory.CreateDirectory(folder);report=new StreamWriter(Path.Combine(folder,"checks.txt"));
         string directory=Path.Combine(Path.GetTempPath(),"DongbaStoryRoute-"+Guid.NewGuid().ToString("N"));
         using(DongbaLocalSave.BeginVerificationScope(directory)){
@@ -48,6 +49,16 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
             if(string.IsNullOrEmpty(snapshot)){Finish();yield break;}
             var ui=DongbaInterface.Instance;
             Check(DongbaStorySave.Clear()&&!DongbaStorySave.Available,"empty isolated story slot");
+            var legacy=new DongbaStoryProgress{version=2,recentNode=6,unlockedMask=65};
+            legacy.checkpoints.Add(new DongbaStoryCheckpoint{node=0,forestJson=snapshot});
+            legacy.checkpoints.Add(new DongbaStoryCheckpoint{node=6,forestJson=snapshot,exitZ=3.5f});
+            Check(DongbaLocalSave.Save("story",legacy),"write isolated legacy restoration checkpoint");
+            DongbaStorySave.Invalidate();
+            var upgraded=DongbaStorySave.Read();
+            Check(upgraded!=null&&upgraded.version==3&&upgraded.recentNode==7&&upgraded.unlockedMask==129&&
+                upgraded.Find(7)?.forestJson==snapshot&&upgraded.Find(7).exitZ==3.5f&&upgraded.Find(6)==null,
+                "v2 restoration still opens restoration, not the fifth hill");
+            Check(DongbaStorySave.Clear(),"remove isolated migration fixture");
             ChapterVideoCapture film=null;
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--record-continue")>=0){
                 film=new GameObject("Chapter verification video").AddComponent<ChapterVideoCapture>();
@@ -93,7 +104,7 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
             Check(DongbaStorySave.Read()?.recentNode==0,"opening selected after a later chapter is resumable");
             Check(!SceneManager.GetSceneByName(DongbaStorySave.Scenes[1]).isLoaded,"old Beat2 is unloaded");
             yield return Shot("05-opening-replay");
-            foreach(int node in new[]{3,4,5,6}){
+            foreach(int node in new[]{3,4,5,6,7}){
                 ui.Open(DongbaInterface.Page.Pause);ui.Open(DongbaInterface.Page.Chapters);ui.ChooseStoryChapter(node);CheckJourney(node);
                 int expected=node;
                 yield return Wait(()=>ui.CurrentPage==DongbaInterface.Page.None&&(expected==DongbaStorySave.RestorationNode?SceneManager.GetActiveScene().name=="ObliqueForest":SceneManager.GetActiveScene().name==DongbaStorySave.Scenes[expected]&&FindFirstObjectByType<ReelPortalHost>()?.InLevel==true),"actual safe entrance chapter "+node);

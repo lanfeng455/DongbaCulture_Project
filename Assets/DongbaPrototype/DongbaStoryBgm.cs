@@ -71,6 +71,8 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
     readonly Dictionary<MusicScene,int> next=new();
     readonly HashSet<string> missing=new();
     ObliqueForest forest;
+    internal MusicScene CurrentCue=>scene;
+    internal bool PlayingCue(MusicScene cue)=>scene==cue&&front!=null&&front.isPlaying&&front.volume>0;
     AudioSource front,back;
     Cue playing;
     MusicScene scene;
@@ -93,6 +95,7 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
             case "Beat_4 Bear and Pig":return MusicScene.Nuts;
             case "Beat_5 Walkthrough Hills":return MusicScene.Hills;
             case "Beat_6 Bird God":return MusicScene.Bird;
+            case NativeBeatExit.ShuScene:return NativeBeatExit.ShuMusic();
             case "Title":return MusicScene.Silence;
             default:return fallback;
         }
@@ -113,7 +116,10 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
         if(AudioListener.pause)return;
         var active=SceneManager.GetActiveScene();
         if(active!=activeScene){activeScene=active;activeName=active.name;}
-        MusicScene desired=RescueFatherCutscene.IsPlaying?MusicScene.Rescue:Resolve(activeName,forest.ForestMusic());
+        // Unloading an additive level temporarily makes the forest the active scene.
+        MusicScene desired=RescueFatherCutscene.SolitaryReturn?MusicScene.Loss:
+            RescueFatherCutscene.IsPlaying?MusicScene.Rescue:
+            forest.SwitchingHills&&activeName=="ObliqueForest"?scene:Resolve(activeName,forest.ForestMusic());
         var display=DialogueDisplay.Instance;
         float duck=forest.MusicDucking;
         if(display!=null&&(display.IsPlaying||display.AcceptsManualAdvance))duck=Mathf.Min(duck,.67f);

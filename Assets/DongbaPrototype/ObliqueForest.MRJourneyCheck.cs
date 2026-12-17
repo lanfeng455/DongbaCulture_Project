@@ -204,7 +204,7 @@ public partial class ObliqueForest {
             }
             Check(!XRPuzzleActive&&!MRPuzzleInput.Active&&cam.CompareTag("MainCamera")&&cam.targetTexture==null,"Return releases input and restores eye ownership "+index);
             Check(Vector3.Distance(origin.position,originPosition)<.001f&&Quaternion.Angle(origin.rotation,originRotation)<.001f,"Scene transitions never move the physical origin "+index);
-            Check(JourneyReelNextDestinationIndex==index+1&&Mathf.Abs(JourneyReelProgress-addedBefore)<1,"Reel returns to preserved progress after level "+index);
+            Check(JourneyReelNextDestinationIndex==(index==4?6:index+1)&&Mathf.Abs(JourneyReelProgress-addedBefore)<1,"Reel returns to preserved progress after level "+index);
             if(index<4){yield return Shot("03-continuing-reel");Check(Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.x)<XRStageWidth*.5f&&Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.z-ForestHalfDepth)<2,"Returned paper actor stays on fixed reel after all LateUpdate poses");xrSimStick=Vector2.right;yield return Wait(()=>host.InLevel,30);xrSimStick=Vector2.zero;Check(host.InLevel&&host.MRStage!=null&&SceneManager.GetActiveScene().name==JourneyDestinations[index+1],"Short continuing reel enters next authored level");if(!host.InLevel)break;}
         }
         MRPuzzleInput.Simulate=false;yield return Shot("05-returned-reel");

@@ -54,15 +54,22 @@ namespace DongbaPrototype {public partial class ReelPortalHost {
             while(!completed)yield return null;
         }
         if(level.name=="Beat_5 Walkthrough Hills"&&!restorationRequested){
-            yield return ContinueHillsToBird(true);
+            yield return ContinueFromHills(true);
             if(!InLevel)yield break;
             controller=FindFirstObjectByType<DioramaPlayerController>();
             while(!completed)yield return null;
         }
+        if(level.name=="Beat_6 Bird God"&&!restorationRequested){
+            yield return ContinueFromHills(true,true);
+            if(!InLevel)yield break;
+            controller=FindFirstObjectByType<DioramaPlayerController>();
+            while(!completed)yield return null;
+        }
+        bool afterShu=level.name==NativeBeatExit.ShuScene;
         mrStage.Ready=false;controller.SetStageMovementLock(true);UnsubscribeCompletion();
-        restorationRequested|=level.name=="Beat_6 Bird God";
+        restorationRequested|=afterShu;
         if(restorationRequested){
-            var cutscene=RescueFatherCutscene.Create(forest,true);
+            var cutscene=RescueFatherCutscene.Create(forest,true,afterShu);
             for(float t=0;t<.7f;t+=Time.unscaledDeltaTime){mrStage.SetAlpha(1-Mathf.SmoothStep(0,1,t/.7f));yield return null;}
             ReleaseMRStage();
             yield return cutscene.FadeToBlack(.85f);
@@ -72,8 +79,10 @@ namespace DongbaPrototype {public partial class ReelPortalHost {
             if(forestDialogue!=null)forestDialogue.RestoreAfterSceneHandoff();
             forest.SetReelActorScale(1);forest.SetReelTransitionFocus(0);resume?.Invoke();
             forest.BeginHomewardReel(false,true);
+            if(afterShu)forest.ReturnAfterShu();
             yield return null;yield return null;
-            yield return cutscene.PlayLampsReunionAndReveal(forest);
+            if(afterShu)yield return cutscene.RevealSolitaryReturn(forest);
+            else yield return cutscene.PlayLampsReunionAndReveal(forest);
             InLevel=false;busy=false;entryRoutine=null;resume=null;
             forest.RefreshLanguagePresentation();
             DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);

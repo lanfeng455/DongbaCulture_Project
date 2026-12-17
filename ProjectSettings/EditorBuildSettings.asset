@@ -29,6 +29,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Ivan/Scenes/Beat_6 Bird God.unity
     guid: 0cd9a20187a3e4d4da9a2209ce8a2dfc
+  - enabled: 1
+    path: Assets/Ivan/Scenes/Beat_7 Fight Against Shu.unity
+    guid: a1deb75a1089e42439945f60272906de
   - enabled: 0
     path: Assets/PicoMR/DongbaPicoMR.unity
     guid: 0a275acc106adbf478dcdc77c76df91c

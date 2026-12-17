@@ -113,7 +113,7 @@ namespace Ivan.Puzzle
         {
             // Guarantee audible reception feedback (e.g. pine nuts delivered to squirrel)
             // even if the scene AudioSource resource is quiet or missing a direct clip binding.
-            if (string.Equals(m_acceptsKind, "Nut", StringComparison.OrdinalIgnoreCase))
+            if (m_acceptsKind == "ShuOffering" || string.Equals(m_acceptsKind, "Nut", StringComparison.OrdinalIgnoreCase))
             {
                 if (s_fallbackReceiveClip == null)
                 {

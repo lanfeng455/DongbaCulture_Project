@@ -34,6 +34,52 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return AddedWait(()=>s.HasFired,3);check(s.HasFired,"Walking into trigger fires "+name);
         yield return null;yield return FinishAuthoredDialogue();
     }
+    IEnumerator VerifyShu(Action<bool,string> check,Func<string,IEnumerator> shot){
+        var gate=FindFirstObjectByType<NativeBeatExit>();
+        var gifts=gate.Offerings;
+        bool bilingual=true;
+        foreach(var row in DialogueDisplay.Instance.Library.Entries)
+            if(!string.IsNullOrWhiteSpace(row.chineseContent)&&string.IsNullOrWhiteSpace(row.content))bilingual=false;
+        check(bilingual,"Fifth hill bilingual dialogue");
+        yield return new WaitForSeconds(.8f);
+        DialogueDisplay.Instance.CompleteCurrentLine();
+        yield return new WaitForSeconds(.4f);
+        yield return shot("shu-arrival");
+        check(AddedSequence("Beat 7 Arrival").HasFired,"Arrival triggered");
+        yield return FinishAuthoredDialogue();
+        yield return EnterAddedSequence("Beat 7 CrossX Start",check);
+        yield return new WaitForSeconds(1);
+        yield return shot("shu-offering");
+        check(gifts!=null&&gifts.gameObject.activeInHierarchy&&!gifts.IsCompleted,"Both offerings required");
+        if(gifts==null)yield break;
+        var conductor=FindFirstObjectByType<DongbaStoryBgm>();
+        check(conductor!=null&&conductor.PlayingCue(MusicScene.Shu),"Shu music playing");
+        foreach(var name in new[]{"白石","金粮"}){
+            var gift=GameObject.Find(name);
+            var rb=gift==null?null:gift.GetComponentInChildren<Rigidbody>();
+            check(rb!=null,"Physical offering "+name);
+            if(rb==null)yield break;
+            PutBody(rb,gifts.GetComponent<Collider>().bounds.center);
+            yield return new WaitForSeconds(.45f);
+            check(gifts.Count==(name=="白石"?1:2),"Collector received "+name);
+        }
+        yield return FinishAuthoredDialogue();
+        yield return new WaitForSeconds(3.3f);
+        yield return shot("shu-reunion");
+        check(conductor!=null&&conductor.PlayingCue(MusicScene.Rescue),"Reunion music playing");
+        yield return EnterAddedSequence("Beat 7 Shu Thanks",check);
+        yield return EnterAddedSequence("Beat 7 Left Boundary",check);
+        yield return new WaitForSeconds(.6f);
+        check(conductor!=null&&conductor.PlayingCue(MusicScene.Loss),"Farewell music playing");
+        yield return shot("shu-farewell");
+        bool continuous=true;
+        float deadline=Time.realtimeSinceStartup+12;
+        while(reelPortalHost.IsBusy&&Time.realtimeSinceStartup<deadline){
+            continuous&=conductor!=null&&conductor.CurrentCue==MusicScene.Loss;
+            yield return null;
+        }
+        check(continuous&&HomewardReelActive,"Farewell score held through blackout and return");
+    }
     IEnumerator VerifyAddedBeat(bool sixth,bool mr,Keyboard keyboard,Action<bool,string> check,Func<string,IEnumerator> shot){
         string sceneName=sixth?"Beat_6 Bird God":"Beat_3 Fox 1";
         check(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name==sceneName,"Route enters "+sceneName);
@@ -135,6 +181,18 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         float until=Time.realtimeSinceStartup+15;
         while(reelPortalHost.InLevel&&Time.realtimeSinceStartup<until){AddedMove(mr,keyboard,true);yield return null;}
         AddedMove(mr,keyboard,false);
+        if(sixth){
+            var music=FindFirstObjectByType<DongbaStoryBgm>();
+            bool direct=true;float deadline=Time.realtimeSinceStartup+15;
+            while(!reelPortalHost.InLevel&&Time.realtimeSinceStartup<deadline){
+                direct&=music!=null&&(music.CurrentCue==MusicScene.Bird||music.CurrentCue==MusicScene.Shu);
+                yield return null;
+            }
+            check(direct,"Bird to Shu without a stray scroll cue");
+            check(SceneManager.GetActiveScene().name==NativeBeatExit.ShuScene,"Bird exit enters fifth hill");
+            if(SceneManager.GetActiveScene().name!=NativeBeatExit.ShuScene)yield break;
+            yield return VerifyShu(check,shot);
+        }
         yield return AddedWait(()=>!reelPortalHost.IsBusy,25);
         check(!reelPortalHost.InLevel&&!reelPortalHost.IsBusy&&!SceneManager.GetSceneByName(sceneName).isLoaded,"Actual eastward exit returns and unloads "+sceneName);
     }

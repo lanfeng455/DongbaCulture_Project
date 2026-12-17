@@ -14,11 +14,11 @@ namespace DongbaPrototype { public sealed partial class DongbaInterface {
     void BuildChapterChoices(){
         for(int i=0;i<DongbaStorySave.NodeCount;i++){
             int node=i;
-            var button=MenuButton(DongbaStorySave.NodeName(i),134+i*48,()=>ChooseStoryChapter(node),i+1);button.interactable=true;
+            var button=MenuButton(DongbaStorySave.NodeName(i),128+i*45,()=>ChooseStoryChapter(node),i+1);button.interactable=true;
             var rect=(RectTransform)button.transform;rect.sizeDelta=new Vector2(rect.sizeDelta.x,42);
             var text=button.GetComponentInChildren<Text>();if(text!=null)text.fontSize=20;
         }
-        var note=DongbaUIStyle.Label("Safe chapter note",menuPage,Choose("Select any chapter to jump directly to its entrance.\nThe fifth mountain is not a playable chapter yet.","可直接选择任意章节从入口开始体验。\n第五座山暂未开放为可玩章节。"),new Vector2(48,-492),new Vector2(525,64),17);note.color=DongbaUIStyle.Muted;
+        var note=DongbaUIStyle.Label("Safe chapter note",menuPage,Choose("Select any chapter to jump directly to its entrance.\nOffer the white stone and golden grain on the fifth hill.","可直接选择任意章节从入口开始体验。\n第五座山上，将白石与金粮献给署。"),new Vector2(48,-492),new Vector2(525,64),17);note.color=DongbaUIStyle.Muted;
         MenuButton("Back",566,Back);
     }
     IEnumerator StartFirstStory(){

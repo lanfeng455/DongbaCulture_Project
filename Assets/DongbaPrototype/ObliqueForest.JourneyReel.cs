@@ -34,12 +34,13 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     public void SetReelActorScale(float value){reelActorScale=Mathf.Clamp(value,.15f,1);}
     float journeyReelFocus;
     public void SetReelTransitionFocus(float value){journeyReelFocus=value;}
-    static readonly string[] JourneyDestinations={"Beat_2_Cleansing_Impurity","Beat_3 Fox 1","Beat_4 Bear and Pig","Beat_5 Walkthrough Hills","Beat_6 Bird God"};
+    static readonly string[] JourneyDestinations={"Beat_2_Cleansing_Impurity","Beat_3 Fox 1","Beat_4 Bear and Pig","Beat_5 Walkthrough Hills","Beat_6 Bird God",NativeBeatExit.ShuScene};
     int journeyReelNextDestination;
     float journeyReelNextCheckpoint=-1,journeyReelReturnProgress;
     // Compatibility for the existing first-portal regression checks.
     bool journeyReelPassedPortal=>journeyReelNextDestination>0;
     ReelPortalHost reelPortalHost;
+    internal bool SwitchingHills=>reelPortalHost!=null&&reelPortalHost.DirectContinuationActive;
     const float JourneyReelStart=30,JourneyReelPixelsPerUnit=180,JourneyReelInterludePixels=1810;
     public float JourneyReelProgress=>Mathf.Max(0,(Feet.x-JourneyReelStart)*JourneyReelPixelsPerUnit);
     public float JourneyReelReturnProgress=>journeyReelReturnProgress;
@@ -68,6 +69,10 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         // Beat5 walkthrough montage continues directly into Beat6 (the fourth hill).
         if(journeyReelNextDestination==3)journeyReelNextDestination=4;
         SaveStoryCheckpoint(5);
+    }
+    public void AdvanceBirdToShu(){
+        journeyReelNextDestination=5;
+        SaveStoryCheckpoint(6);
     }
     void ResetJourneyReel(){ResetHomewardReel();RestoreReelEnvironment();reelActorScale=1;RestoreReelPlayer();journeyReelFocus=0;journeyReelNextDestination=0;journeyReelNextCheckpoint=-1;journeyReelReturnProgress=0;if(journeyReelGroup!=null)journeyReelGroup.alpha=0;}
     void EnsureJourneyReel(){

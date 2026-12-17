@@ -22,7 +22,8 @@ public sealed class RescueFatherCutscene : MonoBehaviour {
     const int k_shuSortingOrder = 29598;
 
     ObliqueForest boundForest;
-    bool isMR;
+    bool isMR,solitary;
+    public static bool SolitaryReturn=>activeInstance!=null&&activeInstance.solitary;
     Canvas canvas;
     CanvasGroup masterGroup;
     Image blackoutImage;
@@ -49,12 +50,13 @@ public sealed class RescueFatherCutscene : MonoBehaviour {
         Destroy(current.gameObject);
     }
 
-    public static RescueFatherCutscene Create(ObliqueForest forest, bool mr) {
+    public static RescueFatherCutscene Create(ObliqueForest forest, bool mr, bool solitary=false) {
         AbortActive();
         var go = new GameObject("Rescue father micro-cutscene");
         DontDestroyOnLoad(go);
         var cutscene = go.AddComponent<RescueFatherCutscene>();
         activeInstance = cutscene;
+        cutscene.solitary=solitary;
         cutscene.Build(forest, mr);
         DongbaAutoPlayIndicator.SetExternalAutoPlay(cutscene, true);
         return cutscene;
@@ -162,6 +164,7 @@ public sealed class RescueFatherCutscene : MonoBehaviour {
         blackoutImage.color = new Color(0.024f, 0.019f, 0.015f, 0f);
         blackoutImage.raycastTarget = false;
 
+        if(!solitary){
         Sprite glowSprite = CreateGlowSprite(128);
         // Dictionary 1773, printed p. 304 (PDF p. 376), main form. The paper border is baked around the scanned ink.
         Sprite lampGlyphSprite = Resources.Load<Sprite>("ApprovedArt/sacred_lamp_1773");
@@ -198,6 +201,7 @@ public sealed class RescueFatherCutscene : MonoBehaviour {
             lampGlyphs[i].raycastTarget = false;
         }
 
+        }
         if (mr) {
             var shader = Shader.Find("Dongba/Headset Paper UI");
             if (shader != null) {
@@ -313,6 +317,16 @@ public sealed class RescueFatherCutscene : MonoBehaviour {
             c.a = 1f;
             blackoutImage.color = c;
         }
+    }
+
+    // The authored farewell has already played. Reveal only the empty path home.
+    public IEnumerator RevealSolitaryReturn(ObliqueForest forest) {
+        for(float t=0;t<1f;t+=StepDt()){
+            masterGroup.alpha=1f-Mathf.SmoothStep(0f,1f,t);
+            yield return null;
+        }
+        masterGroup.alpha=0;
+        Destroy(gameObject);
     }
 
     public IEnumerator PlayLampsReunionAndReveal(ObliqueForest forest) {

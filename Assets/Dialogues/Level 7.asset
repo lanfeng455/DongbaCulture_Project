@@ -14,17 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DialogueLibrarySO
   m_entries:
   - speaker: Gao
-    content: 
+    content: "The hearth atop the fifth hill... This must be Shu's home."
     chineseContent: "\uFF08\u767B\u4E0A\u7B2C\u4E94\u5EA7\u5C71\u7684\u5C71\u5934\uFF0C\u5C31\u662F\u4E00\u5904\u706B\u5858\uFF0C\u8FD9\u91CC\u5E94\u8BE5\u662F\u7F72\u7684\u5730\u76D8\u6CA1\u9519\u4E86\u3002\uFF09"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "I can feel it. Father is waiting just ahead."
     chineseContent: "\uFF08\u6211\u80FD\u611F\u89C9\u5230\uFF0C\u7236\u4EB2\u5C31\u5728\u4E0D\u8FDC\u5904\u7B49\u7740\u6211\u3002\uFF09"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "It's so dark. I'd better head for the light."
     chineseContent: "\uFF08\u4E0D\u8FC7\uFF0C\u8FD9\u91CC\u597D\u6697\u554A\u3002\u8FD8\u662F\u5148\u5230\u5149\u4EAE\u7684\u5730\u65B9\u5427\u3002\uFF09"
     note: 
     manualContinue: 1
@@ -39,22 +39,22 @@ MonoBehaviour:
     note: 
     manualContinue: 0
   - speaker: Gao
-    content: 
+    content: "Is the roof leaking?"
     chineseContent: "\u8FD9\u5C4B\u5B50\u6F0F\u6C34\u5417\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "No! Those are Father's tears!"
     chineseContent: "\u4E0D\u5BF9\uFF01\u8FD9\u5206\u660E\u662F\u6211\u7236\u4EB2\u5728\u54ED\uFF01"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "They've tied you up here. How you must have suffered!"
     chineseContent: "\u7ADF\u7136\u628A\u60A8\u7ED1\u5728\u8FD9\u6837\u7684\u5730\u65B9\uFF0C\u8BA9\u60A8\u906D\u53D7\u8FD9\u6837\u7684\u5F85\u9047\uFF01"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: 
+    content: "Gaolequ! What brings you here?"
     chineseContent: "\u9AD8\u52D2\u8DA3\uFF01\u4F60\u6765\u5E72\u4EC0\u4E48\uFF01"
     note: 
     manualContinue: 1
@@ -69,22 +69,22 @@ MonoBehaviour:
     note: 
     manualContinue: 0
   - speaker: Gao
-    content: 
+    content: "I've come for my father. You took him away."
     chineseContent: "\u6211\u6765\u627E\u6211\u88AB\u6293\u8D70\u7684\u7236\u4EB2\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "Surely he has suffered enough. Please..."
     chineseContent: "\u6211\u60F3\uFF0C\u4ED6\u4E5F\u5DF2\u7ECF\u53D7\u5C3D\u4E86\u8D23\u7F5A\u3002\u5C31\u8BF7\u4F60\u2026\u2026"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: 
+    content: "You killed ninety muntjacs and water deer in my forest. Seventy bears and wild boars. Whole flocks of pheasants..."
     chineseContent: "\u4F60\u4EEC\u6355\u6740\u4E86\u6211\u6797\u5B50\u91CC\u7684\u4E5D\u5341\u53EA\u9E82\u5B50\u548C\u7350\u5B50\uFF0C\u4E03\u5341\u53EA\u8001\u718A\u548C\u91CE\u732A\uFF0C\u8FD8\u6709\u90A3\u4E9B\u6210\u7FA4\u7684\u91CE\u9E21\u2026\u2026"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: 
+    content: "I showed you mercy when I left you behind. Would you like to hang above the hearth beside him?"
     chineseContent: "\u5F53\u521D\u4E0D\u628A\u4F60\u4E00\u8D77\u6293\u6765\uFF0C\u5DF2\u7ECF\u662F\u6211\u6700\u5927\u7684\u4EC1\u6148\u4E86\u3002\u8FD8\u662F\uFF0C\u4F60\u60F3\u8DDF\u4F60\u7236\u4EB2\u4E00\u8D77\u6302\u5728\u706B\u5858\u4E0A\u9762\uFF1F"
     note: 
     manualContinue: 1
@@ -94,87 +94,87 @@ MonoBehaviour:
     note: 
     manualContinue: 0
   - speaker: Gao
-    content: 
+    content: "Keep him then! But when your snakes and parrots were fighting to the death I made peace between them. I spared their lives."
     chineseContent: "\u4E0D\u7ED9\u5C31\u7B97\u4E86\uFF01\u4E0D\u8FC7\u4F60\u8981\u77E5\u9053\uFF0C\u5728\u4F60\u5BB6\u7684\u86C7\u4E0E\u9E66\u9E49\u5F7C\u6B64\u4F60\u6B7B\u6211\u6D3B\u5730\u4E89\u6597\u7684\u65F6\u5019\uFF0C\u662F\u6211\u53BB\u8C03\u548C\u529D\u89E3\uFF0C\u624D\u907F\u514D\u4E86\u6D41\u8840\u6B7B\u4EA1\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "And when your squirrels and boars and bears had no food for winter I helped them survive."
     chineseContent: "\u5728\u4F60\u5BB6\u7684\u677E\u9F20\u3001\u91CE\u732A\u548C\u8001\u718A\u627E\u4E0D\u5230\u8FC7\u51AC\u7684\u7CAE\u98DF\u65F6\uFF0C\u4E5F\u662F\u6211\u8D39\u52B2\u53BB\u5E2E\u52A9\u5B83\u4EEC\uFF0C\u624D\u8BA9\u5B83\u4EEC\u80FD\u591F\u987A\u5229\u6D3B\u4E0B\u6765\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "You doubt me? Surely you know the white stone and golden grain they gave me!"
     chineseContent: "\u4F60\u82E5\u4E0D\u4FE1\u3002\u5B83\u4EEC\u8D60\u4E0E\u6211\u7684\u767D\u77F3\u4E0E\u91D1\u7CAE\uFF0C\u4F60\u603B\u8BE5\u8BA4\u5F97\uFF01"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: 
+    content: "..."
     chineseContent: "\u2026\u2026"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: 
+    content: "Can this be true?"
     chineseContent: "\uFF08\u7ADF\u7136\u5982\u6B64\u5417\u2026\u2026\uFF09"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: 
+    content: "Gaolequ. Kindness deserves kindness."
     chineseContent: "\u9AD8\u52D2\u8DA3\uFF0C\u597D\u5FC3\u6709\u597D\u62A5\u3002"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: 
+    content: "You've done so much for us. The creatures of the forest are in your debt. I will repay you."
     chineseContent: "\u65E2\u7136\u4F60\u66FF\u6211\u4EEC\u505A\u4E86\u8FD9\u4E48\u591A\u597D\u4E8B\uFF0C\u65E2\u7136\u81EA\u7136\u7684\u751F\u7075\u4EEC\u56E0\u4F60\u800C\u53D7\u76CA\uFF0C\u90A3\u6211\u4E5F\u4E0D\u4F1A\u8BA9\u4F60\u7684\u4ED8\u51FA\u767D\u8D39\u3002"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: 
+    content: "Ask for anything. It shall be yours."
     chineseContent: "\u4F60\u8981\u4EC0\u4E48\uFF0C\u6211\u5C31\u7ED9\u4F60\u4EC0\u4E48\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "All I ask is that you let my father go."
     chineseContent: "\u6211\u4EC0\u4E48\u90FD\u4E0D\u8981\uFF0C\u53EA\u8981\u4F60\u80FD\u653E\u8D70\u6211\u7684\u7236\u4EB2\u3002"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: 
+    content: "So be it."
     chineseContent: "\u5F53\u7136\u53EF\u4EE5\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "Shu... is gone."
     chineseContent: "\u7F72\u795E\u2026\u2026\u6D88\u5931\u4E86\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "I'd better help Father down. After so long up there he can barely walk."
     chineseContent: "\uFF08\u8FD8\u662F\u5148\u53BB\u63A5\u7236\u4EB2\u8981\u7D27\u3002\u4ED6\u88AB\u540A\u4E86\u8FD9\u4E48\u4E45\uFF0C\u4F30\u8BA1\u8D70\u8DEF\u90FD\u4E0D\u5229\u7D22\u3002\uFF09"
     note: 
     manualContinue: 1
   - speaker: Egaole
-    content: 
+    content: "How have the animals and crops fared since I left?"
     chineseContent: "\u513F\u554A\uFF0C\u771F\u6CA1\u60F3\u5230\u80FD\u518D\u770B\u89C1\u4F60\uFF01"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "Not a single lamb has been born. Not one chick has hatched. Even the turnips that grew so well have rotted in the fields!"
     chineseContent: "\u81EA\u4ECE\u60A8\u8D70\u4E86\u4EE5\u540E\uFF0C\u597D\u7F8A\u6CA1\u6709\u7E41\u6B96\u4E00\u53EA\u5C0F\u7F8A\u7F94\uFF0C\u597D\u9E21\u4E5F\u5B75\u4E0D\u51FA\u4E00\u53EA\u5C0F\u9E21\u6765\u3002\u5C31\u8FDE\u90A3\u8302\u76DB\u7684\u8513\u83C1\uFF0C\u4E5F\u5168\u70C2\u5728\u5730\u91CC\u4E86\uFF01"
     note: 
     manualContinue: 1
   - speaker: Egaole
-    content: 
+    content: "What an ill omen."
     chineseContent: "\u8FD9\u771F\u662F\u4E0D\u7965\u554A\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "But it's all over now!"
     chineseContent: "\u4E0D\u8FC7\u6CA1\u5173\u7CFB\uFF0C\u90FD\u8FC7\u53BB\u4E86\uFF01"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "Let's hurry home!"
     chineseContent: "\u6211\u4EEC\u8D76\u7D27\u56DE\u53BB\u5427\uFF01"
     note: 
     manualContinue: 1
@@ -204,37 +204,37 @@ MonoBehaviour:
     note: 
     manualContinue: 0
   - speaker: Gao
-    content: 
+    content: "Father? Why have you stopped? Can you still walk?"
     chineseContent: "\u7236\u4EB2\uFF0C\u60A8\u600E\u4E48\u505C\u4E0B\u4E86\uFF1F\u60A8\u8FD8\u8D70\u5F97\u52A8\u8DEF\u5417\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Egaole
-    content: 
+    content: "My son... I've been captive so long that my soul has slipped away. Only an empty body remains."
     chineseContent: "\u513F\u554A\uFF0C\u88AB\u6293\u6765\u592A\u4E45\uFF0C\u6211\u7684\u9B42\u7ADF\u7136\u5DF2\u7ECF\u6D88\u5931\u4E86\u3002\u73B0\u5728\u7684\u6211\uFF0C\u53EA\u662F\u4E00\u5177\u884C\u5C38\u8D70\u8089\u554A\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "After all it took to free you... must I lose you again?"
     chineseContent: "\u554A\uFF0C\u597D\u4E0D\u5BB9\u6613\u6551\u51FA\u4E86\u60A8\uFF0C\u60A8\u5374\u4F9D\u7136\u8981\u79BB\u6211\u800C\u53BB\u5417\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Egaole
-    content: 
+    content: "Who can know what lies ahead? To see you once more before I fade is happiness enough."
     chineseContent: "\u4E16\u4E8B\u96BE\u6599\u3002\u5728\u5F7B\u5E95\u6D88\u6563\u524D\u8FD8\u80FD\u770B\u5230\u4F60\uFF0C\u5C31\u5DF2\u7ECF\u8BA9\u6211\u5F88\u5E78\u798F\u4E86\u3002"
     note: 
     manualContinue: 1
   - speaker: Egaole
-    content: 
+    content: "I upset the balance of nature and angered Shu. I knew when I arrived that I deserved this punishment. But..."
     chineseContent: "\u6211\u7834\u574F\u4E86\u81EA\u7136\u7684\u79E9\u5E8F\uFF0C\u89E6\u6012\u4E86\u7F72\u795E\u3002\u4ECE\u521A\u5230\u8FD9\u91CC\u7684\u65F6\u5019\uFF0C\u6211\u5C31\u4EC0\u4E48\u90FD\u660E\u767D\u4E86\u2014\u2014\u8FD9\u662F\u6211\u5E94\u5F97\u7684\u60E9\u7F5A\uFF0C\u53EA\u662F\u2026\u2026"
     note: 
     manualContinue: 1
   - speaker: Egaole
-    content: 
+    content: "My soul lies scattered and restless. Please find the pieces and guide them home..."
     chineseContent: "\u5982\u4ECA\uFF0C\u6211\u7684\u7075\u9B42\u6563\u843D\u5728\u5404\u5904\uFF0C\u4E0D\u5F97\u5B89\u5B81\u3002\u8BF7\u4F60\u53BB\u627E\u5230\u5B83\u4EEC\u3001\u5F15\u5BFC\u5B83\u4EEC\uFF0C\u6700\u540E\u8BA9\u6211\u9B42\u5F52\u6545\u91CC\u5427\u2026\u2026"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: 
+    content: "..."
     chineseContent: "\u2026\u2026"
     note: 
     manualContinue: 1
