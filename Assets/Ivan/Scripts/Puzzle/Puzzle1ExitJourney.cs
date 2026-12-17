@@ -160,13 +160,15 @@ namespace Ivan.Puzzle
                 yield return null;
             }
             StoneOpeningProgress = 1;
+            director.WhiteSnake.ApproachForGift(player.transform.position, -1);
+            director.BlackSnake.ApproachForGift(player.transform.position, 1);
             while (m_curtain != null && m_curtain.IsCovering) yield return null;
             yield return new WaitForSeconds(.35f);
             if (view != null) yield return Pan(view.transform.position, returnCameraPosition, m_returnDuration);
             RestoreCamera();
             ExitReady = true;
-            yield return Say("Snakes", "Take this white stone. When you meet Shu, show it to him.",
-                "这块白石，你带上。见了署，就拿给他看。");
+            yield return Say("Snakes", "Thank you for helping us both find our way home.", "谢谢你，送我们俩各自回了家。");
+            yield return Say("Snakes", "Take this white stone with you.", "这块白石，你带着。");
             yield return DeliverStone();
             ReleaseMovement();
             while (!WhiteStoneReceived) yield return null;
@@ -174,7 +176,9 @@ namespace Ivan.Puzzle
             movementOwned = true;
             DepartureDialogueShown = true;
             yield return Say("Gao", "Thank you. I'll keep it safe.", "谢谢。我会好好收着的。");
-            yield return Say("Snakes", "You helped us both find our way home. Safe travels.", "你送我们各自回了家。往前走吧，一路平安。");
+            yield return Say("Snakes", "Safe travels.", "一路平安。");
+            director.WhiteSnake.Depart();
+            director.BlackSnake.Depart();
             CanLeave = true;
             ReleaseMovement();
             crossedFromInside = player.transform.position.x < m_exitX;

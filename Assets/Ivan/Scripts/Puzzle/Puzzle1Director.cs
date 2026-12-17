@@ -73,8 +73,7 @@ namespace Ivan.Puzzle
                 if (m_sightLine != null) m_sightLine.SetVisible(false);
                 if (whiteHome && blackHome)
                 {
-                    m_whiteSnake.Depart();
-                    m_blackSnake.Depart();
+                    // The exit sequence keeps both speakers present through the farewell.
                     SetStage((int)PuzzleStage.Complete);
                     CompletePuzzle();
                 }

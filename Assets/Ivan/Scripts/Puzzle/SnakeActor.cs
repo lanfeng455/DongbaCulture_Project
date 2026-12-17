@@ -335,6 +335,14 @@ namespace Ivan.Puzzle
         }
 
         // 两只都入洞后由导演调用：一起淡出退场
+        public void ApproachForGift(Vector3 feet, float side)
+        {
+            if (!IsCaptured) return;
+            Vector3 target = feet + new Vector3(side * 3.3f, 0, .6f);
+            target.y = transform.position.y;
+            MoveTo(target, 1.65f, Ease.InOutSine);
+        }
+
         public void Depart()
         {
             if (m_image != null)

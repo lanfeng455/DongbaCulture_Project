@@ -286,17 +286,22 @@ namespace Ivan.Puzzle
             }
             Check("camera reveal opens the gate and visibly moves both original stones", exit != null && exit.ExitReady && presentation.Locked && exit.UpperStoneTravel > 4f && exit.LowerStoneTravel > 4f);
             display.CompleteCurrentLine();yield return null;
+            Check("both snakes thank first", white.gameObject.activeInHierarchy && black.gameObject.activeInHierarchy && display.SubtitleText.text.Contains("谢谢你") && exit.Gift==null);
+            yield return new WaitForSeconds(.55f);yield return Shot("08-gratitude");
+            yield return Key(UnityEngine.InputSystem.Key.Enter);yield return new WaitForSeconds(.4f);
+            display.CompleteCurrentLine();yield return null;
+            Check("offer does not reveal purpose",display.SubtitleText.text.Contains("这块白石，你带着。")&&!display.SubtitleText.text.Contains("署"));
             Check("snakes offer stone before pickup", !exit.WhiteStoneReceived && display.SubtitleText.text.Contains("白石"));
             yield return Shot("08-offer");
             DongbaLanguage.Set(DongbaLocale.English,false);yield return null;display.CompleteCurrentLine();yield return null;
-            Check("English offer names Shu and white stone", display.SubtitleText.text.Contains("white stone") && display.SubtitleText.text.Contains("Shu"));
-            yield return Shot("08-offer-en");
+            Check("English offer leaves purpose unspoken", display.SubtitleText.text.Contains("white stone") && !display.SubtitleText.text.Contains("Shu"));
+            yield return new WaitForSeconds(.45f);yield return Shot("08-offer-en");
             DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return null;display.CompleteCurrentLine();yield return Key(UnityEngine.InputSystem.Key.Enter);
             deadline=Time.time+15;
             while(!exit.AwaitingPickup && Time.time<deadline)yield return null;
             yield return new WaitForSeconds(1);
             Check("stone waits on ground and gate remains locked",exit.AwaitingPickup && !exit.WhiteStoneReceived && presentation.Locked && !exit.HasExited);
-            yield return Shot("08-ground");
+            Check("both snakes present during delivery",white.gameObject.activeInHierarchy && black.gameObject.activeInHierarchy);yield return Shot("08-ground");
             if(exit.Gift==null){Application.Quit(1);yield break;}
             Vector3 diff=exit.Gift.position-body.position;
             Check("stops 1.4 units away",Mathf.Abs(new Vector2(diff.x,diff.z).magnitude-1.4f)<.1f);
@@ -314,6 +319,7 @@ namespace Ivan.Puzzle
             Check("snakes bid farewell before opening exit",display.SubtitleText.text.Contains("一路平安") && !exit.CanLeave);
             yield return Shot("08-farewell");
             yield return Key(UnityEngine.InputSystem.Key.Enter);yield return new WaitForSeconds(1);
+            Check("both snakes leave after farewell",!white.gameObject.activeSelf&&!black.gameObject.activeSelf);
             Check("farewell unlocks manual exit",exit.CanLeave&&!presentation.Locked);
             Check("opened path retains a clear exit objective after dialogue", presentation.HintAlpha>.98f && presentation.Instruction.Contains("继续向东"));
             float stoppedX = body.position.x; yield return new WaitForSeconds(1.3f);
