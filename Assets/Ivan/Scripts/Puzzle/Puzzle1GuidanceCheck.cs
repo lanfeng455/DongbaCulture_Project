@@ -284,14 +284,37 @@ namespace Ivan.Puzzle
                 if (!capturedOpening && exit.StoneOpeningProgress > .2f && exit.StoneOpeningProgress < .5f) { capturedOpening = true; yield return Shot("07-stones-opening"); }
                 yield return null;
             }
-            Check("camera reveal opens the gate and visibly moves both original stones", exit != null && exit.ExitReady && !presentation.Locked && exit.UpperStoneTravel > 4f && exit.LowerStoneTravel > 4f);
+            Check("camera reveal opens the gate and visibly moves both original stones", exit != null && exit.ExitReady && presentation.Locked && exit.UpperStoneTravel > 4f && exit.LowerStoneTravel > 4f);
             display.CompleteCurrentLine();yield return null;
-            Check("white stone received and visible", exit.WhiteStoneReceived && GameObject.Find("White stone from the snakes") != null && display.SubtitleText.text.Contains("白石"));
-            Check("opened stones start Gaolequ departure line", exit.DepartureDialogueShown && display.IsPlaying && display.SubtitleText.text.Contains("下一座山"));
-            yield return new WaitForSecondsRealtime(.65f); yield return Shot("08-next-hill-subtitle");
+            Check("snakes offer stone before pickup", !exit.WhiteStoneReceived && display.SubtitleText.text.Contains("白石"));
+            yield return Shot("08-offer");
             DongbaLanguage.Set(DongbaLocale.English,false);yield return null;display.CompleteCurrentLine();yield return null;
-            Check("departure line switches to English", display.SubtitleText.text.Contains("white stone") && display.SubtitleText.text.Contains("next hill"));
-            DongbaLanguage.Set(DongbaLocale.Chinese,false);display.CompleteCurrentLine();yield return null;yield return Key(UnityEngine.InputSystem.Key.Enter);yield return new WaitForSeconds(3.2f);
+            Check("English offer names Shu and white stone", display.SubtitleText.text.Contains("white stone") && display.SubtitleText.text.Contains("Shu"));
+            yield return Shot("08-offer-en");
+            DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return null;display.CompleteCurrentLine();yield return Key(UnityEngine.InputSystem.Key.Enter);
+            deadline=Time.time+15;
+            while(!exit.AwaitingPickup && Time.time<deadline)yield return null;
+            yield return new WaitForSeconds(1);
+            Check("stone waits on ground and gate remains locked",exit.AwaitingPickup && !exit.WhiteStoneReceived && presentation.Locked && !exit.HasExited);
+            yield return Shot("08-ground");
+            if(exit.Gift==null){Application.Quit(1);yield break;}
+            Vector3 diff=exit.Gift.position-body.position;
+            Check("stops 1.4 units away",Mathf.Abs(new Vector2(diff.x,diff.z).magnitude-1.4f)<.1f);
+            deadline=Time.time+3;
+            while(!exit.WhiteStoneReceived && Time.time<deadline){
+                diff=exit.Gift.position-body.position;
+                yield return Key(Mathf.Abs(diff.x)>Mathf.Abs(diff.z)?(diff.x>0?UnityEngine.InputSystem.Key.D:UnityEngine.InputSystem.Key.A):(diff.z>0?UnityEngine.InputSystem.Key.W:UnityEngine.InputSystem.Key.S));
+            }
+            yield return new WaitForSeconds(.45f);
+            display.CompleteCurrentLine();yield return null;
+            Check("walking collects stone before thanks",exit.WhiteStoneReceived && !exit.Gift.gameObject.activeSelf && display.SubtitleText.text.Contains("谢谢") && presentation.Locked);
+            yield return Shot("08-thanks");
+            yield return Key(UnityEngine.InputSystem.Key.Enter);yield return new WaitForSeconds(.3f);
+            display.CompleteCurrentLine();yield return null;
+            Check("snakes bid farewell before opening exit",display.SubtitleText.text.Contains("一路平安") && !exit.CanLeave);
+            yield return Shot("08-farewell");
+            yield return Key(UnityEngine.InputSystem.Key.Enter);yield return new WaitForSeconds(1);
+            Check("farewell unlocks manual exit",exit.CanLeave&&!presentation.Locked);
             Check("opened path retains a clear exit objective after dialogue", presentation.HintAlpha>.98f && presentation.Instruction.Contains("继续向东"));
             float stoppedX = body.position.x; yield return new WaitForSeconds(1.3f);
             Check("standing after solving does not auto-walk or auto-exit", Mathf.Abs(body.position.x-stoppedX) < .1f && exit != null && !exit.HasExited);

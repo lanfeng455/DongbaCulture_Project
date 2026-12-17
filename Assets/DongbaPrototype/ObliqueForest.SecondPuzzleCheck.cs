@@ -40,6 +40,15 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     IEnumerator WalkSolvedPuzzleExitForVerification(PuzzleDirectorBase puzzle,Keyboard keyboard){
         var exit=puzzle.GetComponent<Puzzle1ExitJourney>();if(exit==null)yield break;
         yield return SecondWait(()=>exit.ExitReady,12);
+        yield return SecondAdvance(keyboard,.8f);
+        yield return SecondWait(()=>exit.AwaitingPickup||exit.WhiteStoneReceived,15);
+        if(exit.AwaitingPickup){
+            var actor=FindFirstObjectByType<DioramaPlayerController>().GetComponent<Rigidbody>();
+            var from=actor.position;
+            PutBody(actor,exit.Gift.position);yield return new WaitForFixedUpdate();yield return null;
+            yield return SecondAdvance(keyboard,1.8f);
+            PutBody(actor,from);
+        }
         float deadline=Time.time+9;
         while(exit!=null&&!exit.HasExited&&Time.time<deadline){keyboard.MakeCurrent();InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return null;}
         InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;

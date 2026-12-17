@@ -183,7 +183,14 @@ public partial class ObliqueForest {
                 var puzzle=FindFirstObjectByType<PuzzleDirectorBase>();PreparePuzzleExitForVerification(puzzle);
                 typeof(PuzzleDirectorBase).GetMethod("CompletePuzzle",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(puzzle,null);
                 var exit=puzzle.GetComponent<Puzzle1ExitJourney>();yield return Wait(()=>exit.ExitReady,16);
-                yield return FinishAuthoredDialogue();MRPuzzleInput.TestMove=Vector2.right;yield return Wait(()=>!host.IsBusy,18);MRPuzzleInput.TestMove=Vector2.zero;
+                yield return FinishAuthoredDialogue();
+                yield return Wait(()=>exit.AwaitingPickup,15);
+                if(exit.AwaitingPickup){
+                    var rbGift=actor.GetComponent<Rigidbody>();var beforeGift=rbGift.position;
+                    PutBody(rbGift,exit.Gift.position);yield return new WaitForFixedUpdate();yield return new WaitForSeconds(.3f);
+                    yield return FinishAuthoredDialogue();PutBody(rbGift,beforeGift);
+                }
+                MRPuzzleInput.TestMove=Vector2.right;yield return Wait(()=>!host.IsBusy,18);MRPuzzleInput.TestMove=Vector2.zero;
                 Check(!host.InLevel&&!host.IsBusy,"After solve, controller walks through real exit before return");
             }else{
                 // Existing PC second-puzzle regression exercises actual fruit/grain triggers.

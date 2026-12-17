@@ -27,7 +27,7 @@ namespace Ivan.Puzzle
         int learnedClues, languageRevision = -1, guidancePhaseRevision = -1;
         const int HeightClue = 1, GazeClue = 2;
         public float ExitX => m_exitX;
-        public bool Locked => director != null && (!director.IsCompleted || (exitJourney != null && !exitJourney.ExitReady));
+        public bool Locked => director != null && (!director.IsCompleted || (exitJourney != null && !exitJourney.CanLeave));
         public float HintAlpha => hints == null ? 0 : hints.alpha;
         public string Instruction => instruction == null ? "" : instruction.text;
         public RectTransform HintCard => instruction == null ? null : instruction.transform.parent as RectTransform;
@@ -46,7 +46,8 @@ namespace Ivan.Puzzle
             if (WhiteHome) return zh ? "白蛇已归洞。黑蛇的洞在低处。" : "White is home. Black belongs in the lower cave.";
             return zh ? "黑蛇已归洞。白蛇的洞在高处。" : "Black is home. White belongs in the upper cave.";
         }
-        public bool ExitReady => exitJourney != null && exitJourney.ExitReady && !exitJourney.HasExited;
+        public bool AwaitingPickup => exitJourney != null && exitJourney.AwaitingPickup;
+        public bool ExitReady => exitJourney != null && exitJourney.CanLeave && !exitJourney.HasExited;
 
         sealed class CaveLight
         {
@@ -168,7 +169,7 @@ namespace Ivan.Puzzle
             // Before learning the red-stone clue the newly separated pair makes
             // room for investigation. After solving, the same corner points out
             // the opened route, rather than quietly hiding every instruction.
-            int guidancePhase = director.IsCompleted ? (exitJourney != null && exitJourney.ExitReady && !exitJourney.HasExited ? 2 : 3)
+            int guidancePhase = director.IsCompleted ? (exitJourney != null && exitJourney.CanLeave && !exitJourney.HasExited ? 2 : 3)
                 : OneHome ? (WhiteHome ? 4 : 5) : GazeBroken ? 6
                 : director.HasSplit && (learnedClues & GazeClue) == 0 ? 1 : 0;
             bool shown = (guidancePhase >= 4 || guidancePhase == 1 || guidancePhase == 2 || (guidancePhase == 0 && learnedClues != 0)) && player.transform.position.x >= m_hintStartX &&

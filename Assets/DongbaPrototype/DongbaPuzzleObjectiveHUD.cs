@@ -157,11 +157,14 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
         if (sceneName == "Beat_2_Cleansing_Impurity") {
             tag = zh ? "第一山 · 双蛇" : "HILL I · TWO SNAKES";
             if (beat2 != null && beat2.IsCompleted) {
-                if (beat2.ExitReady) {
+                if (beat2.AwaitingPickup) {
+                    title = zh ? "双蛇赠礼" : "A gift from the snakes";
+                    detail = zh ? "走近白石，收下信物。" : "Walk up to the white stone to collect it.";
+                } else if (beat2.ExitReady) {
                     title = zh ? "前路已开" : "The path is open";
                     detail = zh ? "走到道路尽头，继续向东。" : "Follow the open path east.";
                 } else {
-                    title = zh ? "收下白石" : "White stone received";
+                    title = zh ? "双蛇归洞" : "Home at last";
                     detail = zh ? "双蛇已各归其位。" : "Both snakes have returned to their places.";
                 }
                 return;
