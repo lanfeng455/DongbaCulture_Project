@@ -40,9 +40,10 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         pickupAge=-1;
     }
     bool RestorationOfferingActive=>StoryModeEnabled&&journeyStage==JourneyStage.RestorationOffering;
-    bool RestorationAxePlacing=>RestorationOfferingActive&&restorationAxePlacing;
+    bool RestorationAxePlacing=>RestorationOfferingActive&&(restorationAxePlacing||soulPhase==SoulPhase.Settling);
     bool NearRestorationHearth=>Vector3.Distance(Feet,HearthPosition)<2.25f&&jumpAge<0;
     void ResetRestorationOffering(){
+        ClearSoul();
         openingAxeTaken=false;pickupAge=-1;
         restorationAxePlaced=restorationAxePlacing=false;restorationAxeAge=0;
         if(restorationRestingAxe!=null)Destroy(restorationRestingAxe.gameObject);
@@ -51,6 +52,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     bool TryPlaceRestorationAxe(){
         if(!RestorationOfferingActive)return false;
         if(restorationAxePlacing||restorationAxePlaced||ManualStoryDialogueActive||!NearRestorationHearth)return true;
+        if(soulPhase==SoulPhase.Carried){
+            BeginSoulBurial();
+            return true;
+        }
+        if(soulPhase!=SoulPhase.Resting||Time.frameCount<=soulReleaseFrame)return true;
         // This exact E / X press is the decision. Dialogue skipping never calls it.
         facing=HearthPosition.x<Feet.x?-1:1;heading=Vector3.right*facing;
         CompletePlayerTurnForAttack();attackAge=-1;axe.gameObject.SetActive(false);
@@ -77,6 +83,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         image.color=Color.white;image.sortingOrder=DepthOrder(restorationAxeTo.z);
     }
     void UpdateRestorationOffering(float dt){
+        if(soulPhase==SoulPhase.Settling){TickSoulBurial(dt);return;}
         if(!restorationAxePlacing||restorationRestingAxe==null)return;
         restorationAxeAge+=dt;
         float t=Mathf.Clamp01(restorationAxeAge/.7f),ease=Mathf.SmoothStep(0,1,t);
@@ -90,13 +97,13 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     string PickupPrompt(bool headset)=>headset?N("Right trigger   Pick up the axe","右扳机  拿起斧头"):N("E   Pick up the axe","E  拿起斧头");
     bool RefreshRestorationOfferingPrompt(bool headset,bool allowed){
         if(!RestorationOfferingActive&&!NeedsOpeningAxe)return false;
-        bool visible=allowed&&InterfaceExploring&&NearRestorationHearth&&!restorationAxePlacing;
+        bool visible=allowed&&InterfaceExploring&&NearRestorationHearth&&!RestorationAxePlacing&&!ManualStoryDialogueActive;
         promptPanel.SetActive(visible);selectionRing.gameObject.SetActive(visible&&!photoCapturing);
         if(!visible)return true;
         selectionRing.position=NeedsOpeningAxe?new Vector3(restorationAxeTo.x,HearthPosition.y,restorationAxeTo.z):HearthPosition;
-        if(interactionGlyph!=null)interactionGlyph.sprite=Get("axe_glyph");
+        if(interactionGlyph!=null)interactionGlyph.sprite=NeedsSoulBurial?SoulGlyph:Get("axe_glyph");
         hudPromptTitle.text=N("Beside the hearth","火塘旁");
-        hudPrompt.text=NeedsOpeningAxe?PickupPrompt(headset):headset?N("R trigger   Lay down the axe","右扳机  放下斧头"):N("E   Lay down the axe","E  放下斧头");
+        hudPrompt.text=NeedsSoulBurial?(headset?N("R trigger   Lay Father's soul to rest","右扳机  安葬父亲的魂魄"):N("E   Lay Father's soul to rest","E  安葬父亲的魂魄")):NeedsOpeningAxe?PickupPrompt(headset):headset?N("R trigger   Lay down the axe","右扳机  放下斧头"):N("E   Lay down the axe","E  放下斧头");
         interactionResult.text="";interactionWait.transform.parent.gameObject.SetActive(false);
         return true;
     }

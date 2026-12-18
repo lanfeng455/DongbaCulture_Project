@@ -39,12 +39,13 @@ namespace DongbaPrototype {public partial class ObliqueForest {
                 // If no route is available, use the honest alternative instead of spawning an actor.
                 if(IsRestorationEnding&&Balance<FlourishThreshold-2){narrativeBeat=NarrativeBeat.None;journeyStage=JourneyStage.RestorationPlay;return false;}
                 finaleGatheredAge=VisibleFinaleCircleCount>=6?finaleGatheredAge+dt:0;
+                if(IsRestorationEnding&&soulPhase==SoulPhase.Resting&&(!RestorationReadyToClose||Vector3.Distance(Feet,ForestSpawn)>6f))break;
                 if(narrativeBeatAge>=6f&&(finaleGatheredAge>=2.5f||narrativeBeatAge>=32f)){
                     narrativeBeat=NarrativeBeat.None;narrativeClosingDialogue=true;
                     BeginManualStoryDialogue(RestorationClosingLines(),()=>{narrativeClosingDialogue=false;StartNarrativeBeat(NarrativeBeat.RenewedForest);});
                 }break;
             case NarrativeBeat.RenewedForest:
-                if(narrativeBeatAge>=4.5f)narrativeBeat=NarrativeBeat.None;break;
+                if(narrativeBeatAge>=4.5f){DepartFatherSoul();narrativeBeat=NarrativeBeat.None;}break;
         }
         // Waiting for wildlife is still playable. Keep the existing restoration return routes active.
         return narrativeBeat!=NarrativeBeat.AwaitWildlife;

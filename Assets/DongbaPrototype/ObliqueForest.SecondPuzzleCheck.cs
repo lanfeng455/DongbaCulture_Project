@@ -53,6 +53,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         while(exit!=null&&!exit.HasExited&&Time.time<deadline){keyboard.MakeCurrent();InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return null;}
         InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
     }
+    IEnumerator CaptureSoulShot(string tag){
+        yield return new WaitForEndOfFrame();
+        SecondAssert(playerImage.enabled&&playerImage.isVisible&&!playerImage.forceRenderingOff&&playerImage.sortingOrder==k_reelActorSortingOrder&&playerImage.color.a>.95f,"Gaolequ drawn in front of backdrop at "+tag);
+        DongbaLanguageCapture.Write(cam,SecondCheckFolder+"/"+tag+".png");
+    }
     IEnumerator CheckSecondPuzzle(){
         Application.runInBackground=true;
         Directory.CreateDirectory(SecondCheckFolder);File.WriteAllText(SecondCheckFolder+"/checks.txt","");
@@ -65,9 +70,42 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             Debug.Log("Checking bird chapter jump");
             yield return ResumeStoryChapter(5);
             SecondAssert(string.IsNullOrEmpty(StoryLoadError),"Chapter load: "+StoryLoadError);
-            if(secondChecksPassed)yield return VerifyAddedBeat(true,false,keyboard,SecondAssert,SecondShot);
-            SecondAssert(HomewardReelActive&&homewardLossSpoken&&!storyFatherRoot.gameObject.activeSelf,"Return alone after the farewell");
-            yield return SecondShot("shu-home");
+            if(secondChecksPassed){
+                RescueFatherCutscene.OnVerificationMilestone=tag=>{
+                    if(tag.StartsWith("soul-"))StartCoroutine(CaptureSoulShot(tag));
+                };
+                yield return VerifyAddedBeat(true,false,keyboard,SecondAssert,SecondShot);
+                RescueFatherCutscene.OnVerificationMilestone=null;
+            }
+            SecondAssert(HomewardReelActive&&homewardLossSpoken&&!storyFatherRoot.gameObject.activeSelf&&soulPhase==SoulPhase.Carried&&soulImage!=null&&ManualStoryDialogueActive,"Soul speaks beside Gaolequ without a second reunion");
+            yield return new WaitForSeconds(.5f);
+            yield return CaptureSoulShot("shu-home");
+            var handOffset=soulImage.transform.position-body.position;
+            float span=playerImage.sprite.bounds.size.y*Mathf.Abs(body.localScale.y);
+            SecondAssert(Mathf.Abs(Vector3.Dot(handOffset,cam.transform.up)/span-.44f)<.05f&&Mathf.Abs(Vector3.Dot(handOffset,cam.transform.right)/span+.585f)<.06f,"Soul beside outstretched hand on return scroll");
+            SecondAssert(manualStoryLines.Length==5&&forestSubtitles.PaperSpeakerGlyph!=SoulGlyph,"Son calls first");
+            yield return PressStoryKey(Key.Enter);
+            yield return new WaitForSeconds(.4f);
+            SecondAssert(manualStoryIndex==1&&forestSubtitles.PaperSpeakerGlyph==SoulGlyph,"Father answers with the soul glyph");
+            yield return CaptureSoulShot("soul-answer");
+            SkipCurrentSegment();
+            yield return null;
+            SecondAssert(!ManualStoryDialogueActive&&soulPhase==SoulPhase.Carried&&!HomewardInputLocked,"Skip releases travel without losing soul");
+            float westUntil=Time.realtimeSinceStartup+42;
+            while(HomewardReelActive&&!HomewardForestWalk&&Time.realtimeSinceStartup<westUntil){EndingKeys(Key.A);yield return null;}
+            EndingKeys();yield return null;
+            SecondAssert(HomewardForestWalk&&soulImage!=null&&soulImage.isVisible&&!storyFatherRoot.gameObject.activeSelf,"Soul crosses into forest with Gaolequ "+Feet);
+            DongbaLanguageCapture.Write(cam,SecondCheckFolder+"/soul-walk.png");
+            if(HomewardForestWalk){
+                yield return WalkHomeFromExitForCheck(false,SecondAssert);
+                SecondAssert(IsRestorationEnding,"Reached hearth on foot "+Feet);
+                if(IsRestorationEnding){
+                    yield return AddedWait(()=>ManualStoryDialogueActive,8);
+                    yield return AdvanceHomewardDialoguePC(.5f);
+                    yield return new WaitForSecondsRealtime(.35f);
+                    yield return CheckRestorationOffering(false,SecondAssert);
+                }
+            }
             InputSystem.RemoveDevice(keyboard);Application.Quit(secondChecksPassed?0:1);yield break;
         }
         yield return VerifyOpeningResources();

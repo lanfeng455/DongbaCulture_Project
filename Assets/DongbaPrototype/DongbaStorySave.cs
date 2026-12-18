@@ -7,7 +7,7 @@ namespace DongbaPrototype {
     public int node;
     public string forestJson;
     public float reelProgress,exitZ;
-    public bool hasForestExit;
+    public bool hasForestExit,returningWithSoul;
 }
 [Serializable] public sealed class DongbaStoryProgress {
     public int version=3,recentNode,unlockedMask=1;

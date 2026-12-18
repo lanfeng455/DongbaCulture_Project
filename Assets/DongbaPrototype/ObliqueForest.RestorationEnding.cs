@@ -35,6 +35,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         // Ecological departures and all permanent care/growth/death records remain intact.
         if(!seamlessArrival)player.position=arrival;lastDryPosition=Feet;jumpAge=attackAge=-1;axe.gameObject.SetActive(false);body.localPosition=Vector3.zero;playerImage.forceRenderingOff=false;
         facing=-1;heading=Vector3.right*facing;journeyStage=JourneyStage.RestorationArrival;restorationWildlifeAt=clock+5;notice="";noticeTime=0;
+        soulPhase=SoulPhase.Carried;
         restorationHomeHold=true;
         restorationSeamlessArrival=seamlessArrival;restorationAge=seamlessArrival?1.2f:0;
         storyCurtain=seamlessArrival?0:1;storyCurtainImage.color=new Color(.045f,.035f,.025f,storyCurtain);if(!seamlessArrival)FollowPlayerCamera(100);
@@ -64,8 +65,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             if(!restorationSurveySpoken&&restorationSurveyAge>=1.45f){
                 restorationSurveySpoken=true;
                 facing=restorationClearing.x<Feet.x?-1:1;heading=Vector3.right*facing;
-                var lines=restorationStumps.Count>0?new[]{RestorationArrivalLines[1],RestorationArrivalLines[2],RestorationArrivalLines[3]}:
-                    new[]{"Gaolequ: It's so quiet here.",RestorationArrivalLines[2],"Gaolequ: I'll care for this forest."};
+                var lines=new[]{RestorationArrivalLines[1],RestorationArrivalLines[2]};
                 BeginManualStoryDialogue(lines,()=>journeyStage=JourneyStage.RestorationOffering);
             }
             return true;
@@ -80,10 +80,12 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     }
     bool TryRestoreWildlife(int grown)=>TryRestoreEndingWildlife(grown);
     string RestorationObjective(){
+        if(NeedsSoulBurial)return N("At the hearth, lay Father's soul to rest inside the house","在火塘旁将父亲的魂魄安放进屋");
         if(RestorationOfferingActive)return N("Lay the axe beside the hearth","把斧头放在火塘旁");
         if(journeyStage==JourneyStage.RestorationArrival)return N("Back to the clearing","重返林地");
+        if(narrativeBeat==NarrativeBeat.AwaitWildlife&&Vector3.Distance(Feet,ForestSpawn)>6f)return N("Return to the hearth\nFather is waiting for you.","回到火塘旁\n阿爹还在等你。");
         if(journeyStage==JourneyStage.RestorationComplete)return N("Life is returning\nStay a while. The forest is still growing.","生命归来\n再停一会儿，林子还在生长。");
-        if(RestorationReadyToClose)return N("Return to the hearth\nSee the clearing you have brought back to life.","回到火塘旁\n再看看亲手修复的林地。");
+        if(RestorationReadyToClose)return N("Return to the hearth\nShow Father how the forest has grown.","回到火塘旁\n让阿爹看看，林子又绿了。");
         string key=XRTrackingControlsCamera?N("R trigger","右扳机"):"E";
         int replanted=RestorationLivingReplants,grown=RestorationGrownReplants,required=RestorationRequiredReplants;
         if(replanted<required)return N($"Bring the trees back  {replanted}/{required}\n{key}  Replant the old stumps.",$"让树重新长起来  {replanted}/{required}\n{key}  在原来的树桩旁补种。");

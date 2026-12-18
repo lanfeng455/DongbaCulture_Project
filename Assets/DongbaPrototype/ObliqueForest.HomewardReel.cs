@@ -55,12 +55,14 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         if(afterCaptureCaption!=null)afterCaptureCaption.gameObject.SetActive(false);
         storyNightShade.color=Color.clear;storyCurtainImage.color=Color.clear;
         if(!deferDialogue)BeginManualStoryDialogue(HomewardRescueLines,()=>homewardPhase=HomewardPhase.Walking);
-        if(!preview&&!storySaveLoading)SaveStoryCheckpoint(DongbaStorySave.RestorationNode);
+        if(!preview&&!deferDialogue&&!storySaveLoading)SaveStoryCheckpoint(DongbaStorySave.RestorationNode);
         FollowPlayerCamera(100);
     }
     public void ReturnAfterShu(){
         homewardDialogueDeferred=false;
         CompleteHomewardBank();
+        homewardPhase=HomewardPhase.Intro;
+        soulPhase=SoulPhase.Summoning;
     }
     public void StartDeferredHomewardDialogue(){
         if(!HomewardReelActive||!homewardDialogueDeferred)return;
@@ -68,6 +70,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         BeginManualStoryDialogue(HomewardRescueLines,()=>homewardPhase=HomewardPhase.Walking);
     }
     void ResetHomewardReel(){
+        ClearSoul();
         RestoreCharacterTurnScales();
         if(homewardOriginalFatherInk!=null&&storyFatherImage!=null){
             storyFatherImage.sharedMaterial=homewardOriginalFatherInk;storyFatherImage.color=Color.white;
@@ -92,7 +95,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     void ApplyHomewardPose(){
         if(!HomewardReelActive)return;
         if(HomewardForestVisible){ApplyHomewardBankPose();return;}
-        if(!rescueCutsceneMaskActive&&(homewardLossSpoken||homewardBankFade>=1||HomewardRevealing)){
+        if(soulPhase!=SoulPhase.None||!rescueCutsceneMaskActive&&(homewardLossSpoken||homewardBankFade>=1||HomewardRevealing)){
             if(storyFatherRoot!=null)storyFatherRoot.gameObject.SetActive(false);
         }else{
             storyFatherKnifeImage.enabled=false;storyFatherImage.forceRenderingOff=false;

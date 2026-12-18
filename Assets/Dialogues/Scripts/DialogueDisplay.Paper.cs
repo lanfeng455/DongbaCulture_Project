@@ -21,9 +21,16 @@ public partial class DialogueDisplay {
     public bool ManualContinueVisible=>paperContinue!=null&&paperContinue.gameObject.activeSelf&&m_background.gameObject.activeSelf;
     public RectTransform SubtitlePanel=>m_background!=null?m_background.rectTransform:null;
     internal Sprite PaperSpeakerGlyph=>paperPortrait!=null&&paperPortraitLeaf.gameObject.activeSelf?paperPortrait.sprite:null;
+    Sprite soulPortrait;
+    internal Sprite FatherSoulPortrait {
+        set { if(soulPortrait!=value){soulPortrait=value;paperPortraitSpeaker=null;UpdatePaperPortrait(true);} }
+    }
     Sprite ResolvePaperSpeakerGlyph(string speaker,out Color tint){
         tint=Color.white;string key=(speaker??"").Trim();
         if(key.Length==0)return null;
+        if(soulPortrait!=null)switch(key.ToLowerInvariant()){
+            case "father":case "egaole":case "父亲":case "俄高勒":return soulPortrait;
+        }
         foreach(var binding in m_speakerPortraits){
             if(binding==null)continue;
             bool match=string.Equals(key,binding.speaker?.Trim(),System.StringComparison.OrdinalIgnoreCase);

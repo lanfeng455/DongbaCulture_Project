@@ -81,7 +81,7 @@ namespace DongbaPrototype {public partial class ReelPortalHost {
             forest.BeginHomewardReel(false,true);
             if(afterShu)forest.ReturnAfterShu();
             yield return null;yield return null;
-            if(afterShu)yield return cutscene.RevealSolitaryReturn(forest);
+            if(afterShu)yield return cutscene.CallSoulAndReveal(forest);
             else yield return cutscene.PlayLampsReunionAndReveal(forest);
             InLevel=false;busy=false;entryRoutine=null;resume=null;
             forest.RefreshLanguagePresentation();

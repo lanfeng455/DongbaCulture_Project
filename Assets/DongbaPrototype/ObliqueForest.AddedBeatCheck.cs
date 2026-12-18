@@ -34,6 +34,69 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return AddedWait(()=>s.HasFired,3);check(s.HasFired,"Walking into trigger fires "+name);
         yield return null;yield return FinishAuthoredDialogue();
     }
+    IEnumerator GuidePointer(Mouse mouse,Vector2 location,bool held){
+        InputSystem.QueueStateEvent(mouse,new MouseState{position=location}.WithButton(MouseButton.Left,held));
+        yield return null;yield return null;
+    }
+    IEnumerator VerifyGuide(RescueFatherCutscene guide,Action<bool,string> check,Func<string,IEnumerator> shot){
+        var mouse=Mouse.current??InputSystem.AddDevice<Mouse>();
+        var target=guide.LampScreen(-1);
+        var parking=target+new Vector2(196,-224);
+        yield return GuidePointer(mouse,parking,false);
+        yield return AddedWait(()=>guide.showTime>1.68f,4);
+        check(guide.gathered==0&&!guide.handed,"Opening begins without player input");
+        yield return shot("walk-approach");
+        yield return AddedWait(()=>guide.pushFraction>.36f,7);
+        yield return new WaitForEndOfFrame();
+        Debug.Log($"Demo facing flip {playerImage.flipX} scale {body.lossyScale.x} time {guide.showTime}");
+        check((playerImage.flipX?-1:1)*body.lossyScale.x>0,"First lamp pushed facing right");
+        yield return shot("walk-push");
+        var heldLamp=guide.LampScreen(2);
+        yield return GuidePointer(mouse,heldLamp,true);
+        yield return AddedWait(()=>guide.handed,7);
+        Debug.Log($"Demo approach {guide.firstTravel}, push {guide.firstPush}, max return speed {guide.returnSpeed}");
+        check(guide.firstTravel>1.95f&&guide.firstPush>=2.27f&&guide.returnSpeed<530,"Measured approach, push and return pacing");
+        check(guide.handed&&guide.gathered==1,"Exactly one demonstration lamp");
+        yield return shot("walk-handoff");
+        yield return GuidePointer(mouse,heldLamp,false);
+        yield return new WaitForSeconds(1.1f);
+        check(guide.gathered==1&&Vector2.Distance(guide.LampScreen(2),heldLamp)<24,"Press before handoff cannot push on release");
+        Vector2 old=guide.walker;
+        yield return GuidePointer(mouse,parking+Vector2.left*285,false);
+        yield return new WaitForSeconds(.55f);
+        check(guide.walker.x<old.x-150&&guide.gathered==1,"Hero follows mouse without taking a second lamp");
+        yield return shot("walk-follow");
+        var right=guide.LampScreen(2);
+        yield return GuidePointer(mouse,right,true);
+        yield return GuidePointer(mouse,right+Vector2.down*164,true);
+        yield return GuidePointer(mouse,right+Vector2.down*164,false);
+        yield return new WaitForSeconds(.45f);
+        check(guide.gathered==1&&Vector2.Distance(right,guide.LampScreen(2))<26,"Miss preserves demo and returns unseated lamp");
+        yield return GuidePointer(mouse,right,false);
+        yield return new WaitForSeconds(.72f);
+        for(int j=1;j<=12;j++){
+            yield return GuidePointer(mouse,Vector2.Lerp(right,target,j/12f),false);
+            if(j==7){
+                yield return new WaitForSeconds(.22f);
+                yield return new WaitForEndOfFrame();
+                Debug.Log($"Right facing flip {playerImage.flipX} scale {body.lossyScale.x}");
+                check((playerImage.flipX?-1:1)*body.lossyScale.x<0,"Right lamp pushed facing left");
+                yield return shot("walk-player-push");
+            }
+        }
+        yield return AddedWait(()=>guide.gathered==2,3);
+        check(guide.gathered==2,"Moving mouse inward pushes lamp without a click");
+        yield return shot("walk-two");
+        yield return PressStoryKey(Key.Digit3);
+        check(guide.gathered==2,"Repeated lamp cannot count twice");
+        var top=guide.LampScreen(1);
+        yield return GuidePointer(mouse,top,true);
+        yield return GuidePointer(mouse,Vector2.Lerp(top,target,.58f),true);
+        yield return GuidePointer(mouse,target,true);
+        yield return GuidePointer(mouse,target,false);
+        yield return AddedWait(()=>guide.gathered==3,3);
+        check(guide.gathered==3,"Drag final lamp into ring");
+    }
     IEnumerator VerifyShu(Action<bool,string> check,Func<string,IEnumerator> shot){
         var gate=FindFirstObjectByType<NativeBeatExit>();
         var gifts=gate.Offerings;
@@ -72,9 +135,13 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return new WaitForSeconds(.6f);
         check(conductor!=null&&conductor.PlayingCue(MusicScene.Loss),"Farewell music playing");
         yield return shot("shu-farewell");
-        bool continuous=true;
-        float deadline=Time.realtimeSinceStartup+12;
+        bool continuous=true,playedGuide=false;
+        float deadline=Time.realtimeSinceStartup+55;
         while(reelPortalHost.IsBusy&&Time.realtimeSinceStartup<deadline){
+            if(!playedGuide&&RescueFatherCutscene.Guiding!=null){
+                playedGuide=true;
+                yield return VerifyGuide(RescueFatherCutscene.Guiding,check,shot);
+            }
             continuous&=conductor!=null&&conductor.CurrentCue==MusicScene.Loss;
             yield return null;
         }

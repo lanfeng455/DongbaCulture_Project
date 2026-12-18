@@ -1,5 +1,18 @@
 {
   "entries": [
+    {"id":"soul.home","en":"Gaolequ carried his father's soul back to the hearth.","zh":"高勒趣带着父亲的魂魄，回到了火塘旁。"},
+    {"id":"soul.arrival","en":"Father, we're home.","zh":"阿爹，我们到家了。"},
+    {"id":"soul.hearth","en":"Your place inside is just as you left it.","zh":"屋里，您常坐的地方还给您留着。"},
+    {"id":"soul.listen","en":"Father? Can you hear me?","zh":"父亲？你听得见我吗？"},
+    {"id":"soul.heard","en":"I heard you the first time you called.","zh":"听得见。你喊第一声的时候，爹就听见了。"},
+    {"id":"soul.why","en":"Then why didn't you answer?","zh":"那你怎么一直不应我……"},
+    {"id":"soul.lamps","en":"I couldn't find my way back. Then you lit the lamps.","zh":"爹找不到回来的路。后来，你把灯点亮了。"},
+    {"id":"soul.wait","en":"I'll wait here at home. Go tend the trees we cut down.","zh":"爹就在屋里等你。咱们砍过的那些树，你去照看照看。"},
+    {"id":"soul.peace","en":"You lit the lamps to bring me home. Now the forest is home again, too. I can rest easy, my son.","zh":"儿啊，你点灯接爹回了家。如今，这林子也能让它们安家了。爹放心了。"},
+    {"id":"soul.call","en":"Take me home, my son. I want to rest there.","zh":"儿啊，带我回去吧。我想回到家里安息。"},
+    {"id":"soul.axe","en":"My son, lay down the axe.","zh":"儿啊，把斧头放下吧。"},
+    {"id":"soul.care","en":"Be kind to the forest and all who live in it.","zh":"要善待自然，善待林子里的一草一木、飞鸟走兽。"},
+    {"id":"soul.final","en":"Father, the woods are green again. Rest easy.","zh":"阿爹，林子又绿了。您安心歇着吧。"},
     {
       "id": "speaker.father",
       "en": "Father",

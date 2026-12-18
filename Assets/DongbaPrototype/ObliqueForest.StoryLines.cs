@@ -31,18 +31,17 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         "Gaolequ: The fire's gone cold. I have to find him."
     };
     static readonly string[] RestorationArrivalLines={
-        "His father never made it back. Only Gaolequ returned to the woods.",
-        "Gaolequ: I used to think the forest would always have more to give.",
-        "Gaolequ: If I still hold this axe, I will only take again. I should lay it down by the hearth.",
-        "Gaolequ: First... I'll bring the trees back."
+        "Gaolequ carried his father's soul back to the hearth.",
+        "Gaolequ: Father, we're home.",
+        "Gaolequ: Your place inside is just as you left it."
     };
     // Game adaptation: an intimate farewell, not a quotation or an instruction list.
     static readonly string[] RestorationReflections={
-        "Gaolequ: Father, the woods are green again. Can you see the way home now?",
+        "Gaolequ: Father, the woods are green again. Rest easy.",
         "Gaolequ: Back then, we only counted what we carried home. We never looked at what we left behind.",
         "Gaolequ: Now I know—home was never just the patch of earth by our hearth.",
         "Gaolequ: Trees need years to stand tall. Birds and beasts need a place to stay.",
-        "Gaolequ: Come back tomorrow. I'll be here."
+        "Father: You lit the lamps to bring me home. Now the forest is home again, too. I can rest easy, my son."
     };
     string[] RestorationClosingLines(){
         var lines=new string[RestorationReflections.Length+1];lines[0]=RestorationClosingLine();

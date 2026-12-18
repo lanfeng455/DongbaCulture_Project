@@ -14,6 +14,8 @@ public sealed class NativeBeatExit:MonoBehaviour {
     public StorySequencePlayer Reunion {get; private set;}
     public bool Farewell=>ending!=null&&ending.HasFired;
     GhostDissolve ghost;
+    float soulVowAge;
+    bool soulVowShown;
     internal static MusicScene ShuMusic(){
         foreach(var gate in gates)if(gate!=null&&gate.Offerings!=null){
             if(gate.Farewell)return MusicScene.Loss;
@@ -79,14 +81,28 @@ public sealed class NativeBeatExit:MonoBehaviour {
     public static bool Blocks(Scene scene,Vector3 p,float radius){foreach(var gate in gates)if(gate.configured&&gate.gameObject.scene==scene&&!gate.Ready&&p.x>gate.exitX-radius)return true;return false;}
     void Update(){
         if(!configured||actor==null||HasExited)return;
+        if(soulVowShown){
+            if(DongbaInterface.GameplayBlocked)return;
+            soulVowAge+=Time.deltaTime;
+            if(soulVowAge<3.1f)return;
+            DialogueDisplay.Instance?.HideDialogue();
+            Ready=HasExited=true;
+            ExitReached?.Invoke();
+            return;
+        }
         bool talking=DialogueDisplay.Instance!=null&&DialogueDisplay.Instance.IsPlaying;
         bool running=false;foreach(var seq in sequences)if(seq!=null&&seq.SequenceRunning)running=true;
         if(Offerings!=null){
             if(Farewell&&!running&&!talking){
                 actor.SetStageMovementLock(true);
                 if(ghost!=null&&!ghost.gameObject.activeSelf){
-                    Ready=HasExited=true;
-                    ExitReached?.Invoke();
+                    soulVowShown=true;
+                    var panel=DialogueDisplay.Instance;
+                    if(panel!=null){
+                        panel.SetPaperPresentation(false,false);
+                        panel.PlayBilingualLine("Gaolequ","I can't leave my father's soul here.","我不能让父亲的魂魄留在这里。");
+                        panel.CompleteCurrentLine();
+                    }
                 }
             }
             return;

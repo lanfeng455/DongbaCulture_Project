@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 namespace DongbaPrototype { public partial class ObliqueForest {
     IEnumerator CheckRestorationOffering(bool mr,Action<bool,string> check){
-        check(RestorationOfferingActive&&!ForestCareAvailable&&!ForestDamageAvailable,"Arrival speech ends with care still locked and a personal axe offering required");
+        check(RestorationOfferingActive&&!ForestCareAvailable&&!ForestDamageAvailable,"Arrival ends with peaceful restoration still locked");
         int damage=damageCount,care=careCount;var position=Feet;
         SkipCurrentSegment();SkipCurrentSegment();yield return null;
         check(RestorationOfferingActive&&!restorationAxePlaced&&restorationRestingAxe==null&&!ForestCareAvailable&&Feet==position,"Skipping speech cannot place the axe or unlock repair");
@@ -23,6 +23,34 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         EndingKeys();
         yield return null;yield return null;
         check(NearRestorationHearth,"Player can approach the actual hearth on normal ground");
+        check(NeedsSoulBurial&&soulImage!=null&&soulImage.enabled,"Soul reaches the hearth before any axe prompt");
+#if UNITY_EDITOR
+        if(mr){xrSimX=true;yield return null;yield return null;xrSimX=false;}else
+#endif
+        {yield return PressForestPermissionKey(Key.E);}
+        check(soulPhase==SoulPhase.Settling&&!restorationAxePlacing&&!ForestCareAvailable,"First interaction begins burial only");
+        TryPlaceRestorationAxe();
+        float elapsed=0,minBottom=float.PositiveInfinity;
+        bool captured=false;
+        while(elapsed<1.72f){
+            yield return new WaitForEndOfFrame();
+            elapsed+=Time.deltaTime;
+            minBottom=Mathf.Min(minBottom,soulImage.bounds.min.y);
+            if(!captured&&elapsed>.77f&&!mr&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--restoration-check")>=0){
+                captured=true;
+                DongbaLanguageCapture.Write(cam,"Verification/restoration-ending/soul-settling.png");
+            }
+        }
+        check(minBottom>0,"Soul clears ground throughout settling: "+minBottom);
+        check(soulPhase==SoulPhase.Farewell&&ManualStoryDialogueActive&&manualStoryLines.Length==2&&manualStoryLines[0].StartsWith("Father:"),"Father speaks after burial");
+        if(!mr&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--restoration-check")>=0){
+            DongbaLanguageCapture.Write(cam,"Verification/restoration-ending/father-at-hearth.png");
+        }
+        TryPlaceRestorationAxe();
+        check(!restorationAxePlaced&&!restorationAxePlacing&&!ForestCareAvailable,"Repeated input cannot bypass Father's words");
+        SkipCurrentSegment();yield return null;yield return null;
+        check(soulPhase==SoulPhase.Resting&&!ManualStoryDialogueActive&&!restorationAxePlaced&&!ForestCareAvailable,"Dialogue skip leaves a second decision");
+
 #if UNITY_EDITOR
         if(mr){xrSimX=true;yield return null;yield return null;xrSimX=false;}else
 #endif

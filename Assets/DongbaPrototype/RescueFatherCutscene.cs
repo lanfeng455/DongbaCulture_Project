@@ -13,7 +13,7 @@ namespace DongbaPrototype {
 // 5) Gaolequ emerges in his exact Homeward Scroll position beside Father;
 // 6) Blackout veil and the three lamps fade away, seamlessly revealing the Homeward Scroll underneath
 //    with Father and Gaolequ remaining in the exact same pixels.
-public sealed class RescueFatherCutscene : MonoBehaviour {
+public sealed partial class RescueFatherCutscene : MonoBehaviour {
     static RescueFatherCutscene activeInstance;
     public static bool IsPlaying => activeInstance != null;
 
@@ -164,7 +164,7 @@ public sealed class RescueFatherCutscene : MonoBehaviour {
         blackoutImage.color = new Color(0.024f, 0.019f, 0.015f, 0f);
         blackoutImage.raycastTarget = false;
 
-        if(!solitary){
+        {
         Sprite glowSprite = CreateGlowSprite(128);
         // Dictionary 1773, printed p. 304 (PDF p. 376), main form. The paper border is baked around the scanned ink.
         Sprite lampGlyphSprite = Resources.Load<Sprite>("ApprovedArt/sacred_lamp_1773");
@@ -317,16 +317,6 @@ public sealed class RescueFatherCutscene : MonoBehaviour {
             c.a = 1f;
             blackoutImage.color = c;
         }
-    }
-
-    // The authored farewell has already played. Reveal only the empty path home.
-    public IEnumerator RevealSolitaryReturn(ObliqueForest forest) {
-        for(float t=0;t<1f;t+=StepDt()){
-            masterGroup.alpha=1f-Mathf.SmoothStep(0f,1f,t);
-            yield return null;
-        }
-        masterGroup.alpha=0;
-        Destroy(gameObject);
     }
 
     public IEnumerator PlayLampsReunionAndReveal(ObliqueForest forest) {

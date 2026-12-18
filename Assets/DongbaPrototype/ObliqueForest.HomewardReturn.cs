@@ -41,7 +41,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 if(storyFatherRoot!=null)storyFatherRoot.gameObject.SetActive(false);
             }
         }
-        if(HomewardForestWalk&&homewardLossSpoken&&Vector3.Distance(Feet,ForestSpawn)<1.25f&&jumpAge<0){
+        if(HomewardForestWalk&&homewardLossSpoken&&(Vector3.Distance(Feet,ForestSpawn)<1.25f||Vector3.Distance(Feet,HearthPosition)<1.25f)&&jumpAge<0){
             bool preview=homewardPreview;BeginRestorationEnding(false,true);restorationPreviewRun=preview;
         }
     }

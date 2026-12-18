@@ -76,6 +76,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     string QuietStoryObjective(){
         if(IsRestorationEnding)return RestorationObjective();
         if(HomewardForestWalk)return N("Return to the hearth\nFollow the familiar riverbank home.","回到火塘旁\n沿熟悉的河岸回家。");
+        if(HomewardReelActive&&soulPhase==SoulPhase.Carried)return HomewardForestWalk?N("Return home\nCarry Father’s soul to the hearth.","携魂归家\n带着父亲的魂魄回到火塘旁。"):N("Return home\nCarry Father’s soul west along the scroll.","携魂归家\n带着父亲的魂魄沿卷轴向西走。");
         if(HomewardReelActive)return N("Bring Father home\nWalk west along the scroll together.","携父归家\n沿卷轴向西一起回家。");
         switch(journeyStage){
             case JourneyStage.Hunting:return NeedsOpeningAxe?N("By the hearth","火塘旁")+"\n"+PickupPrompt(XRTrackingControlsCamera):HuntingResourceObjective();

@@ -1,5 +1,5 @@
 Shader "Dongba/ReelPlayerInk" {
-Properties { [PerRendererData] _MainTex("Original glyph",2D)="white" {} _PaperTex("Existing paper texture",2D)="white" {} _GlyphEnvelope("Use original glyph envelope",Range(0,1))=0 _Blend("Reel visibility",Range(0,1))=0 _PaperDecline("Source scene paper state",Range(0,1))=0 _GlyphSize("Glyph dimensions",Vector)=(1.39,1.02,0,0) }
+Properties { [PerRendererData] _MainTex("Original glyph",2D)="white" {} _PaperTex("Existing paper texture",2D)="white" {} _GlyphEnvelope("Use original glyph envelope",Range(0,3))=0 _Blend("Reel visibility",Range(0,1))=0 _PaperDecline("Source scene paper state",Range(0,1))=0 _GlyphSize("Glyph dimensions",Vector)=(1.39,1.02,0,0) }
 SubShader {Tags {"Queue"="Transparent" "RenderType"="Transparent"} Cull Off ZWrite Off Blend SrcAlpha OneMinusSrcAlpha
 Pass {CGPROGRAM
 #pragma vertex vert
@@ -48,7 +48,34 @@ float aa=max(fwidth(d),.0006);return smoothstep(-aa,aa,(inside*2-1)*d+.0011*sin(
 fixed4 glyph(float2 uv){float valid=step(0,uv.x)*step(uv.x,1)*step(0,uv.y)*step(uv.y,1);return tex2D(_MainTex,uv)*valid;}
 float wholePaper(float2 uv){if(_GlyphEnvelope>.5){float envelope=0;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)envelope=max(envelope,glyph(uv+float2(x*.012,y*.007)).a);return smoothstep(.04,.16,envelope);}float inkMargin=0;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)inkMargin=max(inkMargin,glyph(uv+float2(x,y)*_MainTex_TexelSize.xy*2.2).a);return max(paperMask(uv),smoothstep(.06,.18,inkMargin));}
 fixed4 frag(v2f i):SV_Target {
- fixed4 ink=glyph(i.uv);float cut=wholePaper(i.uv);float2 shadowUV=i.uv+float2(-.020,.027);
+ fixed4 ink=glyph(i.uv);if(_GlyphEnvelope>1.5){
+    fixed3 fibre=saturate(tex2D(_PaperTex,i.uv*1.3).rgb+_PaperDecline*(fixed3(.865,.867,.843)-fixed3(.945,.904,.811)));
+    // Separate the printed strokes from the baked lamp-coloured backing.
+    // Average coverage before compositing, so downsampling cannot leak the gold.
+    float2 stepUV=max(fwidth(i.uv)*.36,float2(.006,.008)*_Blend);
+    float2 coverage=0;
+    [unroll] for(int sy=-1;sy<=1;sy++) [unroll] for(int sx=-1;sx<=1;sx++){
+        fixed4 tap=glyph(i.uv+float2(sx,sy)*stepUV);
+        float w=(sx==0?2:1)*(sy==0?2:1)/16.0;
+        coverage+=float2(1-smoothstep(.08,.68,tap.g),1)*tap.a*w;
+    }
+    float backing=max(0,coverage.y-coverage.x)*_Blend;
+    float opacity=coverage.x+backing;
+    fixed3 pigment=fixed3(.012,.009,.006);
+    float3 rgb=(pigment*coverage.x+fibre*backing)/max(opacity,.0001);
+    if(_GlyphEnvelope>2.5){
+        rgb=lerp(ink.rgb,rgb,_Blend);
+        opacity=lerp(ink.a,coverage.y,_Blend);
+    }
+    return fixed4(rgb*i.color.rgb,opacity*i.color.a);
+ }
+ // Recover the density of the small 139 x 102 hero print at scroll scale.
+ if(_GlyphEnvelope<.5 && _Blend>0){
+    float2 px=_MainTex_TexelSize.xy;
+    float nearby=(glyph(i.uv+float2(px.x,0)).a+glyph(i.uv-float2(px.x,0)).a+glyph(i.uv+float2(0,px.y)).a+glyph(i.uv-float2(0,px.y)).a)*.25;
+    ink.a=lerp(ink.a,saturate(ink.a+.52*(ink.a-nearby)),_Blend);
+ }
+ float cut=wholePaper(i.uv);float2 shadowUV=i.uv+float2(-.020,.027);
  float shadow=(wholePaper(shadowUV)*.50+wholePaper(shadowUV+float2(.006,.006))*.25+wholePaper(shadowUV-float2(.006,.006))*.25)*.40;
  float paperAlpha=max(cut,ink.a);float a=lerp(ink.a,max(paperAlpha,shadow),_Blend);
  // Sample exactly the original forest paper, including its ecological paper tint.

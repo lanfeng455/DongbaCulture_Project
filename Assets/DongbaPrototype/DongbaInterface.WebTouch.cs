@@ -27,6 +27,7 @@ public sealed partial class DongbaInterface {
         int layout=1;
         if(ui==null||ui.onTitle||ui.loading)layout=0;
         else if(GameplayBlocked)layout=7;
+        else if(RescueFatherCutscene.Guiding!=null)layout=8; // Touch the lamps directly, without movement controls.
         else if(DialogueAdvanceInput.DialogueActive)layout=2;
         else if(ui.forest!=null&&ui.forest.isActiveAndEnabled&&
             UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="ObliqueForest")

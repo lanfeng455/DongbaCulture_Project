@@ -732,8 +732,13 @@ public partial class DialogueDisplay : MonoBehaviour
             return content;
         }
 
+        // Stage directions still address Egaole by his original actor key.
+        var label = entry.speaker.Trim();
+        if (label.Equals("Egaole", System.StringComparison.OrdinalIgnoreCase) ||
+            label.Equals("Father", System.StringComparison.OrdinalIgnoreCase) ||
+            label == "俄高勒" || label == "父亲") label = "Father";
         string speakerHex = ColorUtility.ToHtmlStringRGB(m_speakerColor);
-        return $"<size=70%><color=#{speakerHex}>{DongbaLanguage.Text(entry.speaker)}</color></size>\n{content}";
+        return $"<size=70%><color=#{speakerHex}>{DongbaLanguage.Text(label)}</color></size>\n{content}";
     }
 
     // Re-render the current line in place. Never restart a segment or replay @ actor commands.

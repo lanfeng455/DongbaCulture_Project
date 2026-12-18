@@ -22,7 +22,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     }
     public bool SaveStoryCheckpoint(int node){
         if(DongbaLocalSave.IsVerificationRun||storySaveLoading||!StoryModeEnabled||node<0||node>=DongbaStorySave.NodeCount)return false;
-        var checkpoint=new DongbaStoryCheckpoint{node=node,forestJson=CaptureForestSaveJson(),
+        var checkpoint=new DongbaStoryCheckpoint{node=node,forestJson=CaptureForestSaveJson(),returningWithSoul=HomewardReelActive&&soulPhase==SoulPhase.Carried,
             reelProgress=JourneyReelProgress,hasForestExit=forestReelExitRecorded,exitZ=forestReelExit.z};
         if(string.IsNullOrEmpty(checkpoint.forestJson))return false;
         bool saved=DongbaStorySave.Record(checkpoint);
@@ -68,7 +68,13 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 forestReelExitRecorded=checkpoint.hasForestExit;forestReelExit=new Vector3(35,0,checkpoint.exitZ);
                 if(node==DongbaStorySave.RestorationNode){
                     journeyStage=JourneyStage.EastJourney;
-                    BeginRestorationEnding(true,false);
+                    if(checkpoint.returningWithSoul){
+                        player.position=new Vector3(JourneyReelStart+checkpoint.reelProgress/JourneyReelPixelsPerUnit,0,0);
+                        journeyReelNextDestination=JourneyDestinations.Length;
+                        BeginHomewardReel(false,true);
+                        ReturnAfterShu();
+                        ReceiveFatherSoul();
+                    }else BeginRestorationEnding(true,false);
                 }else{
                     journeyReelNextDestination=node-1;
                     journeyReelReturnProgress=Mathf.Max(0,checkpoint.reelProgress);

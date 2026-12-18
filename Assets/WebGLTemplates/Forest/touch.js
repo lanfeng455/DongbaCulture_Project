@@ -31,7 +31,7 @@ function installForestTouch(canvas){
   const stick=pad.querySelector('#stick'),nub=stick.firstChild;
   const actions=[
     [4,'跳','Jump','up','156'],[5,'挥斧','Axe','left','16'],[6,'互动','Act','ink','15'],
-    [7,'Ⅱ','Ⅱ','side','1234567'],[8,'EN','中','side lang','01234567'],
+    [7,'Ⅱ','Ⅱ','side','12345678'],[8,'EN','中','side lang','012345678'],
     [9,'继续','Next','ink word','2'],[10,'入画','Edit','word','4']
   ];
   let layout=-1,language=-1,stickId=null,dir=0,taps=0;
