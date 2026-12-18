@@ -13,30 +13,30 @@
 11,Squirrel,@向右看,,松鼠面向玩家,0
 12,松鼠,Fog? What fog?,雾？什么雾？,,1
 13,高勒趣,Right ahead—the whole path's buried in cloud.,就在前头啊，路全被云雾盖住了。,Beat 6 placeholder,1
-14,高勒趣,"Wait... if it's not the fog, what's wrong?",等等……既然不是雾，你在急什么？,,1
+14,高勒趣,"You... don't see the mist? Then what are you looking for?",你……看不见雾？那你在找什么？,,1
 15,松鼠,My pine nuts... Dropped every last one I saved for winter.,松子……过冬攒的松子，一路全掉光了。,,1
 16,松鼠,Could you help me look? Some should still be tucked in the grass.,能帮我找找吗？草丛里应该还落着几颗。,,1
 17,高勒趣,Sure.,好。,Beat 6 placeholder,1
 18,Squirrel,@向左看,,松鼠面向玩家,0
-19,高勒趣,(Can't cross till the mist lifts anyway. Might as well help.),（雾散之前也过不去，顺手帮一把吧。）,Beat 6 placeholder,1
+19,高勒趣,"(More winter stores... I'll check the grass first.)",（又是过冬的口粮……先看看草丛里吧。）,Beat 6 placeholder,1
 20,松鼠,Thank you! Is there—anything I can do for you?,谢谢！有……有什么我能帮你的吗？,Beat 6 placeholder,1
 21,高勒趣,My father's held by Shu on the fifth hill. I'm going to bring him back.,我爹被署关在第五座山。我要去救他。,Beat 6 placeholder,1
-22,高勒趣,"If you know anything about Shu, tell me.",知道署的事，告诉我一点也好。,Beat 6 placeholder,1
-23,松鼠,Shu... Then you must have taken too much from the woods.,署……那你们一定是伤了山林。,Beat 6 placeholder,1
-24,松鼠,"You can't walk in empty-handed. Shu isn't cruel—bring something sacred, and there's still a chance.",想换人，得拿出等价的诚意。署不是无理取闹的神，带着圣物去，还有转机。,,1
-25,高勒趣,I understand. Thank you.,明白了。谢谢你。,,1
+22,高勒趣,"Have you met Shu? I hear he'll know this golden grain.",你见过署吗？听说他认得这金粮。,Beat 6 placeholder,1
+23,松鼠,"Golden grain? Where did you get that?",金粮？你从哪儿弄来的？,Beat 6 placeholder,1
+24,松鼠,"Keep it safe. When you reach Shu, show him the white stone with it.",快收好。到了署跟前，连那块白石也一起拿给他看。,,1
+25,高勒趣,"Both of them... Got it. Thanks.",两样都带上……记住了。多谢。,,1
 26,Squirrel,@移动到47,,松鼠离开,0
 27,Bird,@以2为速度移动,,神鸟入场速度,0
 28,Bird,@移动到63.31,,神鸟从右侧入场,0
 29,Bird,@向左看,,神鸟面向玩家,0
 30,神鸟,"You made it, Gaolequ.",你来了，高勒趣。,Beat 6 placeholder,1
 31,高勒趣,Who are you?,你是谁？,Beat 6 placeholder,1
-32,神鸟,Mortal eyes alone can't pierce this cloud.,只凭凡人的眼，终究看不穿这层雾。,Beat 6 placeholder,1
-33,神鸟,I am the sacred bird of the Dragon King.,我是龙王的神鸟。,Beat 6 placeholder,1
+32,神鸟,"You search the mist for a path. The squirrel searches the grass for pine nuts.",你在雾里找路，松鼠却在草里找松子。,Beat 6 placeholder,1
+33,神鸟,"I am the Dragon King's bird. Borrow my eyes and see the path it sees.",我是龙王的神鸟。借你一双眼，看看它看见的路。,Beat 6 placeholder,1
 34,神鸟,Step closer.,再近些。,Beat 6 placeholder,1
 35,神鸟,Well? What do you see?,如何？,Beat 6 placeholder,1
-36,高勒趣,The mist... I can see past it now.,雾气……能看穿更远的地方了。,Beat 6 placeholder,1
-37,神鸟,Carry my sight with you. Go on.,借你这双眼。往前走吧。,Beat 6 placeholder,1
+36,高勒趣,"...The path was there all along?",……路一直都在？,Beat 6 placeholder,1
+37,神鸟,"Now you see it. Go on.",你看见了。走吧。,Beat 6 placeholder,1
 38,高勒趣,...Thank you.,……多谢。,Beat 6 placeholder,1
 39,高勒趣,The fourth hill.,第四座山了。,Beat 6 placeholder,1
 40,高勒趣,"If the fox was right, Shu's ridge is just beyond this one.",狐狸没说错的话，对面就是署的地界。,Beat 6 placeholder,1

@@ -319,11 +319,11 @@ public partial class ObliqueForest {
     internal void ReceiveFatherSoul(){
         soulPhase=SoulPhase.Carried;
         BeginManualStoryDialogue(new[]{
-            "Gaolequ: Father? Can you hear me?",
+            "Gaolequ: Dad? Can you hear me?",
             "Father: I heard you the first time you called.",
             "Gaolequ: Then why didn't you answer?",
             "Father: I couldn't find my way back. Then you lit the lamps.",
-            "Father: Take me home, my son. I want to rest there."},()=>{
+            "Father: Your turn to lead the way, son. Take me home."},()=>{
             homewardPhase=HomewardPhase.Walking;
         });
         if(!homewardPreview&&!storySaveLoading)SaveStoryCheckpoint(DongbaStorySave.RestorationNode);
@@ -344,7 +344,7 @@ public partial class ObliqueForest {
         soulPhase=SoulPhase.Farewell;
         BeginManualStoryDialogue(new[]{
             "Father: My son, lay down the axe.",
-            "Father: I'll wait here at home. Go tend the trees we cut down."
+            "Father: I'll wait inside. Go see where we cut those trees. Plant some in their place."
         },()=>{
             soulPhase=SoulPhase.Resting;
             soulReleaseFrame=Time.frameCount;

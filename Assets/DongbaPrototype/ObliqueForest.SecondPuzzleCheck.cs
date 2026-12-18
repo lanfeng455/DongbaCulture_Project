@@ -228,7 +228,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             SecondAssert(!root.GetComponent<PushableRock>().IsPushHighlighted,"Delivered food stops being highlighted as a pushable object");
             SecondAssert(display.IsPlaying,"Feeding starts the authored acknowledgement dialogue");
             display.CompleteCurrentLine();yield return SecondAdvance(keyboard,.2f);display.CompleteCurrentLine();yield return null;
-            SecondAssert(display.SubtitleText.text.Contains(i==0?"垫垫肚子":"好心人"),"Correct beast responds to receiving chestnut");
+            SecondAssert(display.SubtitleText.text.Contains(i==0?"够撑一阵子了。算我欠你个人情。":"够了。你小子，心肠不坏。"),"Correct beast responds to receiving chestnut");
             yield return SecondShot("fed-beast-"+i);yield return SecondAdvance(keyboard,1.8f);
         }
         yield return SecondWait(()=>puzzle.IsSolved,12);

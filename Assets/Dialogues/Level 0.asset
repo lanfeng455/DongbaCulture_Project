@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DialogueLibrarySO
   m_entries:
   - speaker: "Gao"
-    content: "You said you'd be right back, Father... Where did you go?"
-    chineseContent: "\u7239\uff0c\u4f60\u8bf4\u62ff\u4e86\u5200\u5c31\u56de\u6765\u2026\u2026\u4eba\u53bb\u54ea\u513f\u4e86\uff1f"
+    content: "Dad!"
+    chineseContent: "\u7239\u2014\u2014\uFF01"
     note: ""
     manualContinue: 0
   - speaker: "Gao"
@@ -29,8 +29,8 @@ MonoBehaviour:
     note: ""
     manualContinue: 0
   - speaker: "Gao"
-    content: "Three days. Someone out here must have seen him."
-    chineseContent: "\u4e09\u5929\u4e86\u2026\u2026\u5c71\u91cc\u603b\u8be5\u6709\u8c01\u89c1\u8fc7\u4ed6\u3002"
+    content: "(All this way and not a single track. Who could I ask?)"
+    chineseContent: "\uFF08\u8FD9\u4E48\u8FDC\u4E86\uFF0C\u8FDE\u4E2A\u811A\u5370\u4E5F\u6CA1\u6709\u3002\u627E\u8C01\u6253\u542C\u6253\u542C\u5462\u2026\u2026\uFF09"
     note: ""
     manualContinue: 0
   - speaker: "Fox"
@@ -94,8 +94,8 @@ MonoBehaviour:
     note: ""
     manualContinue: 0
   - speaker: "Gao"
-    content: "Shu...? We hunted it together\u2014"
-    chineseContent: "\u7f72\u2026\u2026\uff1f\u53ef\u90a3\u662f\u6211\u4eec\u4e00\u8d77\u730e\u7684\u2014\u2014"
+    content: "But I chased it too. Why take just my father?"
+    chineseContent: "\u53EF\u90A3\u5934\u91CE\u732A\u2026\u2026\u6211\u4E5F\u8FFD\u4E86\u3002\u600E\u4E48\u53EA\u6293\u6211\u7239\uFF1F"
     note: ""
     manualContinue: 0
   - speaker: "Fox"
@@ -144,8 +144,8 @@ MonoBehaviour:
     note: ""
     manualContinue: 0
   - speaker: "Gao"
-    content: "White belongs <color=#FFDC88>above</color>. Black belongs <color=#FFDC88>below</color>. I'll remember that."
-    chineseContent: "\u767d\u7684\u5f52<color=#FFDC88>\u9ad8\u5904</color>\uff0c\u9ed1\u7684\u5f52<color=#FFDC88>\u4f4e\u5904</color>\u3002\u8bb0\u4f4f\u8fd9\u53e5\u8bdd\u3002"
+    content: "White up <color=#FFDC88>high</color>, black down <color=#FFDC88>low</color>... That's how he taught me to find my way."
+    chineseContent: "\u767D\u7684\u5F52<color=#FFDC88>\u9AD8\u5904</color>\uFF0C\u9ED1\u7684\u5F52<color=#FFDC88>\u4F4E\u5904</color>\u2026\u2026\u4ED6\u6559\u6211\u8BA4\u8DEF\u7684\u65F6\u5019\uFF0C\u603B\u8FD9\u4E48\u5FF5\u53E8\u3002"
     note: ""
     manualContinue: 0
   - speaker: "Gao"

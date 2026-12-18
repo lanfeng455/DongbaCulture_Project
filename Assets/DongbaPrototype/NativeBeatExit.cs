@@ -100,7 +100,7 @@ public sealed class NativeBeatExit:MonoBehaviour {
                     var panel=DialogueDisplay.Instance;
                     if(panel!=null){
                         panel.SetPaperPresentation(false,false);
-                        panel.PlayBilingualLine("Gaolequ","I can't leave my father's soul here.","我不能让父亲的魂魄留在这里。");
+                        panel.PlayBilingualLine("Gaolequ","Dad! Follow my voice!","爹！听着我的声音，往这边来！");
                         panel.CompleteCurrentLine();
                     }
                 }

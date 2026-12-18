@@ -84,8 +84,8 @@ MonoBehaviour:
     note: Beat 6 placeholder
     manualContinue: 1
   - speaker: "\u9AD8\u52D2\u8DA3"
-    content: "Wait... if it's not the fog, what's wrong?"
-    chineseContent: "\u7b49\u7b49\u2026\u2026\u65e2\u7136\u4e0d\u662f\u96fe\uff0c\u4f60\u5728\u6025\u4ec0\u4e48\uff1f"
+    content: "You... don't see the mist? Then what are you looking for?"
+    chineseContent: "\u4F60\u2026\u2026\u770B\u4E0D\u89C1\u96FE\uFF1F\u90A3\u4F60\u5728\u627E\u4EC0\u4E48\uFF1F"
     note: 
     manualContinue: 1
   - speaker: "\u677E\u9F20"
@@ -109,8 +109,8 @@ MonoBehaviour:
     note: "\u677E\u9F20\u9762\u5411\u73A9\u5BB6"
     manualContinue: 0
   - speaker: "\u9AD8\u52D2\u8DA3"
-    content: "(Can't cross till the mist lifts anyway. Might as well help.)"
-    chineseContent: "\uff08\u96fe\u6563\u4e4b\u524d\u4e5f\u8fc7\u4e0d\u53bb\uff0c\u987a\u624b\u5e2e\u4e00\u628a\u5427\u3002\uff09"
+    content: "(More winter stores... I'll check the grass first.)"
+    chineseContent: "\uFF08\u53C8\u662F\u8FC7\u51AC\u7684\u53E3\u7CAE\u2026\u2026\u5148\u770B\u770B\u8349\u4E1B\u91CC\u5427\u3002\uFF09"
     note: Beat 6 placeholder
     manualContinue: 1
   - speaker: "\u677E\u9F20"
@@ -124,23 +124,23 @@ MonoBehaviour:
     note: Beat 6 placeholder
     manualContinue: 1
   - speaker: "\u9AD8\u52D2\u8DA3"
-    content: "If you know anything about Shu, tell me."
-    chineseContent: "\u77e5\u9053\u7f72\u7684\u4e8b\uff0c\u544a\u8bc9\u6211\u4e00\u70b9\u4e5f\u597d\u3002"
+    content: "Have you met Shu? I hear he'll know this golden grain."
+    chineseContent: "\u4F60\u89C1\u8FC7\u7F72\u5417\uFF1F\u542C\u8BF4\u4ED6\u8BA4\u5F97\u8FD9\u91D1\u7CAE\u3002"
     note: Beat 6 placeholder
     manualContinue: 1
   - speaker: "\u677E\u9F20"
-    content: "Shu... Then you must have taken too much from the woods."
-    chineseContent: "\u7f72\u2026\u2026\u90a3\u4f60\u4eec\u4e00\u5b9a\u662f\u4f24\u4e86\u5c71\u6797\u3002"
+    content: "Golden grain? Where did you get that?"
+    chineseContent: "\u91D1\u7CAE\uFF1F\u4F60\u4ECE\u54EA\u513F\u5F04\u6765\u7684\uFF1F"
     note: Beat 6 placeholder
     manualContinue: 1
   - speaker: "\u677E\u9F20"
-    content: "You can't walk in empty-handed. Shu isn't cruel\u2014bring something sacred, and there's still a chance."
-    chineseContent: "\u60f3\u6362\u4eba\uff0c\u5f97\u62ff\u51fa\u7b49\u4ef7\u7684\u8bda\u610f\u3002\u7f72\u4e0d\u662f\u65e0\u7406\u53d6\u95f9\u7684\u795e\uff0c\u5e26\u7740\u5723\u7269\u53bb\uff0c\u8fd8\u6709\u8f6c\u673a\u3002"
+    content: "Keep it safe. When you reach Shu, show him the white stone with it."
+    chineseContent: "\u5FEB\u6536\u597D\u3002\u5230\u4E86\u7F72\u8DDF\u524D\uFF0C\u8FDE\u90A3\u5757\u767D\u77F3\u4E5F\u4E00\u8D77\u62FF\u7ED9\u4ED6\u770B\u3002"
     note: 
     manualContinue: 1
   - speaker: "\u9AD8\u52D2\u8DA3"
-    content: "I understand. Thank you."
-    chineseContent: "\u660e\u767d\u4e86\u3002\u8c22\u8c22\u4f60\u3002"
+    content: "Both of them... Got it. Thanks."
+    chineseContent: "\u4E24\u6837\u90FD\u5E26\u4E0A\u2026\u2026\u8BB0\u4F4F\u4E86\u3002\u591A\u8C22\u3002"
     note: 
     manualContinue: 1
   - speaker: Squirrel
@@ -174,13 +174,13 @@ MonoBehaviour:
     note: Beat 6 placeholder
     manualContinue: 1
   - speaker: "\u795E\u9E1F"
-    content: "Mortal eyes alone can't pierce this cloud."
-    chineseContent: "\u53ea\u51ed\u51e1\u4eba\u7684\u773c\uff0c\u7ec8\u7a76\u770b\u4e0d\u7a7f\u8fd9\u5c42\u96fe\u3002"
+    content: "You search the mist for a path. The squirrel searches the grass for pine nuts."
+    chineseContent: "\u4F60\u5728\u96FE\u91CC\u627E\u8DEF\uFF0C\u677E\u9F20\u5374\u5728\u8349\u91CC\u627E\u677E\u5B50\u3002"
     note: Beat 6 placeholder
     manualContinue: 1
   - speaker: "\u795E\u9E1F"
-    content: "I am the sacred bird of the Dragon King."
-    chineseContent: "\u6211\u662f\u9f99\u738b\u7684\u795e\u9e1f\u3002"
+    content: "I am the Dragon King's bird. Borrow my eyes and see the path it sees."
+    chineseContent: "\u6211\u662F\u9F99\u738B\u7684\u795E\u9E1F\u3002\u501F\u4F60\u4E00\u53CC\u773C\uFF0C\u770B\u770B\u5B83\u770B\u89C1\u7684\u8DEF\u3002"
     note: Beat 6 placeholder
     manualContinue: 1
   - speaker: "\u795E\u9E1F"
@@ -194,13 +194,13 @@ MonoBehaviour:
     note: Beat 6 placeholder
     manualContinue: 1
   - speaker: "\u9AD8\u52D2\u8DA3"
-    content: "The mist... I can see past it now."
-    chineseContent: "\u96fe\u6c14\u2026\u2026\u80fd\u770b\u7a7f\u66f4\u8fdc\u7684\u5730\u65b9\u4e86\u3002"
+    content: "...The path was there all along?"
+    chineseContent: "\u2026\u2026\u8DEF\u4E00\u76F4\u90FD\u5728\uFF1F"
     note: Beat 6 placeholder
     manualContinue: 1
   - speaker: "\u795E\u9E1F"
-    content: "Carry my sight with you. Go on."
-    chineseContent: "\u501f\u4f60\u8fd9\u53cc\u773c\u3002\u5f80\u524d\u8d70\u5427\u3002"
+    content: "Now you see it. Go on."
+    chineseContent: "\u4F60\u770B\u89C1\u4E86\u3002\u8D70\u5427\u3002"
     note: Beat 6 placeholder
     manualContinue: 1
   - speaker: "\u9AD8\u52D2\u8DA3"

@@ -5,7 +5,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         "Father: The hearth is running low on wood. Barely any meat left, either.",
         "Gaolequ: Into the woods, then?",
         "Father: Bring your axe. We'll cut what we need and see what crosses our path.",
-        "Gaolequ: Let's go while the mist is still thin. We'll be back before dark."
+        "Gaolequ: Then let's hurry. Home before dark, remember?"
     };
     static readonly string[] HuntInvitationLines={
         "Gaolequ: Father—did you see that? That boar was huge.",
@@ -27,21 +27,21 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     static readonly string[] ShuAccusationLines={"Shu: Then the boar in my woods was your doing."};
     const string WaitingNarration="Three days. Three nights.";
     static readonly string[] RealizationLines={
-        "Gaolequ: He said he'd come right back...",
-        "Gaolequ: The fire's gone cold. I have to find him."
+        "Gaolequ: ...Dad?",
+        "Gaolequ: The fire's cold. He said he'd be right back with the knife... I'll go find him."
     };
     static readonly string[] RestorationArrivalLines={
         "Gaolequ carried his father's soul back to the hearth.",
-        "Gaolequ: Father, we're home.",
-        "Gaolequ: Your place inside is just as you left it."
+        "Gaolequ: Dad, we're home.",
+        "Gaolequ: Your usual spot. It's warmer by the fire."
     };
     // Game adaptation: an intimate farewell, not a quotation or an instruction list.
     static readonly string[] RestorationReflections={
-        "Gaolequ: Father, the woods are green again. Rest easy.",
-        "Gaolequ: Back then, we only counted what we carried home. We never looked at what we left behind.",
-        "Gaolequ: Now I know—home was never just the patch of earth by our hearth.",
-        "Gaolequ: Trees need years to stand tall. Birds and beasts need a place to stay.",
-        "Father: You lit the lamps to bring me home. Now the forest is home again, too. I can rest easy, my son."
+        "Gaolequ: Dad, it's green again where we cut those trees.",
+        "Father: Going back into the hills tomorrow?",
+        "Gaolequ: Yes. I'm worried two of the saplings won't take root.",
+        "Gaolequ: I'll check on them and come right back.",
+        "Father: Take your time... Just be home before dark."
     };
     string[] RestorationClosingLines(){
         var lines=new string[RestorationReflections.Length+1];lines[0]=RestorationClosingLine();

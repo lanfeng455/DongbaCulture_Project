@@ -1,8 +1,8 @@
 ﻿Index,Speaker,Content,ChineseContent,Note,Manual
-0,Gao,"You said you'd be right back, Father... Where did you go?",爹，你说拿了刀就回来……人去哪儿了？,,0
+0,Gao,"Dad!",爹——！,,0
 1,Gao,@向左看,,,0
 2,Gao,@等待1秒,,,0
-3,Gao,Three days. Someone out here must have seen him.,三天了……山里总该有谁见过他。,,0
+3,Gao,"(All this way and not a single track. Who could I ask?)",（这么远了，连个脚印也没有。找谁打听打听呢……）,,0
 4,Fox,@向左看,,,0
 5,Fox,@以4为速度移动,,,0
 6,Fox,@移动到-5.31,,,0
@@ -15,7 +15,7 @@
 13,Fox,@等待1秒,,,0
 14,Fox,<color=#FFDC88>Shu</color> took him.,被<color=#FFDC88>署</color>带走了。,,0
 15,Fox,That boar you killed belonged to Shu.,你们杀的那头野猪，是署的。,,0
-16,Gao,Shu...? We hunted it together—,署……？可那是我们一起猎的——,,0
+16,Gao,"But I chased it too. Why take just my father?",可那头野猪……我也追了。怎么只抓我爹？,,0
 17,Fox,@等待1秒,,,0
 18,Fox,He's held on <color=#9876C5>the fifth hill</color>. You've only just reached the first.,人关在<color=#9876C5>第五座山</color>上。你才走到第一座。,,0
 19,Fox,@向右看,,,0
@@ -25,7 +25,7 @@
 23,Fox,@隐藏,,,0
 24,Gao,Gone...,不见了……,,0
 25,Gao,"Father used to say: south slopes take the sun, north valleys hold the shade.",爹常说，南坡见日，北谷藏阴。,,0
-26,Gao,White belongs <color=#FFDC88>above</color>. Black belongs <color=#FFDC88>below</color>. I'll remember that.,白的归<color=#FFDC88>高处</color>，黑的归<color=#FFDC88>低处</color>。记住这句话。,,0
+26,Gao,"White up <color=#FFDC88>high</color>, black down <color=#FFDC88>low</color>... That's how he taught me to find my way.",白的归<color=#FFDC88>高处</color>，黑的归<color=#FFDC88>低处</color>……他教我认路的时候，总这么念叨。,,0
 27,Gao,"Two snakes, coiled tight across the path...",两条蛇死死缠在一起，路走不通……,,0
 28,Gao,Hey—could you let me through?,喂……能借个道吗？,,0
 29,Snakes,Hiss... hiss...,嘶……嘶……,,0

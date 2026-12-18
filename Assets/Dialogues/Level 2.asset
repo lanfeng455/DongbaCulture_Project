@@ -29,7 +29,7 @@ MonoBehaviour:
     note: ""
     manualContinue: 1
   - speaker: "\u9ed1\u718a"
-    content: "Look at those chestnuts up there. Just one would keep my cub going."
+    content: "See that big chestnut up there? Even a piece would keep my cub going."
     chineseContent: "\u77a7\u77a7\u6811\u4e0a\u90a3\u9897\u5927\u677f\u6817\u3002\u54ea\u6015\u5206\u5230\u4e00\u70b9\uff0c\u6211\u7684\u5e7c\u5d3d\u4e5f\u80fd\u6491\u8fc7\u53bb\u3002"
     note: ""
     manualContinue: 1
@@ -54,8 +54,8 @@ MonoBehaviour:
     note: ""
     manualContinue: 1
   - speaker: "\u9ad8\u52d2\u8da3"
-    content: "(There has to be a way they can both have a share.)"
-    chineseContent: "\uff08\u5f97\u60f3\u4e2a\u6cd5\u5b50\uff0c\u8ba9\u4e24\u8fb9\u90fd\u80fd\u5206\u5230\u3002\uff09"
+    content: "(Both have young to feed. Get it down and they'll still fight over it.)"
+    chineseContent: "\uFF08\u4E24\u8FB9\u90FD\u6709\u5D3D\u3002\u53EA\u6458\u4E0B\u6765\uFF0C\u6015\u662F\u8FD8\u5F97\u5435\u3002\uFF09"
     note: ""
     manualContinue: 1
   - speaker: "\u9ad8\u52d2\u8da3"
@@ -64,8 +64,8 @@ MonoBehaviour:
     note: ""
     manualContinue: 0
   - speaker: "\u9ad8\u52d2\u8da3"
-    content: "(A clean split. Two halves\u2014not for taking, just to share.)"
-    chineseContent: "\uff08\u4e00\u65a7\u5288\u6210\u4e24\u534a\u2014\u2014\u8fd9\u4e00\u56de\uff0c\u4e0d\u662f\u4e3a\u4e86\u593a\uff0c\u662f\u4e3a\u4e86\u5206\u3002\uff09"
+    content: "(Half each. That's settled it, I hope.)"
+    chineseContent: "\uFF08\u4E00\u8FB9\u4E00\u534A\u3002\u8FD9\u4E0B\u603B\u4E0D\u7528\u4E89\u4E86\u5427\uFF1F\uFF09"
     note: ""
     manualContinue: 1
   - speaker: "\u9ad8\u52d2\u8da3"
@@ -139,8 +139,8 @@ MonoBehaviour:
     note: ""
     manualContinue: 1
   - speaker: "\u767d\u91ce\u732a"
-    content: "Show it to him when you get there. Might soften his gaze."
-    chineseContent: "\u89c1\u4e86\u7f72\uff0c\u4eae\u7ed9\u4ed6\u770b\u3002\u5174\u8bb8\u80fd\u8ba9\u4ed6\u677e\u53e3\u3002"
+    content: "Show it to Shu. If he asks, tell him I gave it to you."
+    chineseContent: "\u89C1\u4E86\u7F72\uFF0C\u5C31\u7ED9\u4ED6\u770B\u770B\u3002\u4ED6\u8981\u662F\u95EE\u8D77\uFF0C\u4F60\u5C31\u8BF4\u662F\u6211\u7ED9\u7684\u3002"
     note: ""
     manualContinue: 1
   - speaker: "\u9ad8\u52d2\u8da3"

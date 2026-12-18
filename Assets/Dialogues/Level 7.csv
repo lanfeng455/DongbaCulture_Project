@@ -1,46 +1,46 @@
 Index,Speaker,Content,ChineseContent,Note,Manual
-0,Gao,The hearth atop the fifth hill... This must be Shu's home.,（登上第五座山的山头，就是一处火塘，这里应该是署的地盘没错了。）,,1
-1,Gao,I can feel it. Father is waiting just ahead.,（我能感觉到，父亲就在不远处等着我。）,,1
-2,Gao,It's so dark. I'd better head for the light.,（不过，这里好暗啊。还是先到光亮的地方吧。）,,1
+0,Gao,"The fifth hill... At last.",第五座山……总算到了。,,1
+1,Gao,"(I can see the path now. Where's Dad?)",（路看得清了，爹呢？）,,1
+2,Gao,"Firelight over there. I'll take a look.",那边有火光。过去瞧瞧。,,1
 3,Gao,@向左看,,,,,
 4,Gao,@向右看,,,,,
-5,Gao,Is the roof leaking?,这屋子漏水吗？,,1
-6,Gao,No! Those are Father's tears!,不对！这分明是我父亲在哭！,,1
-7,Gao,They've tied you up here. How you must have suffered!,竟然把您绑在这样的地方，让您遭受这样的待遇！,,1
-8,Shu,Gaolequ! What brings you here?,高勒趣！你来干什么！,,1
+5,Gao,"Drip, drip... Is the roof leaking?",滴答，滴答……哪儿在漏水？,,1
+6,Gao,"Dad? Is that you crying?",爹？爹，是你在哭？,,1
+7,Gao,"Who strung you up over the fire? I'll get you down!",谁把你吊在火塘上了？我这就解开！,,1
+8,Shu,"Gaolequ. Who gave you leave to do that?",高勒趣。谁让你解的？,,1
 9,Shu,@以5为速度移动到47.6,,,,,
 10,Gao,@向左看,,,,,
-11,Gao,I've come for my father. You took him away.,我来找我被抓走的父亲。,,1
-12,Gao,Surely he has suffered enough. Please...,我想，他也已经受尽了责罚。就请你……,,1
-13,Shu,You killed ninety muntjacs and water deer in my forest. Seventy bears and wild boars. Whole flocks of pheasants...,你们捕杀了我林子里的九十只麂子和獐子，七十只老熊和野猪，还有那些成群的野鸡……,,1
-14,Shu,I showed you mercy when I left you behind. Would you like to hang above the hearth beside him?,当初不把你一起抓来，已经是我最大的仁慈了。还是，你想跟你父亲一起挂在火塘上面？,,1
+11,Gao,"You're Shu? I chased that boar too.",你就是署？那天追野猪的，还有我。,,1
+12,Gao,"Why did you take just my father?",你要抓，怎么只抓我爹一个？,,1
+13,Shu,"One? Ninety deer. Seventy bears and boars. Can you even count the pheasants you took?",一头？九十只麂子和獐子，七十只熊和野猪。成群的野鸡，你们还数得清吗？,,1
+14,Shu,"I spared you. Have you come to hang beside him?",我放过了你。怎么，你也想上去陪他？,,1
 15,Gao,@向右看,,,,,
-16,Gao,Keep him then! But when your snakes and parrots were fighting to the death I made peace between them. I spared their lives.,不给就算了！不过你要知道，在你家的蛇与鹦鹉彼此你死我活地争斗的时候，是我去调和劝解，才避免了流血死亡。,,1
-17,Gao,And when your squirrels and boars and bears had no food for winter I helped them survive.,在你家的松鼠、野猪和老熊找不到过冬的粮食时，也是我费劲去帮助它们，才让它们能够顺利活下来。,,1
-18,Gao,You doubt me? Surely you know the white stone and golden grain they gave me!,你若不信。它们赠与我的白石与金粮，你总该认得！,,1
+16,Gao,"...I've come to take him home.",……我来接他回去。,,1
+17,Gao,"Someone told me to show you these two things.",有人说，见了你，得把这两样东西拿出来。,,1
+18,Gao,"A white stone and golden grain. Do you know them?",白石，还有金粮。你认得吗？,,1
 19,Shu,...,……,,1
-20,Shu,Can this be true?,（竟然如此吗……）,,1
-21,Shu,Gaolequ. Kindness deserves kindness.,高勒趣，好心有好报。,,1
-22,Shu,You've done so much for us. The creatures of the forest are in your debt. I will repay you.,既然你替我们做了这么多好事，既然自然的生灵们因你而受益，那我也不会让你的付出白费。,,1
-23,Shu,Ask for anything. It shall be yours.,你要什么，我就给你什么。,,1
-24,Gao,All I ask is that you let my father go.,我什么都不要，只要你能放走我的父亲。,,1
-25,Shu,So be it.,当然可以。,,1
-26,Gao,Shu... is gone.,署神……消失了。,,1
-27,Gao,I'd better help Father down. After so long up there he can barely walk.,（还是先去接父亲要紧。他被吊了这么久，估计走路都不利索。）,,1
-28,Egaole,How have the animals and crops fared since I left?,自从我走后，动物和作物，可还好？,,1
-29,Gao,Not a single lamb has been born. Not one chick has hatched. Even the turnips that grew so well have rotted in the fields!,自从您走了以后，好羊没有繁殖一只小羊羔，好鸡也孵不出一只小鸡来。就连那茂盛的蔓菁，也全烂在地里了！,,1
-30,Egaole,What an ill omen.,这真是不祥啊。,,1
-31,Gao,But it's all over now!,不过没关系，都过去了！,,1
-32,Gao,Let's hurry home!,我们赶紧回去吧！,,1
+20,Shu,"I know this grain. What did you trade them for it?",这金粮，我认得。你又拿什么跟它们换的？,,1
+21,Gao,"Nothing. I just helped them split a chestnut.",没换。我就帮着分了颗板栗。,,1
+22,Shu,"...Split it? Of all the times you two came into my hills, this is the first I've heard of anyone getting a share.",……分了？你们父子进我的山，倒是头一回听说有谁分到东西。,,1
+23,Shu,"Gaolequ, what if I let only one of you go?",高勒趣，要是我只肯放一个人走呢？,,1
+24,Gao,"Then let my father go.",那就放我爹走。,,1
+25,Shu,"...Go on. How will he walk without you to lean on?",……去吧。你不扶着他，他怎么走？,,1
+26,Gao,"Where's Shu? ...Gone.",署呢？……走了。,,1
+27,Gao,"Dad, put your arm around my shoulders.",爹，把胳膊搭我肩上。,,1
+28,Egaole,"Son, how are things at home? Any new lambs?",儿啊，家里呢？羊圈里添小羊了没？,,1
+29,Gao,"Not one. No chicks either. And the turnips... they've all rotted in the ground.",一只也没添。鸡也没孵出小鸡来。地里的蔓菁……全烂了。,,1
+30,Egaole,"Even the turnips...",连蔓菁也……,,1
+31,Gao,"We'll sow more when we get back.",回去咱们再种。,,1
+32,Gao,"Come on, Dad. Take my arm.",走，爹。我扶你。,,1
 33,Gao,@等待0.5秒,,,,,
 34,Gao,@移动到35.9,,,,,
 35,Gao,@向右看,,,,,
 36,Gao,@移动到36.9,,,,,
 37,Gao,@等待0.3秒,,,,,
-38,Gao,Father? Why have you stopped? Can you still walk?,父亲，您怎么停下了？您还走得动路吗？,,1
-39,Egaole,My son... I've been captive so long that my soul has slipped away. Only an empty body remains.,儿啊，被抓来太久，我的魂竟然已经消失了。现在的我，只是一具行尸走肉啊。,,1
-40,Gao,After all it took to free you... must I lose you again?,啊，好不容易救出了您，您却依然要离我而去吗？,,1
-41,Egaole,Who can know what lies ahead? To see you once more before I fade is happiness enough.,世事难料。在彻底消散前还能看到你，就已经让我很幸福了。,,1
-42,Egaole,I upset the balance of nature and angered Shu. I knew when I arrived that I deserved this punishment. But...,我破坏了自然的秩序，触怒了署神。从刚到这里的时候，我就什么都明白了——这是我应得的惩罚，只是……,,1
-43,Egaole,My soul lies scattered and restless. Please find the pieces and guide them home...,如今，我的灵魂散落在各处，不得安宁。请你去找到它们、引导它们，最后让我魂归故里吧……,,1
-44,Gao,...,……,,1
+38,Gao,"Dad? Why did you stop? Do your legs still hurt?",爹？怎么不走了？腿还疼？,,1
+39,Egaole,"Slow down, son. My soul is scattered across the hills. It can't keep up.",儿啊，你慢些。爹的魂散在山里了，跟不上咱们。,,1
+40,Gao,"Then we'll wait. I waited three days when you went back for your knife.",那就等一等。你去拿刀那回，我也等了你三天呢。,,1
+41,Egaole,"...And I told you to wait by the fire.",……爹还叫你在火塘边等着。,,1
+42,Egaole,"Don't wait this time. Remember how I found you when you got lost in the hills as a boy?",这回别等了。你还记得，小时候在山里走散了，爹怎么找你的？,,1
+43,Egaole,"I called and called. Your turn now, son. Call my scattered soul home.",一声一声地喊。儿啊，这回你喊爹，把爹散了的魂领回家。,,1
+44,Gao,"Dad!",爹——！,,1
