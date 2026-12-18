@@ -40,22 +40,22 @@ MonoBehaviour:
     manualContinue: 0
   - speaker: Gao
     content: "Drip, drip... Is the roof leaking?"
-    chineseContent: "\u6EF4\u7B54\uFF0C\u6EF4\u7B54\u2026\u2026\u54EA\u513F\u5728\u6F0F\u6C34\uFF1F"
+    chineseContent: "\u6EF4\u7B54\uFF0C\u6EF4\u7B54\u2026\u2026\u5C4B\u9876\u6F0F\u96E8\u4E86\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "Dad? Is that you crying?"
-    chineseContent: "\u7239\uFF1F\u7239\uFF0C\u662F\u4F60\u5728\u54ED\uFF1F"
+    content: "...Dad? Why are you crying?"
+    chineseContent: "\u2026\u2026\u7239\uFF1F\u4F60\u600E\u4E48\u54ED\u4E86\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "Who strung you up over the fire? I'll get you down!"
-    chineseContent: "\u8C01\u628A\u4F60\u540A\u5728\u706B\u5858\u4E0A\u4E86\uFF1F\u6211\u8FD9\u5C31\u89E3\u5F00\uFF01"
+    content: "Hold on, Dad. I'll get you down."
+    chineseContent: "\u7239\uFF0C\u5FCD\u4E00\u5FCD\u3002\u6211\u8FD9\u5C31\u7ED9\u4F60\u89E3\u5F00\u3002"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "Gaolequ. Who gave you leave to do that?"
-    chineseContent: "\u9AD8\u52D2\u8DA3\u3002\u8C01\u8BA9\u4F60\u89E3\u7684\uFF1F"
+    content: "Gaolequ. Do you think you can undo that knot?"
+    chineseContent: "\u9AD8\u52D2\u8DA3\u3002\u90A3\u7EF3\u5B50\uFF0C\u4F60\u89E3\u5F97\u5F00\u5417\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Shu
@@ -69,23 +69,23 @@ MonoBehaviour:
     note: 
     manualContinue: 0
   - speaker: Gao
-    content: "You're Shu? I chased that boar too."
-    chineseContent: "\u4F60\u5C31\u662F\u7F72\uFF1F\u90A3\u5929\u8FFD\u91CE\u732A\u7684\uFF0C\u8FD8\u6709\u6211\u3002"
+    content: "You're Shu? My father and I hunted that boar together."
+    chineseContent: "\u4F60\u5C31\u662F\u7F72\uFF1F\u90A3\u5934\u91CE\u732A\uFF0C\u662F\u6211\u8DDF\u7239\u4E00\u8D77\u730E\u7684\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "Why did you take just my father?"
-    chineseContent: "\u4F60\u8981\u6293\uFF0C\u600E\u4E48\u53EA\u6293\u6211\u7239\u4E00\u4E2A\uFF1F"
+    content: "If you mean to settle accounts, I owe you my share."
+    chineseContent: "\u8981\u7B97\u8FD9\u7B14\u8D26\uFF0C\u4E5F\u5F97\u7B97\u4E0A\u6211\u3002"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "One? Ninety deer. Seventy bears and boars. Can you even count the pheasants you took?"
-    chineseContent: "\u4E00\u5934\uFF1F\u4E5D\u5341\u53EA\u9E82\u5B50\u548C\u7350\u5B50\uFF0C\u4E03\u5341\u53EA\u718A\u548C\u91CE\u732A\u3002\u6210\u7FA4\u7684\u91CE\u9E21\uFF0C\u4F60\u4EEC\u8FD8\u6570\u5F97\u6E05\u5417\uFF1F"
+    content: "You remember just the one? Ninety deer. Seventy bears and boars. And flock after flock of pheasants..."
+    chineseContent: "\u4F60\u53EA\u8BB0\u5F97\u90A3\u4E00\u5934\uFF1F\u4E5D\u5341\u53EA\u9E82\u5B50\u548C\u7350\u5B50\uFF0C\u4E03\u5341\u53EA\u718A\u548C\u91CE\u732A\u3002\u8FD8\u6709\u90A3\u4E00\u7FA4\u7FA4\u7684\u91CE\u9E21\u2026\u2026"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "I spared you. Have you come to hang beside him?"
-    chineseContent: "\u6211\u653E\u8FC7\u4E86\u4F60\u3002\u600E\u4E48\uFF0C\u4F60\u4E5F\u60F3\u4E0A\u53BB\u966A\u4ED6\uFF1F"
+    content: "And your share will settle all that?"
+    chineseContent: "\u7B97\u4E0A\u4F60\uFF0C\u5C31\u8FD8\u5F97\u6E05\u4E86\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Gao
@@ -94,18 +94,18 @@ MonoBehaviour:
     note: 
     manualContinue: 0
   - speaker: Gao
-    content: "...I've come to take him home."
-    chineseContent: "\u2026\u2026\u6211\u6765\u63A5\u4ED6\u56DE\u53BB\u3002"
+    content: "...No."
+    chineseContent: "\u2026\u2026\u8FD8\u4E0D\u6E05\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "Someone told me to show you these two things."
-    chineseContent: "\u6709\u4EBA\u8BF4\uFF0C\u89C1\u4E86\u4F60\uFF0C\u5F97\u628A\u8FD9\u4E24\u6837\u4E1C\u897F\u62FF\u51FA\u6765\u3002"
+    content: "But when the bear and the boar heard I was coming to see you, they insisted I bring this golden grain."
+    chineseContent: "\u53EF\u5C71\u91CC\u7684\u9ED1\u718A\u548C\u767D\u732A\uFF0C\u542C\u8BF4\u6211\u8981\u6765\u627E\u4F60\uFF0C\u975E\u53EB\u6211\u5E26\u4E0A\u8FD9\u91D1\u7CAE\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "A white stone and golden grain. Do you know them?"
-    chineseContent: "\u767D\u77F3\uFF0C\u8FD8\u6709\u91D1\u7CAE\u3002\u4F60\u8BA4\u5F97\u5417\uFF1F"
+    content: "And look. I brought this white stone too."
+    chineseContent: "\u8FD8\u6709\u8FD9\u5757\u767D\u77F3\u3002\u4F60\u770B\u770B\u3002"
     note: 
     manualContinue: 1
   - speaker: Shu
@@ -114,38 +114,38 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "I know this grain. What did you trade them for it?"
-    chineseContent: "\u8FD9\u91D1\u7CAE\uFF0C\u6211\u8BA4\u5F97\u3002\u4F60\u53C8\u62FF\u4EC0\u4E48\u8DDF\u5B83\u4EEC\u6362\u7684\uFF1F"
+    content: "A white stone... And the very grain I gave them. What made them part with it?"
+    chineseContent: "\u767D\u77F3\u2026\u2026\u8FD9\u91D1\u7CAE\uFF0C\u8FD8\u662F\u6211\u4EB2\u624B\u8D50\u4E0B\u7684\u3002\u5B83\u4EEC\u600E\u4E48\u820D\u5F97\u7ED9\u4F60\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "Nothing. I just helped them split a chestnut."
-    chineseContent: "\u6CA1\u6362\u3002\u6211\u5C31\u5E2E\u7740\u5206\u4E86\u9897\u677F\u6817\u3002"
+    content: "I just split a chestnut between them. They both had hungry little ones."
+    chineseContent: "\u6211\u5C31\u5E2E\u5B83\u4EEC\u5206\u4E86\u9897\u677F\u6817\u3002\u4E24\u5BB6\u7684\u5D3D\u90FD\u997F\u7740\u5462\u3002"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "...Split it? Of all the times you two came into my hills, this is the first I've heard of anyone getting a share."
-    chineseContent: "\u2026\u2026\u5206\u4E86\uFF1F\u4F60\u4EEC\u7236\u5B50\u8FDB\u6211\u7684\u5C71\uFF0C\u5012\u662F\u5934\u4E00\u56DE\u542C\u8BF4\u6709\u8C01\u5206\u5230\u4E1C\u897F\u3002"
+    content: "One chestnut... And here they are, pleading your case with my own grain."
+    chineseContent: "\u4E00\u9897\u677F\u6817\u2026\u2026\u5B83\u4EEC\u5012\u80AF\u62FF\u6211\u7684\u91D1\u7CAE\u6765\u66FF\u4F60\u6C42\u60C5\u3002"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "Gaolequ, what if I let only one of you go?"
-    chineseContent: "\u9AD8\u52D2\u8DA3\uFF0C\u8981\u662F\u6211\u53EA\u80AF\u653E\u4E00\u4E2A\u4EBA\u8D70\u5462\uFF1F"
+    content: "Gaolequ, you offered to pay your share. Will you stay here in your father's place?"
+    chineseContent: "\u9AD8\u52D2\u8DA3\uFF0C\u4F60\u65B9\u624D\u8BF4\uFF0C\u7B97\u4E0A\u4F60\u3002\u90A3\u4F60\u7559\u4E0B\uFF0C\u8BA9\u4F60\u7239\u8D70\uFF0C\u6210\u5417\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "Then let my father go."
-    chineseContent: "\u90A3\u5C31\u653E\u6211\u7239\u8D70\u3002"
+    content: "Yes. I'll stay. Just let him down first."
+    chineseContent: "\u6210\u3002\u6211\u7559\u4E0B\u3002\u4F60\u5148\u653E\u4ED6\u4E0B\u6765\u3002"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "...Go on. How will he walk without you to lean on?"
-    chineseContent: "\u2026\u2026\u53BB\u5427\u3002\u4F60\u4E0D\u6276\u7740\u4ED6\uFF0C\u4ED6\u600E\u4E48\u8D70\uFF1F"
+    content: "...Untie him. It's a long way home. How will he manage without you to lean on?"
+    chineseContent: "\u2026\u2026\u89E3\u5F00\u5427\u3002\u5C71\u8DEF\u90A3\u4E48\u8FDC\uFF0C\u4F60\u4E0D\u6276\u7740\u4ED6\uFF0C\u4ED6\u600E\u4E48\u8D70\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "Where's Shu? ...Gone."
-    chineseContent: "\u7F72\u5462\uFF1F\u2026\u2026\u8D70\u4E86\u3002"
+    content: "...Thank you."
+    chineseContent: "\u2026\u2026\u591A\u8C22\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao

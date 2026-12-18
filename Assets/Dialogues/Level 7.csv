@@ -4,28 +4,28 @@ Index,Speaker,Content,ChineseContent,Note,Manual
 2,Gao,"Firelight over there. I'll take a look.",那边有火光。过去瞧瞧。,,1
 3,Gao,@向左看,,,,,
 4,Gao,@向右看,,,,,
-5,Gao,"Drip, drip... Is the roof leaking?",滴答，滴答……哪儿在漏水？,,1
-6,Gao,"Dad? Is that you crying?",爹？爹，是你在哭？,,1
-7,Gao,"Who strung you up over the fire? I'll get you down!",谁把你吊在火塘上了？我这就解开！,,1
-8,Shu,"Gaolequ. Who gave you leave to do that?",高勒趣。谁让你解的？,,1
+5,Gao,"Drip, drip... Is the roof leaking?",滴答，滴答……屋顶漏雨了？,,1
+6,Gao,"...Dad? Why are you crying?",……爹？你怎么哭了？,,1
+7,Gao,"Hold on, Dad. I'll get you down.",爹，忍一忍。我这就给你解开。,,1
+8,Shu,"Gaolequ. Do you think you can undo that knot?",高勒趣。那绳子，你解得开吗？,,1
 9,Shu,@以5为速度移动到47.6,,,,,
 10,Gao,@向左看,,,,,
-11,Gao,"You're Shu? I chased that boar too.",你就是署？那天追野猪的，还有我。,,1
-12,Gao,"Why did you take just my father?",你要抓，怎么只抓我爹一个？,,1
-13,Shu,"One? Ninety deer. Seventy bears and boars. Can you even count the pheasants you took?",一头？九十只麂子和獐子，七十只熊和野猪。成群的野鸡，你们还数得清吗？,,1
-14,Shu,"I spared you. Have you come to hang beside him?",我放过了你。怎么，你也想上去陪他？,,1
+11,Gao,"You're Shu? My father and I hunted that boar together.",你就是署？那头野猪，是我跟爹一起猎的。,,1
+12,Gao,"If you mean to settle accounts, I owe you my share.",要算这笔账，也得算上我。,,1
+13,Shu,"You remember just the one? Ninety deer. Seventy bears and boars. And flock after flock of pheasants...",你只记得那一头？九十只麂子和獐子，七十只熊和野猪。还有那一群群的野鸡……,,1
+14,Shu,"And your share will settle all that?",算上你，就还得清了？,,1
 15,Gao,@向右看,,,,,
-16,Gao,"...I've come to take him home.",……我来接他回去。,,1
-17,Gao,"Someone told me to show you these two things.",有人说，见了你，得把这两样东西拿出来。,,1
-18,Gao,"A white stone and golden grain. Do you know them?",白石，还有金粮。你认得吗？,,1
+16,Gao,"...No.",……还不清。,,1
+17,Gao,"But when the bear and the boar heard I was coming to see you, they insisted I bring this golden grain.",可山里的黑熊和白猪，听说我要来找你，非叫我带上这金粮。,,1
+18,Gao,"And look. I brought this white stone too.",还有这块白石。你看看。,,1
 19,Shu,...,……,,1
-20,Shu,"I know this grain. What did you trade them for it?",这金粮，我认得。你又拿什么跟它们换的？,,1
-21,Gao,"Nothing. I just helped them split a chestnut.",没换。我就帮着分了颗板栗。,,1
-22,Shu,"...Split it? Of all the times you two came into my hills, this is the first I've heard of anyone getting a share.",……分了？你们父子进我的山，倒是头一回听说有谁分到东西。,,1
-23,Shu,"Gaolequ, what if I let only one of you go?",高勒趣，要是我只肯放一个人走呢？,,1
-24,Gao,"Then let my father go.",那就放我爹走。,,1
-25,Shu,"...Go on. How will he walk without you to lean on?",……去吧。你不扶着他，他怎么走？,,1
-26,Gao,"Where's Shu? ...Gone.",署呢？……走了。,,1
+20,Shu,"A white stone... And the very grain I gave them. What made them part with it?",白石……这金粮，还是我亲手赐下的。它们怎么舍得给你？,,1
+21,Gao,"I just split a chestnut between them. They both had hungry little ones.",我就帮它们分了颗板栗。两家的崽都饿着呢。,,1
+22,Shu,"One chestnut... And here they are, pleading your case with my own grain.",一颗板栗……它们倒肯拿我的金粮来替你求情。,,1
+23,Shu,"Gaolequ, you offered to pay your share. Will you stay here in your father's place?",高勒趣，你方才说，算上你。那你留下，让你爹走，成吗？,,1
+24,Gao,"Yes. I'll stay. Just let him down first.",成。我留下。你先放他下来。,,1
+25,Shu,"...Untie him. It's a long way home. How will he manage without you to lean on?",……解开吧。山路那么远，你不扶着他，他怎么走？,,1
+26,Gao,"...Thank you.",……多谢。,,1
 27,Gao,"Dad, put your arm around my shoulders.",爹，把胳膊搭我肩上。,,1
 28,Egaole,"Son, how are things at home? Any new lambs?",儿啊，家里呢？羊圈里添小羊了没？,,1
 29,Gao,"Not one. No chicks either. And the turnips... they've all rotted in the ground.",一只也没添。鸡也没孵出小鸡来。地里的蔓菁……全烂了。,,1
