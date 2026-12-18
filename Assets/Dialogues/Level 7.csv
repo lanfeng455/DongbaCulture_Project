@@ -24,23 +24,23 @@ Index,Speaker,Content,ChineseContent,Note,Manual
 22,Shu,"One chestnut... And here they are, pleading your case with my own grain.",一颗板栗……它们倒肯拿我的金粮来替你求情。,,1
 23,Shu,"Gaolequ, you offered to pay your share. Will you stay here in your father's place?",高勒趣，你方才说，算上你。那你留下，让你爹走，成吗？,,1
 24,Gao,"Yes. I'll stay. Just let him down first.",成。我留下。你先放他下来。,,1
-25,Shu,"...Untie him. It's a long way home. How will he manage without you to lean on?",……解开吧。山路那么远，你不扶着他，他怎么走？,,1
+25,Shu,"...Untie him. It's a long way home. He'll need someone to walk with him.",……解开吧。山路那么远，总得有人陪他回去。,,1
 26,Gao,"...Thank you.",……多谢。,,1
-27,Gao,"Dad, put your arm around my shoulders.",爹，把胳膊搭我肩上。,,1
-28,Egaole,"Son, how are things at home? Any new lambs?",儿啊，家里呢？羊圈里添小羊了没？,,1
+27,Gao,"Steady on your feet, Dad?",爹，站得稳吗？,,1
+28,Egaole,"I'm all right. How's home? Any new lambs?",站得稳。家里呢？羊圈里添小羊了没？,,1
 29,Gao,"Not one. No chicks either. And the turnips... they've all rotted in the ground.",一只也没添。鸡也没孵出小鸡来。地里的蔓菁……全烂了。,,1
 30,Egaole,"Even the turnips...",连蔓菁也……,,1
-31,Gao,"We'll sow more when we get back.",回去咱们再种。,,1
-32,Gao,"Come on, Dad. Take my arm.",走，爹。我扶你。,,1
+31,Gao,"We'll sow more when we get home. Here, Dad. Take my arm.",回去咱们再种。来，爹，我扶你。,,1
+32,Egaole,"I can walk, son. You go on ahead. I'll follow.",不用扶。你走前头，爹跟着你。,,1
 33,Gao,@等待0.5秒,,,,,
 34,Gao,@移动到35.9,,,,,
 35,Gao,@向右看,,,,,
 36,Gao,@移动到36.9,,,,,
 37,Gao,@等待0.3秒,,,,,
-38,Gao,"Dad? Why did you stop? Do your legs still hurt?",爹？怎么不走了？腿还疼？,,1
-39,Egaole,"Slow down, son. My soul is scattered across the hills. It can't keep up.",儿啊，你慢些。爹的魂散在山里了，跟不上咱们。,,1
+38,Gao,"Dad? Why did you stop? Do your legs hurt?",爹？怎么停了？腿疼吗？,,1
+39,Egaole,"Slow down, son... My soul is scattered across the hills. It can't keep up.",儿啊，慢些……爹的魂散在山里，跟不上了。,,1
 40,Gao,"Then we'll wait. I waited three days when you went back for your knife.",那就等一等。你去拿刀那回，我也等了你三天呢。,,1
 41,Egaole,"...And I told you to wait by the fire.",……爹还叫你在火塘边等着。,,1
 42,Egaole,"Don't wait this time. Remember how I found you when you got lost in the hills as a boy?",这回别等了。你还记得，小时候在山里走散了，爹怎么找你的？,,1
-43,Egaole,"I called and called. Your turn now, son. Call my scattered soul home.",一声一声地喊。儿啊，这回你喊爹，把爹散了的魂领回家。,,1
+43,Egaole,"I called, and you answered. Your turn now, son. Call my soul back to me.",爹喊一声，你就应一声。儿啊，这回换你喊爹，把爹的魂喊回来。,,1
 44,Gao,"Dad!",爹——！,,1

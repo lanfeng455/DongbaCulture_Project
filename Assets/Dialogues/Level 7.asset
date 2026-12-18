@@ -139,8 +139,8 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "...Untie him. It's a long way home. How will he manage without you to lean on?"
-    chineseContent: "\u2026\u2026\u89E3\u5F00\u5427\u3002\u5C71\u8DEF\u90A3\u4E48\u8FDC\uFF0C\u4F60\u4E0D\u6276\u7740\u4ED6\uFF0C\u4ED6\u600E\u4E48\u8D70\uFF1F"
+    content: "...Untie him. It's a long way home. He'll need someone to walk with him."
+    chineseContent: "\u2026\u2026\u89E3\u5F00\u5427\u3002\u5C71\u8DEF\u90A3\u4E48\u8FDC\uFF0C\u603B\u5F97\u6709\u4EBA\u966A\u4ED6\u56DE\u53BB\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
@@ -149,13 +149,13 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "Dad, put your arm around my shoulders."
-    chineseContent: "\u7239\uFF0C\u628A\u80F3\u818A\u642D\u6211\u80A9\u4E0A\u3002"
+    content: "Steady on your feet, Dad?"
+    chineseContent: "\u7239\uFF0C\u7AD9\u5F97\u7A33\u5417\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Egaole
-    content: "Son, how are things at home? Any new lambs?"
-    chineseContent: "\u513F\u554A\uFF0C\u5BB6\u91CC\u5462\uFF1F\u7F8A\u5708\u91CC\u6DFB\u5C0F\u7F8A\u4E86\u6CA1\uFF1F"
+    content: "I'm all right. How's home? Any new lambs?"
+    chineseContent: "\u7AD9\u5F97\u7A33\u3002\u5BB6\u91CC\u5462\uFF1F\u7F8A\u5708\u91CC\u6DFB\u5C0F\u7F8A\u4E86\u6CA1\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Gao
@@ -169,13 +169,13 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "We'll sow more when we get back."
-    chineseContent: "\u56DE\u53BB\u54B1\u4EEC\u518D\u79CD\u3002"
+    content: "We'll sow more when we get home. Here, Dad. Take my arm."
+    chineseContent: "\u56DE\u53BB\u54B1\u4EEC\u518D\u79CD\u3002\u6765\uFF0C\u7239\uFF0C\u6211\u6276\u4F60\u3002"
     note: 
     manualContinue: 1
-  - speaker: Gao
-    content: "Come on, Dad. Take my arm."
-    chineseContent: "\u8D70\uFF0C\u7239\u3002\u6211\u6276\u4F60\u3002"
+  - speaker: Egaole
+    content: "I can walk, son. You go on ahead. I'll follow."
+    chineseContent: "\u4E0D\u7528\u6276\u3002\u4F60\u8D70\u524D\u5934\uFF0C\u7239\u8DDF\u7740\u4F60\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
@@ -204,13 +204,13 @@ MonoBehaviour:
     note: 
     manualContinue: 0
   - speaker: Gao
-    content: "Dad? Why did you stop? Do your legs still hurt?"
-    chineseContent: "\u7239\uFF1F\u600E\u4E48\u4E0D\u8D70\u4E86\uFF1F\u817F\u8FD8\u75BC\uFF1F"
+    content: "Dad? Why did you stop? Do your legs hurt?"
+    chineseContent: "\u7239\uFF1F\u600E\u4E48\u505C\u4E86\uFF1F\u817F\u75BC\u5417\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Egaole
-    content: "Slow down, son. My soul is scattered across the hills. It can't keep up."
-    chineseContent: "\u513F\u554A\uFF0C\u4F60\u6162\u4E9B\u3002\u7239\u7684\u9B42\u6563\u5728\u5C71\u91CC\u4E86\uFF0C\u8DDF\u4E0D\u4E0A\u54B1\u4EEC\u3002"
+    content: "Slow down, son... My soul is scattered across the hills. It can't keep up."
+    chineseContent: "\u513F\u554A\uFF0C\u6162\u4E9B\u2026\u2026\u7239\u7684\u9B42\u6563\u5728\u5C71\u91CC\uFF0C\u8DDF\u4E0D\u4E0A\u4E86\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
@@ -229,8 +229,8 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Egaole
-    content: "I called and called. Your turn now, son. Call my scattered soul home."
-    chineseContent: "\u4E00\u58F0\u4E00\u58F0\u5730\u558A\u3002\u513F\u554A\uFF0C\u8FD9\u56DE\u4F60\u558A\u7239\uFF0C\u628A\u7239\u6563\u4E86\u7684\u9B42\u9886\u56DE\u5BB6\u3002"
+    content: "I called, and you answered. Your turn now, son. Call my soul back to me."
+    chineseContent: "\u7239\u558A\u4E00\u58F0\uFF0C\u4F60\u5C31\u5E94\u4E00\u58F0\u3002\u513F\u554A\uFF0C\u8FD9\u56DE\u6362\u4F60\u558A\u7239\uFF0C\u628A\u7239\u7684\u9B42\u558A\u56DE\u6765\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
