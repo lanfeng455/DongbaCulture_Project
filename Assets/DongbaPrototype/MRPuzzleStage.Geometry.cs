@@ -61,6 +61,7 @@ namespace DongbaPrototype { public sealed partial class MRPuzzleStage {
         if(upright)for(var t=source.transform.parent;t!=null;t=t.parent)if(t.GetComponent<SpriteRenderer>()!=null){upright=false;break;}
         visuals.Add(new Visual{source=source,copy=copy,upright=upright,card=node});
     }
+    readonly MRHeroMark heroMark=new MRHeroMark();
     void UpdateGeometry(){
         if(geometryRoot==null||ViewCamera==null)return;
         ViewCamera.enabled=false;
@@ -98,6 +99,7 @@ namespace DongbaPrototype { public sealed partial class MRPuzzleStage {
             if(copy.parent!=parent)copy.SetParent(parent,false);copy.localPosition=source.localPosition;copy.localRotation=source.localRotation;copy.localScale=source.localScale;
             copy.gameObject.SetActive(source.gameObject.activeSelf);
         }
+        SpriteRenderer hero=null;
         foreach(var visual in visuals){
             var source=visual.source;var copy=visual.copy;if(source==null){if(copy!=null)copy.enabled=false;continue;}
             var bounds=source.bounds;var local=MapPoint(bounds.center);var extent=bounds.extents*TableScale;
@@ -110,6 +112,7 @@ namespace DongbaPrototype { public sealed partial class MRPuzzleStage {
             }
             copy.sortingLayerID=source.sortingLayerID;copy.sortingOrder=source.sortingOrder;
             if(source is SpriteRenderer original&&copy is SpriteRenderer sprite){
+                if(actor!=null && original==actor.BodyRenderer)hero=sprite;
                 sprite.sprite=original.sprite;sprite.color=original.color;sprite.flipX=original.flipX;sprite.flipY=original.flipY;sprite.drawMode=original.drawMode;sprite.size=original.size;
             }else if(source is LineRenderer line&&copy is LineRenderer output){
                 if(visual.points==null||visual.points.Length!=line.positionCount)visual.points=new Vector3[line.positionCount];
@@ -118,8 +121,10 @@ namespace DongbaPrototype { public sealed partial class MRPuzzleStage {
             }else if(source is MeshRenderer&&source.TryGetComponent<MeshFilter>(out var mesh))copy.GetComponent<MeshFilter>().sharedMesh=mesh.sharedMesh;
             source.GetPropertyBlock(visual.block);visual.block.SetFloat("_StageAlpha",stageAlpha);copy.SetPropertyBlock(visual.block);
         }
+        heroMark.Sync(hero,stageAlpha,eyes,true);
     }
     void ReleaseGeometry(){
+        heroMark.Release();
         foreach(var material in materialCopies.Values)if(material!=null)Destroy(material);materialCopies.Clear();
         if(inkTemplate!=null)Destroy(inkTemplate);if(tableInk!=null)Destroy(tableInk);
     }

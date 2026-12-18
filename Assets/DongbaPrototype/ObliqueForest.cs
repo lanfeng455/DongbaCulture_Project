@@ -464,7 +464,15 @@ public partial class ObliqueForest : MonoBehaviour {
         storyFatherKnifeImage.sprite=Sprite.Create(knifeTexture,new Rect(0,0,knifeTexture.width,knifeTexture.height),new Vector2(.20f,.42f),100);
         storyOpeningState=StoryOpeningState.Following;
     }
-    void LateUpdate(){if(DongbaInterface.GameplayBlocked&&!DongbaInterface.EndingModalOpen){RefreshContextHUD();return;}RestoreCharacterTurnScales();UpdateForestAudio(Time.deltaTime);UpdateJourneyReel();UpdateReelEnvironment();UpdateStorySkip();UpdateKnifeGroundBlood();UpdateAfterCapturePose();RefreshForestSubtitles();UpdateFatherVisualPose();UpdateFatherKnifeAnimation();if(storyFatherArt!=null&&storyFatherImage!=null){var scale=storyFatherArt.localScale;scale.x=Mathf.Abs(scale.x)*(fatherIntroActive?1:journeyStage==JourneyStage.ReturnForKnife?(knifeDropPoint.x>=storyFatherRoot.position.x?1:-1):fatherAIFacing!=0?fatherAIFacing:facing);storyFatherArt.localScale=scale;}if(storyFatherKnifeImage!=null&&storyFatherImage!=null){storyFatherKnifeImage.color=storyFatherImage.color;storyFatherKnifeImage.sortingOrder=storyFatherImage.sortingOrder+1;}ApplyNarrativePose();ApplyCharacterTurnScales(Time.deltaTime);ApplyHomewardPose();UpdateSoulPose();RefreshContextHUD();}
+    MRHeroMark heroMark;
+    void SyncHeroMark(){
+        if(XRTrackingControlsCamera && XRExperienceReady && !XRPuzzleActive){
+            heroMark ??= new MRHeroMark();
+            heroMark.Sync(playerImage,1,cam);
+        }else heroMark?.Sync(null,0,cam);
+    }
+    void LateUpdate(){
+        if(DongbaInterface.GameplayBlocked&&!DongbaInterface.EndingModalOpen){RefreshContextHUD();return;}RestoreCharacterTurnScales();UpdateForestAudio(Time.deltaTime);UpdateJourneyReel();UpdateReelEnvironment();UpdateStorySkip();UpdateKnifeGroundBlood();UpdateAfterCapturePose();RefreshForestSubtitles();UpdateFatherVisualPose();UpdateFatherKnifeAnimation();if(storyFatherArt!=null&&storyFatherImage!=null){var scale=storyFatherArt.localScale;scale.x=Mathf.Abs(scale.x)*(fatherIntroActive?1:journeyStage==JourneyStage.ReturnForKnife?(knifeDropPoint.x>=storyFatherRoot.position.x?1:-1):fatherAIFacing!=0?fatherAIFacing:facing);storyFatherArt.localScale=scale;}if(storyFatherKnifeImage!=null&&storyFatherImage!=null){storyFatherKnifeImage.color=storyFatherImage.color;storyFatherKnifeImage.sortingOrder=storyFatherImage.sortingOrder+1;}ApplyNarrativePose();ApplyCharacterTurnScales(Time.deltaTime);ApplyHomewardPose();UpdateSoulPose();SyncHeroMark();RefreshContextHUD();}
     void SetStoryModeEnabled(bool enabled){
         if(natureHistory.Count>0||natureMotions.Count>0||sleepingPlants.Count>0||forestCompanions.Count>0){StartForestMode(enabled);return;}
         StoryModeEnabled=enabled;
