@@ -24,6 +24,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return null;yield return null;
         check(NearRestorationHearth,"Player can approach the actual hearth on normal ground");
         check(NeedsSoulBurial&&soulImage!=null&&soulImage.enabled,"Soul reaches the hearth before any axe prompt");
+        if(!mr){
+            yield return new WaitForEndOfFrame();
+            check(promptPanel.activeInHierarchy&&hudPrompt.text.Contains("E ")&&interactionGlyph.sprite==SoulGlyph&&hudPrompt.isActiveAndEnabled,"Visible soul interaction card at hearth");
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--shu-route-check")>=0)yield return SecondShot("hearth-soul-prompt");
+        }
 #if UNITY_EDITOR
         if(mr){xrSimX=true;yield return null;yield return null;xrSimX=false;}else
 #endif
@@ -50,6 +55,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         check(!restorationAxePlaced&&!restorationAxePlacing&&!ForestCareAvailable,"Repeated input cannot bypass Father's words");
         SkipCurrentSegment();yield return null;yield return null;
         check(soulPhase==SoulPhase.Resting&&!ManualStoryDialogueActive&&!restorationAxePlaced&&!ForestCareAvailable,"Dialogue skip leaves a second decision");
+        if(!mr){
+            yield return new WaitForEndOfFrame();
+            check(promptPanel.activeInHierarchy&&hudPrompt.text.Contains("E ")&&interactionGlyph.sprite==Get("axe_glyph")&&hudPrompt.isActiveAndEnabled,"Visible axe interaction card at hearth");
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--shu-route-check")>=0)yield return SecondShot("hearth-axe-prompt");
+        }
 
 #if UNITY_EDITOR
         if(mr){xrSimX=true;yield return null;yield return null;xrSimX=false;}else

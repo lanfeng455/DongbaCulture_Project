@@ -97,13 +97,17 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     string PickupPrompt(bool headset)=>headset?N("Right trigger   Pick up the axe","右扳机  拿起斧头"):N("E   Pick up the axe","E  拿起斧头");
     bool RefreshRestorationOfferingPrompt(bool headset,bool allowed){
         if(!RestorationOfferingActive&&!NeedsOpeningAxe)return false;
-        bool visible=allowed&&InterfaceExploring&&NearRestorationHearth&&!RestorationAxePlacing&&!ManualStoryDialogueActive;
+        // Match the hearth action even when a lingering exploration notice hides ordinary cards.
+        bool ready=RestorationOfferingActive
+            ? !DongbaInterface.GameplayBlocked&&(soulPhase==SoulPhase.Carried||soulPhase==SoulPhase.Resting)
+            : InterfaceExploring;
+        bool visible=allowed&&ready&&NearRestorationHearth&&!RestorationAxePlacing&&!ManualStoryDialogueActive;
         promptPanel.SetActive(visible);selectionRing.gameObject.SetActive(visible&&!photoCapturing);
         if(!visible)return true;
         selectionRing.position=NeedsOpeningAxe?new Vector3(restorationAxeTo.x,HearthPosition.y,restorationAxeTo.z):HearthPosition;
         if(interactionGlyph!=null)interactionGlyph.sprite=NeedsSoulBurial?SoulGlyph:Get("axe_glyph");
         hudPromptTitle.text=N("Beside the hearth","火塘旁");
-        hudPrompt.text=NeedsSoulBurial?(headset?N("R trigger   Lay Father's soul to rest","右扳机  安葬父亲的魂魄"):N("E   Lay Father's soul to rest","E  安葬父亲的魂魄")):NeedsOpeningAxe?PickupPrompt(headset):headset?N("R trigger   Lay down the axe","右扳机  放下斧头"):N("E   Lay down the axe","E  放下斧头");
+        hudPrompt.text=NeedsSoulBurial?(headset?N("R trigger   Lay Father's soul to rest","右扳机  安放父亲的魂魄"):N("E   Lay Father's soul to rest","E  安放父亲的魂魄")):NeedsOpeningAxe?PickupPrompt(headset):headset?N("R trigger   Lay down the axe","右扳机  放下斧头"):N("E   Lay down the axe","E  放下斧头");
         interactionResult.text="";interactionWait.transform.parent.gameObject.SetActive(false);
         return true;
     }
