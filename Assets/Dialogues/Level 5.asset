@@ -24,18 +24,18 @@ MonoBehaviour:
     note: 
     manualContinue: 0
   - speaker: 
-    content: "On the trail, the fox's question came back to him."
-    chineseContent: "\u8DEF\u4E0A\uFF0C\u4ED6\u53C8\u60F3\u8D77\u72D0\u72F8\u95EE\u7684\u90A3\u53E5\u8BDD\u3002"
+    content: "He thought of the chestnut he had split in two."
+    chineseContent: "\u4ED6\u60F3\u8D77\u90A3\u9897\u4E00\u5206\u4E3A\u4E8C\u7684\u677F\u6817\u3002"
     note: 
     manualContinue: 0
   - speaker: 
-    content: "\u201CKilling one snake would have cleared your path too, wouldn't it?\u201D"
-    chineseContent: "\u201C\u6740\u4E00\u6761\u4E5F\u80FD\u8FC7\u53BB\u5427\uFF1F\u201D"
+    content: "By now, the cubs and piglets must be eating their share."
+    chineseContent: "\u8FD9\u4F1A\u513F\uFF0C\u5C0F\u718A\u548C\u5C0F\u91CE\u732A\u8BE5\u90FD\u5403\u4E0A\u4E86\u5427\u3002"
     note: 
     manualContinue: 0
   - speaker: 
-    content: "He pictured the two snakes tucked away for winter, each in its own den."
-    chineseContent: "\u4ED6\u60F3\u4E86\u60F3\u3002\u90A3\u4E24\u6761\u86C7\uFF0C\u8FD9\u4F1A\u513F\u8BE5\u5728\u5404\u81EA\u7684\u6D1E\u91CC\u8FC7\u51AC\u4E86\u3002"
+    content: "Next autumn, he'd leave some chestnuts on the trees for them."
+    chineseContent: "\u660E\u5E74\u79CB\u5929\u8FDB\u5C71\uFF0C\u4E5F\u5F97\u7ED9\u5B83\u4EEC\u7559\u4E9B\u677F\u6817\u3002"
     note: 
     manualContinue: 0
   - speaker: 
