@@ -45,7 +45,8 @@ function progress(f){
 }
 // CSS owns the 16:9 display rectangle. Only the WebGL drawing buffer changes.
 // Start with a crisp title even before the C# interface has finished binding.
-let requestedWidth=-1, autoWidth=1280, playerModule=null, sampleId=0;
+const mobileBudget=matchMedia("(pointer: coarse) and (hover: none)").matches;
+let requestedWidth=-1, autoWidth=mobileBudget?1920:3840, playerModule=null, sampleId=0;
 let start=0,last=0,count=0,slow=0;
 function renderRatio(){
   const pixels=requestedWidth===0?autoWidth:requestedWidth<0?3840:requestedWidth;
@@ -55,16 +56,16 @@ function resizeBuffer(){if(playerModule)playerModule.devicePixelRatio=renderRati
 function clearSample(){start=last=count=slow=0}
 function sample(now){
   sampleId=0;
-  if(requestedWidth!==0||autoWidth<=960||!playerModule)return;
+  if(!mobileBudget||requestedWidth!==0||autoWidth<=1280||!playerModule)return;
   if(!start||document.hidden||now-last>500){start=now;count=slow=0}
   last=now;
   if(now-start>=1800){
     slow=count*1000/(now-start)<42?slow+1:0;
-    if(slow>=2){autoWidth=autoWidth===1280?1120:960;resizeBuffer();slow=0}
+    if(slow>=2){autoWidth=autoWidth===1920?1600:1280;resizeBuffer();slow=0}
     start=now;count=0;
   }
   count++;
-  if(autoWidth>960)sampleId=requestAnimationFrame(sample);
+  if(mobileBudget&&autoWidth>1280)sampleId=requestAnimationFrame(sample);
 }
 // Called by the WebGL plugin. Manual choices never trigger the adaptive pass.
 // Remember the previous automatic gameplay budget when visiting a sharp menu.
@@ -73,7 +74,7 @@ canvas.forestSetRenderWidth=function(width){
   requestedWidth=width;
   if(sampleId){cancelAnimationFrame(sampleId);sampleId=0}
   clearSample();resizeBuffer();
-  if(playerModule&&width===0&&autoWidth>960)sampleId=requestAnimationFrame(sample);
+  if(playerModule&&width===0&&mobileBudget&&autoWidth>1280)sampleId=requestAnimationFrame(sample);
 };
 function attachResolution(game){
   playerModule=game.Module;
