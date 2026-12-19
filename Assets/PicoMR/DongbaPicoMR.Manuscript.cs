@@ -24,8 +24,8 @@ public sealed partial class DongbaPicoMR {
         canvas.sortingOrder=30000;var scaler=root.AddComponent<CanvasScaler>();scaler.dynamicPixelsPerUnit=4;
         scanReadingFrame=(RectTransform)root.transform;scanReadingFrame.sizeDelta=new Vector2(970,660);scanReadingFrame.localScale=Vector3.one*(1.05f/970);
         DongbaUIStyle.OpenManuscript(scanReadingFrame,"Entry manuscript",Vector2.one*.5f,Vector2.zero,out var left,out var right);
-        entryProjectName=EntryText(left,"Project name","",new Vector2(32,-46),new Vector2(290,104),36,true);
-        entrySubtitle=EntryText(left,"Subtitle","",new Vector2(34,-154),new Vector2(280,82),22);
+        entryProjectName=EntryText(left,"Project name","",new Vector2(32,-46),new Vector2(290,120),36,true);
+        entrySubtitle=EntryText(left,"Subtitle","",new Vector2(34,-170),new Vector2(280,82),22);
         DongbaUIStyle.Picture(left,"Gaolequ / actual game glyph",DongbaUIStyle.Glyph("player_glyph"),new Vector2(52,-267),new Vector2(168,218));
         entryFather=DongbaUIStyle.Picture(left,"Father / actual game glyph",DongbaUIStyle.Glyph("father_glyph"),new Vector2(220,-345),new Vector2(72,132));
         DongbaUIStyle.Stroke(left,new Vector2(40,-510),new Vector2(264,2),new Color(.3f,.2f,.1f,.35f));

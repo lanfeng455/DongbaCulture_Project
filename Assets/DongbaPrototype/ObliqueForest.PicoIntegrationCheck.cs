@@ -4,6 +4,24 @@ using System.IO;
 using System.Text;
 using UnityEngine;
 namespace DongbaPrototype { public partial class ObliqueForest {
+    static void CheckEntryCycle(DongbaXR.DongbaPicoMR pico,System.Action<bool,string> check){
+        void X(bool down)=>pico.SimulateEntryButtonsForVerification(false,false,down);
+        X(false);
+        check(pico.startInSandbox&&pico.ChoiceForVerification==-3,"Initial choice is sandbox");
+        X(true);
+        check(!pico.startInSandbox&&pico.ChoiceForVerification==-2,"X advances from sandbox to new story");
+        bool held=true;
+        for(int i=0;i<12;i++){X(true);held&=pico.ChoiceForVerification==-2&&!pico.startInSandbox;}
+        check(held,"Holding X keeps the exact new story selection");
+        for(int next=DongbaStorySave.Available?-1:0;next<DongbaStorySave.NodeCount;next++){
+            X(false);X(true);
+            check(pico.ChoiceForVerification==next&&!pico.startInSandbox,"Release and repress selects entry "+next);
+        }
+        X(false);X(true);
+        check(pico.startInSandbox&&pico.ChoiceForVerification==-3,"Last chapter wraps to sandbox");
+        X(false);X(true);X(false);
+        check(!pico.startInSandbox&&pico.ChoiceForVerification==-2,"New story ready for placement");
+    }
     IEnumerator CheckPicoIntegration(){
         var report=new StringBuilder();bool passed=true;
         void Check(bool ok,string message){passed&=ok;report.AppendLine((ok?"PASS ":"FAIL ")+message);Debug.Log((ok?"PASS ":"FAIL ")+message);}
@@ -41,22 +59,28 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         }
         Check(XRArtworkScale==1f&&MaxFriendlyAnimals==6,"MR keeps current forest proportions and animal settings");
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--mr-entry-check")>=0){yield return VerifyMREntrance();yield break;}
-        pico.SimulateModeChoiceForVerification(false);pico.SimulateModeChoiceForVerification(true);
-        Check(pico.startInSandbox,"X selects sandbox before placement");pico.SimulateModeChoiceForVerification(true);
-        Check(pico.startInSandbox,"Holding X does not cycle the mode repeatedly");
-        pico.SimulateModeChoiceForVerification(false);pico.SimulateModeChoiceForVerification(true);pico.SimulateModeChoiceForVerification(false);
+        CheckEntryCycle(pico,Check);
+        var originalLanguage=DongbaLanguage.Current;
+        DongbaLanguage.Set(DongbaLocale.English,false);
         pico.SimulateScanReadingForVerification();
         var scan=pico.ScanReadingFrameForVerification;var scanPosition=scan.position;var scanRotation=scan.rotation;
         var scanHead=cam.transform.rotation;cam.transform.rotation*=Quaternion.Euler(7,25,0);yield return null;yield return null;
         Check(scan.IsChildOf(cam.transform)&&Quaternion.Angle(scan.rotation,cam.transform.rotation)<.001f&&Vector3.Distance(scan.position,scanPosition)>.01f,"Entrance remains front-facing and head-relative without follow lag");
         cam.transform.rotation=scanHead;
         Directory.CreateDirectory("Verification/mr-box-ui");CaptureSceneToTexture("Verification/mr-box-ui/entry.png");
-        var entryText=scan.GetComponentInChildren<UnityEngine.UI.Text>();
+        Canvas.ForceUpdateCanvases();
+        var entryText=System.Array.Find(scan.GetComponentsInChildren<UnityEngine.UI.Text>(),t=>t.name=="Project name");
+        Check(entryText.text=="FOREST OF\nGLYPHS"&&entryText.cachedTextGenerator.lineCount==2,"English cover renders both title lines");
         Check(entryText.preferredHeight<=entryText.rectTransform.rect.height+1,"MR entry: title, mode and placement prompt fit the paper entrance");
         bool entryFits=true;Canvas.ForceUpdateCanvases();foreach(var text in scan.GetComponentsInChildren<UnityEngine.UI.Text>()){bool fits=text.preferredHeight<=text.rectTransform.rect.height+.01f;entryFits&=fits;if(!fits)Debug.LogError("MR entry overflow: "+text.name+" preferred="+text.preferredHeight+" box="+text.rectTransform.rect.height);}
         Check(entryFits&&scan.Find("Entry manuscript/Story leaf")!=null&&System.Array.Exists(scan.GetComponentsInChildren<UnityEngine.UI.Image>(),im=>im.name=="Father / actual game glyph"&&im.sprite!=null),"MR entry: shared manuscript, character and mode leaves fit before placement");
         Directory.CreateDirectory("Verification/mr-pc-ui");CaptureSceneToTexture("Verification/mr-pc-ui/entry.png");
 
+        DongbaLanguage.Set(DongbaLocale.Chinese,false);pico.SimulateScanReadingForVerification();yield return null;
+        Canvas.ForceUpdateCanvases();
+        Check(entryText.text=="象形之森"&&entryText.cachedTextGenerator.lineCount==1,"Chinese cover renders one title line");
+        CaptureSceneToTexture("Verification/mr-box-ui/entry-zh.png");
+        DongbaLanguage.Set(originalLanguage,false);pico.SimulateScanReadingForVerification();
         int originalAnimals=animals.Count,originalPlants=plants.Count;
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--mr-journey-check")>=0){
             File.WriteAllText(DeveloperCheckpointPath,"reel");yield return new WaitForSecondsRealtime(.8f);

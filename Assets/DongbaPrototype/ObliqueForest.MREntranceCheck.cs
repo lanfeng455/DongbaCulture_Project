@@ -27,10 +27,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         cam.transform.localPosition=new Vector3(0,1.2f,0);cam.transform.localRotation=Quaternion.Euler(40,0,0);
         var floor=new GameObject("Synthetic scanned table",typeof(BoxCollider));floor.layer=30;floor.transform.SetParent(pico.origin.transform,false);floor.transform.localPosition=new Vector3(0,0,1.5f);floor.GetComponent<BoxCollider>().size=new Vector3(5,.01f,5);Physics.SyncTransforms();
         pico.SimulateEntryButtonsForVerification(true,false,false);Check(!pico.PlacedForVerification,"Trigger cannot bypass mode confirmation");
-        pico.SimulateEntryButtonsForVerification(false,false,true);Check(pico.startInSandbox,"X selects sandbox through shared input edge logic");
-        pico.SimulateEntryButtonsForVerification(false,false,true);Check(pico.startInSandbox,"Holding X does not select another mode");
-        pico.SimulateEntryButtonsForVerification(false,false,false);pico.SimulateEntryButtonsForVerification(false,false,true);Check(!pico.startInSandbox,"Release and repress X selects story");
-        pico.SimulateEntryButtonsForVerification(false,false,false);
+        CheckEntryCycle(pico,Check);
         pico.SimulateEntryButtonsForVerification(true,true,false);yield return null;
         Check(!pico.PlacedForVerification,"A plus trigger confirms mode without placing");
         pico.SimulateEntryButtonsForVerification(true,true,true);

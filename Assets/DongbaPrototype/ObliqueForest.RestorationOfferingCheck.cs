@@ -25,7 +25,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         check(NearRestorationHearth,"Player can approach the actual hearth on normal ground");
         check(NeedsSoulBurial&&soulImage!=null&&soulImage.enabled,"Soul reaches the hearth before any axe prompt");
         if(!mr){
-            yield return new WaitForEndOfFrame();
+            yield return mr && Application.isBatchMode ? null : new WaitForEndOfFrame();
             check(promptPanel.activeInHierarchy&&hudPrompt.text.Contains("E ")&&interactionGlyph.sprite==SoulGlyph&&hudPrompt.isActiveAndEnabled,"Visible soul interaction card at hearth");
             if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--shu-route-check")>=0)yield return SecondShot("hearth-soul-prompt");
         }
@@ -38,7 +38,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         float elapsed=0,minBottom=float.PositiveInfinity;
         bool captured=false;
         while(elapsed<1.72f){
-            yield return new WaitForEndOfFrame();
+            yield return mr && Application.isBatchMode ? null : new WaitForEndOfFrame();
             elapsed+=Time.deltaTime;
             minBottom=Mathf.Min(minBottom,soulImage.bounds.min.y);
             if(!captured&&elapsed>.77f&&!mr&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--restoration-check")>=0){
@@ -58,7 +58,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         int fadeFrames=0;
         deadline=Time.realtimeSinceStartup+3;
         do{
-            yield return new WaitForEndOfFrame();
+            yield return mr && Application.isBatchMode ? null : new WaitForEndOfFrame();
             if(!HearthSubtitleVisible)break;
             overlap|=promptPanel.activeInHierarchy;
             TryPlaceRestorationAxe();
@@ -73,7 +73,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return null;yield return null;
         check(soulPhase==SoulPhase.Resting&&!ManualStoryDialogueActive&&!restorationAxePlaced&&!ForestCareAvailable,"Dialogue skip leaves a second decision");
         if(!mr){
-            yield return new WaitForEndOfFrame();
+            yield return mr && Application.isBatchMode ? null : new WaitForEndOfFrame();
             check(promptPanel.activeInHierarchy&&hudPrompt.text.Contains("E ")&&interactionGlyph.sprite==Get("axe_glyph")&&hudPrompt.isActiveAndEnabled,"Visible axe interaction card at hearth");
             if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--shu-route-check")>=0)yield return SecondShot("hearth-axe-prompt");
         }
@@ -82,7 +82,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(mr){xrSimX=true;yield return null;yield return null;xrSimX=false;}else
 #endif
         {yield return PressForestPermissionKey(Key.E);}
-        check(restorationAxePlacing&&!ForestCareAvailable,"E / X begins the visible hand-to-hearth action, not instant care");
+        check(restorationAxePlacing&&!ForestCareAvailable,"E / right trigger begins the visible hand-to-hearth action, not instant care");
         yield return new WaitForSeconds(.85f);
         check(restorationAxePlaced&&restorationRestingAxe!=null&&restorationRestingAxe.gameObject.activeInHierarchy&&Vector3.Distance(restorationRestingAxe.position,HearthPosition)<1.2f,"The axe remains visibly laid beside the original hearth");
         check(journeyStage==JourneyStage.RestorationPlay&&ForestCareAvailable&&!ForestDamageAvailable,"Only the completed personal offering unlocks peaceful restoration");

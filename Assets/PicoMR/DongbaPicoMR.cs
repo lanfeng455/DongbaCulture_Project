@@ -453,6 +453,7 @@ namespace DongbaXR
         }
 
 #if UNITY_EDITOR
+        public int ChoiceForVerification=>savedEntryChoice;
         public Transform ScanReadingFrameForVerification=>scanReadingFrame;
         public void SimulateScanReadingForVerification(){simulateTracking=true;AnchorScanReadingFrame();RefreshPlacementMessage();}
         public void SimulateModeChoiceForVerification(bool held){ProcessModeChoice(held);RefreshPlacementMessage();}
