@@ -53,7 +53,24 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         }
         TryPlaceRestorationAxe();
         check(!restorationAxePlaced&&!restorationAxePlacing&&!ForestCareAvailable,"Repeated input cannot bypass Father's words");
-        SkipCurrentSegment();yield return null;yield return null;
+        SkipCurrentSegment();
+        bool overlap=false,earlyAction=false;
+        int fadeFrames=0;
+        deadline=Time.realtimeSinceStartup+3;
+        do{
+            yield return new WaitForEndOfFrame();
+            if(!HearthSubtitleVisible)break;
+            overlap|=promptPanel.activeInHierarchy;
+            TryPlaceRestorationAxe();
+            earlyAction|=restorationAxePlacing;
+            if(fadeFrames++==0&&!mr&&Array.IndexOf(Environment.GetCommandLineArgs(),"--shu-route-check")>=0){
+                var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                System.IO.File.WriteAllBytes(SecondCheckFolder+"/hearth-fading.png",frame.EncodeToPNG());
+                Destroy(frame);
+            }
+        }while(Time.realtimeSinceStartup<deadline);
+        check(!overlap&&!earlyAction&&!HearthSubtitleVisible,"No axe card or placement during subtitle fade, frames: "+fadeFrames);
+        yield return null;yield return null;
         check(soulPhase==SoulPhase.Resting&&!ManualStoryDialogueActive&&!restorationAxePlaced&&!ForestCareAvailable,"Dialogue skip leaves a second decision");
         if(!mr){
             yield return new WaitForEndOfFrame();

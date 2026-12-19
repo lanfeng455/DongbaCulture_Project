@@ -49,6 +49,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(restorationRestingAxe!=null)Destroy(restorationRestingAxe.gameObject);
         restorationRestingAxe=null;
     }
+    // Dialogue ends before its paper finishes fading. Wait for the actual panel to close.
+    bool HearthSubtitleVisible=>forestSubtitles!=null&&forestSubtitles.SubtitlePanel!=null&&forestSubtitles.SubtitlePanel.gameObject.activeInHierarchy;
+    bool HearthAxeReady=>soulPhase==SoulPhase.Resting&&Time.frameCount>soulReleaseFrame&&!HearthSubtitleVisible;
     bool TryPlaceRestorationAxe(){
         if(!RestorationOfferingActive)return false;
         if(restorationAxePlacing||restorationAxePlaced||ManualStoryDialogueActive||!NearRestorationHearth)return true;
@@ -56,7 +59,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             BeginSoulBurial();
             return true;
         }
-        if(soulPhase!=SoulPhase.Resting||Time.frameCount<=soulReleaseFrame)return true;
+        if(!HearthAxeReady)return true;
         // This exact E / X press is the decision. Dialogue skipping never calls it.
         facing=HearthPosition.x<Feet.x?-1:1;heading=Vector3.right*facing;
         CompletePlayerTurnForAttack();attackAge=-1;axe.gameObject.SetActive(false);
@@ -99,7 +102,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(!RestorationOfferingActive&&!NeedsOpeningAxe)return false;
         // Match the hearth action even when a lingering exploration notice hides ordinary cards.
         bool ready=RestorationOfferingActive
-            ? !DongbaInterface.GameplayBlocked&&(soulPhase==SoulPhase.Carried||soulPhase==SoulPhase.Resting)
+            ? !DongbaInterface.GameplayBlocked&&(soulPhase==SoulPhase.Carried||HearthAxeReady)
             : InterfaceExploring;
         bool visible=allowed&&ready&&NearRestorationHearth&&!RestorationAxePlacing&&!ManualStoryDialogueActive;
         promptPanel.SetActive(visible);selectionRing.gameObject.SetActive(visible&&!photoCapturing);
