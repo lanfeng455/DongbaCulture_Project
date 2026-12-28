@@ -1,4 +1,8 @@
+using System;
+using System.Collections;
+using DongbaPrototype;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Ivan.Scroll
 {
@@ -16,9 +20,16 @@ namespace Ivan.Scroll
 
         private Vector2 m_restAnchoredPosition;
         private bool m_missingClipWarned;
+        private Coroutine m_fallbackRoutine;
 
-        /// <summary>Legacy Animation 正在播放？供外部（Director）检测是否暂停行走。</summary>
-        public bool IsPlaying => m_animation != null && m_animation.isPlaying;
+        /// <summary>Legacy Animation 或兜底淡入淡出正在播放？供外部（Director）检测是否暂停行走。</summary>
+        public bool IsPlaying => (m_animation != null && m_animation.isPlaying) || m_fallbackRoutine != null;
+
+        /// <summary>当前 CanvasGroup 透明度。</summary>
+        public float CurrentAlpha => m_canvasGroup != null ? m_canvasGroup.alpha : 0f;
+
+        /// <summary>是否为全屏黑幕过渡叠层。</summary>
+        public bool IsBlackoutOverlay => name.IndexOf("Blackfade", StringComparison.OrdinalIgnoreCase) >= 0;
 
         /// <summary>Play() 前 ResetOverlay() 会停动画，所以 IsPlaying 变为 true 后才返回。</summary>
         public bool HasClip => m_clip != null;
@@ -51,6 +62,28 @@ namespace Ivan.Scroll
 
             m_restAnchoredPosition = m_rect.anchoredPosition;
 
+            // Give parchment vignette frames the authentic Dongba paper texture with a slightly deeper warm tone
+            // so white Dongba animal glyphs (bears/boars) read sharply against the paper.
+            if (!IsBlackoutOverlay && DongbaUIStyle.PaperSprite != null)
+            {
+                var bgImg = GetComponent<Image>();
+                if (bgImg != null && bgImg.sprite == null && bgImg.color.r > 0.5f)
+                {
+                    bgImg.sprite = DongbaUIStyle.PaperSprite;
+                    bgImg.type = Image.Type.Sliced;
+                    bgImg.color = new Color(0.84f, 0.77f, 0.64f, 1f);
+                }
+                var backing = transform.Find("Image");
+                if (backing != null)
+                {
+                    var backingImg = backing.GetComponent<Image>();
+                    if (backingImg != null && backingImg.sprite == null)
+                    {
+                        backingImg.enabled = false;
+                    }
+                }
+            }
+
             if (m_clip == null)
             {
                 WarnMissingClipOnce("AnimationClip 未指定");
@@ -59,11 +92,29 @@ namespace Ivan.Scroll
             ResetOverlay();
         }
 
+        private void Update()
+        {
+            if (m_animation != null && m_animation.isPlaying && m_clip != null)
+            {
+                var state = m_animation[m_clip.name];
+                if (state != null)
+                {
+                    state.speed = (DongbaInterface.GameplayBlocked || MRPuzzleInput.MenuOpen) ? 0f : 1f;
+                }
+            }
+        }
+
         // OneShot cue：从 0 播完整段示例动画
         public void Play()
         {
+            ResetOverlay();
             if (m_animation == null || m_clip == null)
             {
+                if (IsBlackoutOverlay)
+                {
+                    m_fallbackRoutine = StartCoroutine(PlayBlackfadeFallback());
+                    return;
+                }
                 WarnMissingClipOnce("Animation 组件或 AnimationClip 缺失");
                 return;
             }
@@ -72,13 +123,43 @@ namespace Ivan.Scroll
             // 提前拦下，避免 Unity 每次调用都刷一屏错误
             if (m_animation[m_clip.name] == null)
             {
+                m_animation.AddClip(m_clip, m_clip.name);
+            }
+
+            if (m_animation[m_clip.name] == null)
+            {
+                if (IsBlackoutOverlay)
+                {
+                    m_fallbackRoutine = StartCoroutine(PlayBlackfadeFallback());
+                    return;
+                }
                 WarnMissingClipOnce(
                     $"Animation 组件上没有名为 '{m_clip.name}' 的状态（clip 需要在 Inspector 勾选 Legacy）");
                 return;
             }
 
-            ResetOverlay();
+            m_animation[m_clip.name].speed = 1f;
             m_animation.Play(m_clip.name);
+        }
+
+        private IEnumerator PlayBlackfadeFallback()
+        {
+            if (m_canvasGroup == null) { m_fallbackRoutine = null; yield break; }
+            float t = 0f;
+            const float total = 3.6f;
+            while (t < total)
+            {
+                if (!DongbaInterface.GameplayBlocked && !MRPuzzleInput.MenuOpen) t += Time.deltaTime;
+                float a = t < 0.9f
+                    ? Mathf.SmoothStep(0f, 1f, t / 0.9f)
+                    : t < 2.3f
+                        ? 1f
+                        : 1f - Mathf.SmoothStep(0f, 1f, (t - 2.3f) / 1.3f);
+                m_canvasGroup.alpha = a;
+                yield return null;
+            }
+            m_canvasGroup.alpha = 0f;
+            m_fallbackRoutine = null;
         }
 
         // Scrubbed cue：按进度直接采样，不推进 Animation 自身时间
@@ -111,6 +192,12 @@ namespace Ivan.Scroll
 
         public void ResetOverlay()
         {
+            if (m_fallbackRoutine != null)
+            {
+                StopCoroutine(m_fallbackRoutine);
+                m_fallbackRoutine = null;
+            }
+
             if (m_animation != null)
             {
                 m_animation.Stop();
@@ -124,7 +211,8 @@ namespace Ivan.Scroll
                 m_canvasGroup.alpha = 0f;
             }
 
-            if (m_rect != null)
+            // Never overwrite a root Canvas's RectTransform (MRPuzzleStage owns WorldSpace Canvas placement & scale).
+            if (m_rect != null && GetComponent<Canvas>() == null)
             {
                 m_rect.anchoredPosition = m_restAnchoredPosition;
                 m_rect.localScale = Vector3.one;

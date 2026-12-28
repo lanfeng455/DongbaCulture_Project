@@ -10,7 +10,7 @@ namespace Ivan.Scroll {public partial class StageActor {
         // their physics root or independently offset parts (the old detached-snake bug).
         if(paperPlayer!=null||m_renderer==null||m_renderer.sprite==null||m_renderers.Length!=1)return;
         var art=m_renderer.transform;
-        if(art.GetComponentsInChildren<Collider>(true).Length>0||art.GetComponent<Rigidbody>()!=null)return;
+        if(art.GetComponent<DoTweenPlayer>()!=null||art.GetComponent<Ivan.Puzzle.PushCollector>()!=null||art.GetComponentsInChildren<Collider>(true).Length>0||art.GetComponent<Rigidbody>()!=null)return;
         paperArt=art;paperPivot=new Vector3(m_renderer.sprite.bounds.center.x,m_renderer.sprite.bounds.min.y,0);
     }
     public void ReactToSpeech(){if(paperPlayer!=null)paperPlayer.ReactToSpeech();else paperMotion.Speak();}

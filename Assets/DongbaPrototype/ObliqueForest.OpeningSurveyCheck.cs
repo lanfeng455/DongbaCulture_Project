@@ -7,7 +7,7 @@ using UnityEngine.InputSystem.LowLevel;
 
 namespace DongbaPrototype { public partial class ObliqueForest {
     // Existing diagnostic shortcuts enter later story beats without playing the opening.
-    void SkipOpeningForVerification(){openingSurveyAge=OpeningSurveySeconds;while(fatherIntroActive)AdvanceFatherIntro();}
+    void SkipOpeningForVerification(){openingSurveyAge=OpeningSurveySeconds;while(fatherIntroActive)AdvanceFatherIntro();openingAxeTaken=true;}
     const string OpeningCheckFolder="Verification/story-coherence-20261122";
     void OpeningCheck(string name,bool ok){File.AppendAllText(OpeningCheckFolder+"/runtime.txt",(ok?"PASS ":"FAIL ")+name+"\n");if(!ok)Debug.LogError("Opening check: "+name);}
     IEnumerator OpeningShot(string name){yield return new WaitForEndOfFrame();var t=ScreenCapture.CaptureScreenshotAsTexture();File.WriteAllBytes(OpeningCheckFolder+"/"+name+".png",t.EncodeToPNG());Destroy(t);}

@@ -14,7 +14,7 @@ public static class EcologyVisualBuilder {
     [MenuItem("Dongba Prototype/Build Current Forest (Windows x64)")]
     public static void Build() {
         JourneyReelBuildPreparation.Prepare();
-        const string destination = "Builds/Windows/ForestPrototype";
+        string destination = Path.Combine(System.Environment.GetEnvironmentVariable("DONGBA_BUILD_ROOT") ?? "Builds", "Current");
         Directory.CreateDirectory(destination);
         Directory.CreateDirectory("Verification/current-build");
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -22,9 +22,20 @@ public static class EcologyVisualBuilder {
             string assetPath = file.Replace('\\', '/');
             var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
             if (importer == null) throw new System.Exception("Unable to import derived tree layer: " + assetPath);
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            // Avoid reserializing already-correct sprites when switching build platforms.
+            if (importer.textureType == TextureImporterType.Sprite &&
+                importer.spriteImportMode == SpriteImportMode.Single &&
+                settings.spriteMeshType == SpriteMeshType.FullRect &&
+                settings.spriteAlignment == (int)SpriteAlignment.Custom &&
+                importer.spritePivot == new Vector2(.5f, 0) &&
+                importer.spritePixelsPerUnit == 100 && importer.alphaIsTransparency &&
+                !importer.mipmapEnabled && importer.filterMode == FilterMode.Bilinear &&
+                importer.textureCompression == TextureImporterCompression.Uncompressed)
+                continue;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
-            var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
             settings.spriteMeshType = SpriteMeshType.FullRect;
             settings.spriteAlignment = (int)SpriteAlignment.Custom;

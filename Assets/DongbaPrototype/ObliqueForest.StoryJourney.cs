@@ -4,7 +4,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
 namespace DongbaPrototype {public partial class ObliqueForest {
-    enum JourneyStage { Off, Hunting, BoarPass, Invitation, Boar, Leaving, ReturnForKnife, Captured, WaitingAtHearth, Realization, EastJourney, ScrollTransition, ScrollWalk, RestorationArrival, RestorationPlay, RestorationComplete, HomewardReel }
+    enum JourneyStage { Off, Hunting, BoarPass, Invitation, Boar, Leaving, ReturnForKnife, Captured, WaitingAtHearth, Realization, EastJourney, ScrollTransition, ScrollWalk, RestorationArrival, RestorationPlay, RestorationComplete, HomewardReel, RestorationOffering }
     JourneyStage journeyStage;Transform storyShu;bool shuPreviewCaptured; Vector3 captureCameraCenter;bool carryStarted;Vector3 carryOffset;
     Material fatherKnifeInk;
     Material FatherKnifeInk {get {if(fatherKnifeInk==null)fatherKnifeInk=new Material(Resources.Load<Shader>("KnifeBloodInk"));return fatherKnifeInk;}}

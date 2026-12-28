@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
 
+using DongbaPrototype;
 using Ivan.Diorama;
 
 namespace Ivan.Scroll
@@ -128,6 +129,19 @@ namespace Ivan.Scroll
         public float SkipHoldProgress01 { get; private set; }
         public bool IsRunning { get; private set; }
         public bool IsFinished { get; private set; }
+        public bool AnyBlackoutActive
+        {
+            get
+            {
+                if (m_sceneCutscenes == null) return false;
+                for (int i = 0; i < m_sceneCutscenes.Length; i++)
+                {
+                    var o = m_sceneCutscenes[i];
+                    if (o != null && o.IsBlackoutOverlay && o.CurrentAlpha > 0.35f) return true;
+                }
+                return false;
+            }
+        }
 
         /// <summary>
         /// 运行时调行走速度（m/s），给 Cue 的 UnityEvent 用。
@@ -246,7 +260,7 @@ namespace Ivan.Scroll
             Progress01 = ComputeProgress01();
         }
 
-        // 跳过：只推进度与位置，补触发沿途 cue，再走正常完成流程
+        // 跳过：推进位置并清理未播完的叠层与字幕，直接走正常完成流程，避免跳过后再触发整段叠层/对白
         public void SkipToEnd()
         {
             if (m_player == null || IsFinished)
@@ -257,7 +271,13 @@ namespace Ivan.Scroll
             m_player.ClearAutoMoveInput();
             m_player.TeleportToX(m_endX);
             Progress01 = 1f;
-            FireAllPendingCues();
+            MarkAllCuesHandled();
+            ResetSceneOverlays();
+            var display = ResolveDisplay();
+            if (display != null)
+            {
+                display.HideDialogue();
+            }
             FinishCutscene();
         }
 
@@ -265,6 +285,19 @@ namespace Ivan.Scroll
         {
             if (!IsRunning || IsFinished)
             {
+                return;
+            }
+
+            if (DongbaInterface.GameplayBlocked || MRPuzzleInput.MenuOpen)
+            {
+                if (m_player != null) m_player.SetAutoMoveInput(Vector2.zero);
+                ResetSkipHold();
+                return;
+            }
+
+            if (CurrentSceneSkip.Executing)
+            {
+                SkipToEnd();
                 return;
             }
 
@@ -349,9 +382,34 @@ namespace Ivan.Scroll
             }
         }
 
+        private void MarkAllCuesHandled()
+        {
+            for (int i = 0; i < m_sortedCues.Count; i++)
+            {
+                m_oneShotFired[i] = true;
+                m_lastScrub01[i] = 1f;
+            }
+        }
+
+        private void ResetSceneOverlays()
+        {
+            for (int i = 0; i < m_sceneCutscenes.Length; i++)
+            {
+                if (m_sceneCutscenes[i] != null) m_sceneCutscenes[i].ResetOverlay();
+            }
+            foreach (var overlay in FindObjectsByType<CutsceneOverlaySample>(FindObjectsSortMode.None))
+            {
+                if (overlay != null && overlay.gameObject.scene == gameObject.scene)
+                {
+                    overlay.ResetOverlay();
+                }
+            }
+        }
+
         private void HandleSkipHold()
         {
-            if (!m_enableHoldSkip || Keyboard.current == null)
+            // Avoid colliding with Tab (DongbaObjectiveCard toggle); unified CurrentSceneSkip handles skip on PC & MR.
+            if (!m_enableHoldSkip || Keyboard.current == null || m_skipKey == Key.Tab || DongbaInterface.GameplayBlocked || MRPuzzleInput.MenuOpen)
             {
                 return;
             }

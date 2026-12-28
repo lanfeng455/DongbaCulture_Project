@@ -6,8 +6,8 @@ namespace DongbaPrototype
     public partial class ObliqueForest
     {
         float xrUnits;
-        Text xrSummary, xrContext, xrPanelStatus, xrGuideTitle;
-        RectTransform xrObjectiveNote, xrContextNote, xrHelpNote, xrControlsTab, xrHealthNote, xrSideFold;
+        Text xrSummary, xrContext, xrPanelStatus, xrGuideTitle, xrRiverHintText, xrBookCaption;
+        RectTransform xrObjectiveNote, xrContextNote, xrHelpNote, xrControlsTab, xrHealthNote, xrSideFold, xrRiverHint;
         Material xrHudInk;
         bool xrHelpOpen, xrHelpHeld;
         float xrModeHold,xrRestartHold;
@@ -61,8 +61,9 @@ namespace DongbaPrototype
             bool exploring=InterfaceExploring&&!ReelPresentationVisible&&!dialogue&&!NatureEditorOpen&&!NatureWelcomeVisible&&!NatureAnswerNoticeVisible;
             if(!exploring)xrHelpOpen=false;
             xrSideFold.gameObject.SetActive(exploring||NatureEditorOpen||NatureWelcomeVisible||NatureAnswerNoticeVisible);
-            RefreshXRChapter(exploring&&!xrHelpOpen);
+            RefreshXRChapter(!xrHelpOpen&&!dialogue&&!NatureEditorOpen&&!NatureWelcomeVisible&&!NatureAnswerNoticeVisible&&!RescueFatherCutscene.IsPlaying&&!DongbaInterface.GameplayBlocked&&!OpeningSurveyActive&&!ReelPresentationVisible);
             RefreshInteractionCard(true,exploring&&!xrHelpOpen);
+            RefreshXRRiverHint(exploring&&!xrHelpOpen);
             RefreshXRHealth(exploring&&!xrHelpOpen);
             xrHelpNote.gameObject.SetActive(exploring&&xrHelpOpen);
             if(xrHelpOpen)RefreshXRBook();

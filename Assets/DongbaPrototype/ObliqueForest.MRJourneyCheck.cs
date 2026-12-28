@@ -27,7 +27,8 @@ public partial class ObliqueForest {
         bool homewardOnly=Array.IndexOf(Environment.GetCommandLineArgs(),"--mr-homeward-only")>=0;
         bool endingOnly=Array.IndexOf(Environment.GetCommandLineArgs(),"--mr-ending-only")>=0;
         bool skipUIOnly=Array.IndexOf(Environment.GetCommandLineArgs(),"--mr-skip-ui-only")>=0;
-        string folder=homewardOnly?"Verification/mr-homeward":endingOnly?"Verification/mr-ending":skipUIOnly?"Verification/mr-skip-ui":"Verification/mr-journey";Directory.CreateDirectory(folder);
+        bool locatorOnly=Array.IndexOf(Environment.GetCommandLineArgs(),"--mr-hero-check")>=0;
+        string folder=locatorOnly?"Verification/mr-hero":homewardOnly?"Verification/mr-homeward":endingOnly?"Verification/mr-ending":skipUIOnly?"Verification/mr-skip-ui":"Verification/mr-journey";Directory.CreateDirectory(folder);
         var report=new StringBuilder();bool passed=true;
         void Check(bool ok,string text){passed&=ok;report.AppendLine((ok?"PASS ":"FAIL ")+text);File.WriteAllText(folder+"/checks.txt",report.ToString());Debug.Log((ok?"PASS ":"FAIL ")+text);}
         void RuntimeError(string message,string stack,LogType type){if(type==LogType.Exception||type==LogType.Error)Check(false,"Runtime error: "+message);}
@@ -54,6 +55,7 @@ public partial class ObliqueForest {
         }
         SetStoryModeEnabled(true);RestartRun();SkipOpeningForVerification();ResetForestSubtitles();
         cam.transform.position=new Vector3(0,46,-55);cam.transform.LookAt(new Vector3(0,2,0));cam.fieldOfView=63;
+        Directory.CreateDirectory("Verification/pico-integration");
         yield return VerifyLivingWeather(Check);
         SetStoryModeEnabled(true);RestartRun();SkipOpeningForVerification();ResetForestSubtitles();
         DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return new WaitForSeconds(.5f);RefreshXRChapter(true);
@@ -61,6 +63,24 @@ public partial class ObliqueForest {
         var resourceViewRotation=cam.transform.rotation;cam.transform.LookAt(xrObjectiveNote.TransformPoint(xrObjectiveNote.rect.center));
         yield return Shot("resources-zh");DongbaLanguage.Set(DongbaLocale.English,false);yield return new WaitForSeconds(.3f);RefreshXRChapter(true);
         Check(journeyObjective.text.Contains("0/10")&&objectiveDetail.text.Contains("Felled tree +1"),"MR chapter switches resource guidance to English");yield return Shot("resources-en");cam.transform.rotation=resourceViewRotation;
+        yield return Shot("locator-forest");
+        var mark=playerImage.transform.Find(MRHeroMark.Label);
+        if(mark!=null){
+            var seal=mark.GetComponent<MeshRenderer>();
+            if(locatorOnly){
+                var eye=cam.transform.position;
+                float farSize=seal.sharedMaterial.GetVector("_Panel").w;
+                cam.transform.position=Vector3.Lerp(eye,playerImage.bounds.center,.64f);
+                yield return Shot("locator-near");
+                Check(seal.sharedMaterial.GetVector("_Panel").w<farSize,"Seal shrinks relative to hero when leaning closer");
+                cam.transform.position=eye;
+            }
+            playerImage.forceRenderingOff=true;yield return null;yield return null;
+            Check(!seal.enabled,"Hidden forest player leaves no floating seal");
+            playerImage.forceRenderingOff=false;yield return null;yield return null;
+            Check(seal.enabled,"Restored player recovers seal");
+        }
+        Check(playerImage.transform.Find(MRHeroMark.Label)?.GetComponent<MeshRenderer>().enabled==true,"MR hero marker present in forest");
         BeginHearthWaiting();yield return new WaitForSeconds(HearthHalfDaySeconds*.52f);
         Check(xrDayNightSlot!=null&&storyTimeSymbols.transform.parent==xrDayNightSlot&&!xrDayNightSlot.IsChildOf(cam.transform),"Sun/moon hang in the fixed UI side, outside tracked eye hierarchy");
         yield return Shot("day-hanging-ui");
@@ -91,13 +111,14 @@ public partial class ObliqueForest {
         cam.transform.rotation*=Quaternion.Euler(0,25,0);yield return null;
         Check(Vector3.Distance(journeyReelRoot.position,fixedPage)<.001f&&!journeyReelRoot.IsChildOf(cam.transform),"Head turn cannot move the reel");cam.transform.rotation=eyeRotation;
         Check(Vector3.Distance(body.position,cam.transform.position)>xrUnits*.8f,"Paper actor stays at stage depth, outside near-eye space");
+        Check(playerImage.transform.Find(MRHeroMark.Label)?.GetComponent<MeshRenderer>().enabled==true,"MR seal follows scroll hero");
         yield return Shot("01-reel");xrSimStick=Vector2.right;
         yield return Wait(()=>reelPortalHost!=null&&reelPortalHost.InLevel,50);xrSimStick=Vector2.zero;
         Check(reelPortalHost!=null&&reelPortalHost.InLevel,"Joystick reel walking enters first puzzle");
         if(reelPortalHost==null||!reelPortalHost.InLevel){UnityEditor.EditorApplication.Exit(1);yield break;}
         MRPuzzleInput.Simulate=true;yield return null;yield return null;
         var origin=cam.transform.root;Vector3 originPosition=origin.position;Quaternion originRotation=origin.rotation;
-        for(int index=0;index<4;index++){
+        for(int index=0;index<5;index++){
             var host=reelPortalHost;var stage=host.MRStage;
             Check(stage!=null&&stage.Surface.renderMode==RenderMode.WorldSpace&&!stage.Surface.transform.IsChildOf(cam.transform),"Level "+index+" uses fixed world-space surface");
             Check(!stage.ViewCamera.enabled&&stage.SpatialVisualCount>20&&cam.targetTexture==null,"Level "+index+" uses spatial geometry, no camera texture or replacement eye camera");
@@ -105,8 +126,18 @@ public partial class ObliqueForest {
             var stagePosition=stage.Surface.transform.position;cam.transform.rotation*=Quaternion.Euler(0,18,0);yield return null;
             Check(Vector3.Distance(stage.Surface.transform.position,stagePosition)<.001f,"Level "+index+" does not follow head turns");cam.transform.rotation=eyeRotation;
             float addedBefore=JourneyReelProgress;
-            if(index==1||index==3){
-                yield return VerifyAddedBeat(index==3,true,null,Check,Shot);
+            if(index==3){
+                var hills=FindFirstObjectByType<Ivan.Scroll.ScrollCutsceneDirector>();
+                Check(hills!=null&&hills.IsRunning,"MR Beat 5 ScrollCutsceneDirector runs on fixed spatial stage");
+                yield return Shot("beat5-hills-mr");
+                if(hills!=null)hills.SkipToEnd();
+                yield return Wait(()=>host.InLevel&&!host.DirectContinuationActive&&SceneManager.GetActiveScene().name=="Beat_6 Bird God",30);
+                Check(XRPuzzleActive&&MRPuzzleInput.Active&&host.MRStage!=null&&SceneManager.GetActiveScene().name=="Beat_6 Bird God","Beat 5 continues directly into MR Beat 6 Bird God");
+                Check(Vector3.Distance(origin.position,originPosition)<.001f&&Quaternion.Angle(origin.rotation,originRotation)<.001f,"Direct hills transition keeps physical tracking origin fixed");
+                continue;
+            }
+            if(index==1||index==4){
+                yield return VerifyAddedBeat(index==4,true,null,Check,Shot);
                 if(index==1){Check(XRPuzzleActive&&MRPuzzleInput.Active&&host.MRStage!=null,"Fox continuation keeps a spatial MR stage");Check(Vector3.Distance(origin.position,originPosition)<.001f&&Quaternion.Angle(origin.rotation,originRotation)<.001f,"Direct fox transition keeps physical tracking origin fixed");continue;}
             }else{
             var actor=FindFirstObjectByType<DioramaPlayerController>();
@@ -131,6 +162,7 @@ public partial class ObliqueForest {
             Check(actor.BodyRenderer.forceRenderingOff&&stage.FindVisual(actor.BodyRenderer.transform)!=null,"Native physics actor is hidden and represented by a spatial mirror "+index);
             yield return Shot(index==0?"02-snakes-stage":"04-bear-pig-stage");
             var visual=stage.FindVisual(actor.BodyRenderer.transform);
+            Check(visual.Find(MRHeroMark.Label)?.GetComponent<MeshRenderer>().enabled==true,"MR seal follows puzzle actor "+index);
             Check(visual!=null&&Mathf.Abs(Vector3.Dot(visual.forward,Vector3.up))<.05f,"Player glyph stands upright on the spatial ground "+index);
             Check(stage.GetComponentsInChildren<RawImage>().Length==0,"Puzzle contains no flat camera-image panel "+index);
             Debug.Log("[SpatialCheck] level="+index+" focus="+stage.ContentFocus+" actor="+actor.transform.position+" visual="+visual.position+" objects="+stage.SpatialVisualCount+" sourceColor="+actor.BodyRenderer.color+" sourceMaterial="+actor.BodyRenderer.sharedMaterial.name+" height="+actor.BodyRenderer.bounds.size);
@@ -140,6 +172,12 @@ public partial class ObliqueForest {
             yield return null;yield return null;prop.transform.SetParent(actor.BodyRenderer.transform,false);yield return null;yield return null;
             Check(stage.FindVisual(prop.transform)!=null&&stage.FindVisual(prop.transform).parent==visual,"Carried prop mirrors follow native reparenting "+index);Destroy(prop);
             var eyePoint=cam.transform.position;cam.transform.position+=Vector3.right*8;yield return Shot("parallax-"+index);cam.transform.position=eyePoint;
+            if(locatorOnly && index==2){
+                MRPuzzleInput.Simulate=false;
+                Application.logMessageReceived-=RuntimeError;
+                UnityEditor.EditorApplication.Exit(passed?0:1);
+                yield break;
+            }
 
             MRPuzzleInput.TestB=true;yield return null;yield return null;MRPuzzleInput.TestB=false;yield return null;
             Check(MRPuzzleInput.MenuOpen,"B opens shared paper controls in level "+index);yield return Shot("controls-"+index);
@@ -173,7 +211,14 @@ public partial class ObliqueForest {
                 var puzzle=FindFirstObjectByType<PuzzleDirectorBase>();PreparePuzzleExitForVerification(puzzle);
                 typeof(PuzzleDirectorBase).GetMethod("CompletePuzzle",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(puzzle,null);
                 var exit=puzzle.GetComponent<Puzzle1ExitJourney>();yield return Wait(()=>exit.ExitReady,16);
-                yield return FinishAuthoredDialogue();MRPuzzleInput.TestMove=Vector2.right;yield return Wait(()=>!host.IsBusy,18);MRPuzzleInput.TestMove=Vector2.zero;
+                yield return FinishAuthoredDialogue();
+                yield return Wait(()=>exit.AwaitingPickup,15);
+                if(exit.AwaitingPickup){
+                    var rbGift=actor.GetComponent<Rigidbody>();var beforeGift=rbGift.position;
+                    PutBody(rbGift,exit.Gift.position);yield return new WaitForFixedUpdate();yield return new WaitForSeconds(.3f);
+                    yield return FinishAuthoredDialogue();PutBody(rbGift,beforeGift);
+                }
+                MRPuzzleInput.TestMove=Vector2.right;yield return Wait(()=>!host.IsBusy,18);MRPuzzleInput.TestMove=Vector2.zero;
                 Check(!host.InLevel&&!host.IsBusy,"After solve, controller walks through real exit before return");
             }else{
                 // Existing PC second-puzzle regression exercises actual fruit/grain triggers.
@@ -194,8 +239,8 @@ public partial class ObliqueForest {
             }
             Check(!XRPuzzleActive&&!MRPuzzleInput.Active&&cam.CompareTag("MainCamera")&&cam.targetTexture==null,"Return releases input and restores eye ownership "+index);
             Check(Vector3.Distance(origin.position,originPosition)<.001f&&Quaternion.Angle(origin.rotation,originRotation)<.001f,"Scene transitions never move the physical origin "+index);
-            Check(JourneyReelNextDestinationIndex==index+1&&Mathf.Abs(JourneyReelProgress-addedBefore)<1,"Reel returns to preserved progress after level "+index);
-            if(index<3){yield return Shot("03-continuing-reel");Check(Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.x)<XRStageWidth*.5f&&Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.z-ForestHalfDepth)<2,"Returned paper actor stays on fixed reel after all LateUpdate poses");xrSimStick=Vector2.right;yield return Wait(()=>host.InLevel,30);xrSimStick=Vector2.zero;Check(host.InLevel&&host.MRStage!=null&&SceneManager.GetActiveScene().name==JourneyDestinations[index+1],"Short continuing reel enters next authored level");if(!host.InLevel)break;}
+            Check(JourneyReelNextDestinationIndex==(index==4?6:index+1)&&Mathf.Abs(JourneyReelProgress-addedBefore)<1,"Reel returns to preserved progress after level "+index);
+            if(index<4){yield return Shot("03-continuing-reel");Check(Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.x)<XRStageWidth*.5f&&Mathf.Abs(FindFirstObjectByType<MRJourneyCheckRunner>().CapturedActor.z-ForestHalfDepth)<2,"Returned paper actor stays on fixed reel after all LateUpdate poses");xrSimStick=Vector2.right;yield return Wait(()=>host.InLevel,30);xrSimStick=Vector2.zero;Check(host.InLevel&&host.MRStage!=null&&SceneManager.GetActiveScene().name==JourneyDestinations[index+1],"Short continuing reel enters next authored level");if(!host.InLevel)break;}
         }
         MRPuzzleInput.Simulate=false;yield return Shot("05-returned-reel");
         report.AppendLine("Editor simulated headset/controllers. First solve state injected; actual first exit walked. Second completion injected; native PC regression covers fruit/grain mechanics. No worn-headset claim.");File.WriteAllText(folder+"/checks.txt",report.ToString());

@@ -19,14 +19,18 @@ namespace DongbaXR
         public Camera xrCamera;
         public float worldUnitsPerMetre = 60;
         public bool playPanoramicOpening = false;
-        public bool startInSandbox = false;
+        public bool startInSandbox = true;
         bool modeHeld;
         [Range(1f, 3f)] public float artworkScale = 1f;
         [Min(.25f)] public float repositionHoldSeconds = .65f;
         const int ScanLayer = 30;
         const string ScanPrompt = "Look at a clear spot on the floor or table.";
         const string PlacePrompt = "Right Trigger · Place Forest";
-        const string RepositionPrompt = "Hold Y · Reposition Forest";
+        const string RepositionPrompt = "Both Grips + Spread · Resize   |   Hold Y · Reposition";
+        const float MinWorldUnitsPerMetre = 28f;
+        const float MaxWorldUnitsPerMetre = 115f;
+        bool twoHandScaling;
+        float twoHandStartDist, twoHandStartUnits;
         readonly Dictionary<Guid, GameObject> surfaces = new Dictionary<Guid, GameObject>();
         readonly List<XRMeshSubsystem> subsystems = new List<XRMeshSubsystem>();
         readonly List<InputDevice> devices = new List<InputDevice>();
@@ -52,6 +56,22 @@ namespace DongbaXR
         XRMeshSubsystem meshSubsystem;
         string status = "Allow spatial data access to scan your room";
 
+        void Awake()
+        {
+            // Scanned room meshes are raycast-only placement targets. Never let real-room
+            // MeshColliders physically collide with additive puzzle Rigidbodies (e.g. PushableRock).
+            for (int layer = 0; layer < 32; layer++)
+                Physics.IgnoreLayerCollision(ScanLayer, layer, true);
+        }
+        void SetScanSurfaceCollidersEnabled(bool enabled)
+        {
+            foreach (var go in surfaces.Values)
+            {
+                if (go == null) continue;
+                var col = go.GetComponent<MeshCollider>();
+                if (col != null) col.enabled = enabled;
+            }
+        }
         void OnEnable() { PXR_Manager.SpatialMeshDataUpdated += UpdateMeshes; }
         void OnDisable()
         {
@@ -120,10 +140,11 @@ namespace DongbaXR
             marker.SetActive(false);
             BuildPlacementManuscript();
             BuildPlacementGuide();
-            BuildPlacementMarker();
             PXR_Manager.EnableVideoSeeThrough = true;
             status = titleActive ? "Press right A to begin" : ScanPrompt;
             if (!titleActive) RequestSpatialAccess();
+            BuildPlacementMarker();
+            Debug.Log("[DongbaPICO] Placement ready, ink=" + placementMarkerInk.shader.name);
         }
         void RequestSpatialAccess()
         {
@@ -150,8 +171,8 @@ namespace DongbaXR
             rect.localPosition = new Vector3(0, 1.25f * worldUnitsPerMetre, 1.45f * worldUnitsPerMetre);
             var headForward = Vector3.ProjectOnPlane(xrCamera.transform.forward, Vector3.up).normalized;
             root.rotation = Quaternion.LookRotation(headForward, Vector3.up);
-            AddTitleText(rect, "DONGBA", 88, new Vector2(0, 95));
-            AddTitleText(rect, "FOREST", 48, new Vector2(0, 15));
+            AddTitleText(rect, DongbaInterface.Choose("FOREST OF GLYPHS", "象形之森"), 72, new Vector2(0, 95));
+            AddTitleText(rect, DongbaInterface.Choose("象形之森", "FOREST OF GLYPHS"), 34, new Vector2(0, 15));
             AddTitleText(rect, "START", 46, new Vector2(0, -100));
             AddTitleText(rect, "Press right controller A", 24, new Vector2(0, -158));
             for (int i = 0; i < 32; i++)
@@ -232,6 +253,7 @@ namespace DongbaXR
                 mesh.SetTriangles(block.indices, 0);
                 mesh.RecalculateNormals();
                 collider.sharedMesh = mesh;
+                collider.enabled = !placed;
                 if (previous != null) Destroy(previous);
             }
         }
@@ -262,6 +284,7 @@ namespace DongbaXR
             bool reposition = left.TryGetFeatureValue(CommonUsages.secondaryButton, out bool y) && y;
             bool confirm=ProcessEntryButtons(trigger,start,left.TryGetFeatureValue(CommonUsages.primaryButton,out bool x)&&x);
             if (UpdateRepositionInput(reposition, Time.unscaledDeltaTime)) confirm = false;
+            UpdateControllerScaleInput(Time.unscaledDeltaTime);
             var head = InputDevices.GetDeviceAtXRNode(XRNode.Head);
             bool tracked = head.TryGetFeatureValue(CommonUsages.isTracked, out bool tracking) && tracking;
 #if UNITY_EDITOR
@@ -305,6 +328,7 @@ namespace DongbaXR
             origin.transform.SetPositionAndRotation(align * (origin.transform.position - worldPoint), align * origin.transform.rotation);
             Physics.SyncTransforms();
             placed = true;
+            SetScanSurfaceCollidersEnabled(false);
             Debug.Log("[DongbaPICO] Forest placed on scanned surface; front aligned, yaw correction=" + yaw.ToString("F1"));
             marker.SetActive(false);
             if (!forestStarted)
@@ -312,6 +336,7 @@ namespace DongbaXR
                 foreach (var renderer in forestRenderers) if (renderer != null) renderer.enabled = true;
                 forest.StartForestMode(!startInSandbox);
                 forestStarted = true;
+                BeginPlacedSavedMode();
             }
             forest.AnchorXRReadingFrame();
             UpdatePlacementVisibility(true);
@@ -328,9 +353,78 @@ namespace DongbaXR
             scanReadingAnchored=true;
         }
 
+        static bool IsGripHeld(InputDevice device)
+        {
+            if (!device.isValid) return false;
+            if (device.TryGetFeatureValue(CommonUsages.gripButton, out bool pressed) && pressed) return true;
+            return device.TryGetFeatureValue(CommonUsages.grip, out float value) && value > .55f;
+        }
+
+        void ApplyTabletopScale(float newUnits)
+        {
+            float oldUnits = Mathf.Max(1f, worldUnitsPerMetre);
+            newUnits = Mathf.Clamp(newUnits, MinWorldUnitsPerMetre, MaxWorldUnitsPerMetre);
+            if (Mathf.Abs(newUnits - oldUnits) < 0.001f) return;
+
+            float ratio = newUnits / oldUnits;
+            worldUnitsPerMetre = newUnits;
+            origin.transform.position *= ratio;
+            origin.transform.localScale = Vector3.one * newUnits;
+            xrCamera.nearClipPlane = .01f * newUnits;
+            xrCamera.farClipPlane = 20f * newUnits;
+            Physics.SyncTransforms();
+            forest.ConfigureXRHUD(newUnits);
+            forest.AnchorXRReadingFrame();
+        }
+
+        void UpdateControllerScaleInput(float elapsed)
+        {
+            if (!placed || titleActive || origin == null || xrCamera == null || forest == null)
+            {
+                twoHandScaling = false;
+                return;
+            }
+
+            var left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+            var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+
+            // 1) Primary gesture: hold both left & right grips and spread controllers outward
+            // to enlarge (or bring inward to shrink) with 1:1 physical tracking-space distance.
+            if (IsGripHeld(left) && IsGripHeld(right)
+                && left.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 leftPos)
+                && right.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 rightPos))
+            {
+                float dist = Mathf.Max(0.06f, Vector3.Distance(leftPos, rightPos));
+                if (!twoHandScaling)
+                {
+                    twoHandScaling = true;
+                    twoHandStartDist = dist;
+                    twoHandStartUnits = Mathf.Max(1f, worldUnitsPerMetre);
+                    return;
+                }
+                // Larger controller spread -> smaller worldUnitsPerMetre -> larger tabletop forest.
+                float targetUnits = Mathf.Clamp(twoHandStartUnits * (twoHandStartDist / dist), MinWorldUnitsPerMetre, MaxWorldUnitsPerMetre);
+                float smoothUnits = Mathf.Lerp(worldUnitsPerMetre, targetUnits, 1f - Mathf.Exp(-elapsed * 18f));
+                ApplyTabletopScale(smoothUnits);
+                return;
+            }
+            twoHandScaling = false;
+
+            // 2) Single-hand fallback: right thumbstick up/down smoothly resizes the tabletop forest.
+            if (!right.isValid || !right.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 rightStick)) return;
+            const float deadzone = 0.24f;
+            if (Mathf.Abs(rightStick.y) <= deadzone) return;
+
+            float sign = Mathf.Sign(rightStick.y);
+            float norm = (Mathf.Abs(rightStick.y) - deadzone) / (1f - deadzone);
+            float oldUnits = Mathf.Max(1f, worldUnitsPerMetre);
+            ApplyTabletopScale(oldUnits * Mathf.Exp(-sign * norm * 0.72f * elapsed));
+        }
+
         void ResetPlacement()
         {
             placed = false;scanReadingAnchored=false;placementGuideOpen=true;
+            SetScanSurfaceCollidersEnabled(true);
             Debug.Log("[DongbaPICO] Forest reposition requested");
             origin.transform.SetPositionAndRotation(scanningOrigin, scanningRotation);
             Physics.SyncTransforms();
@@ -347,18 +441,19 @@ namespace DongbaXR
         }
 
         void ProcessModeChoice(bool held) {
-            if(!forestStarted&&!titleActive&&!placementGuideOpen&&held&&!modeHeld)startInSandbox=!startInSandbox;
+            if(!forestStarted&&!titleActive&&!placementGuideOpen&&held&&!modeHeld)CycleSavedEntry();
             modeHeld=held;
         }
         void RefreshPlacementMessage()
         {
             RefreshPlacementManuscript();
-            message.text=DongbaInterface.Choose("A  Continue to placement\nX  Change mode", "右手 A  选择此模式\n左手 X  切换模式");
+            message.text=DongbaInterface.Choose("A  Choose and place\nX  Next choice", "右手 A  确认后安放\n左手 X  下一项");
             scanReadingFrame.gameObject.SetActive(!titleActive && !placed && scanReadingAnchored && !placementGuideOpen);
             RefreshPlacementGuide();
         }
 
 #if UNITY_EDITOR
+        public int ChoiceForVerification=>savedEntryChoice;
         public Transform ScanReadingFrameForVerification=>scanReadingFrame;
         public void SimulateScanReadingForVerification(){simulateTracking=true;AnchorScanReadingFrame();RefreshPlacementMessage();}
         public void SimulateModeChoiceForVerification(bool held){ProcessModeChoice(held);RefreshPlacementMessage();}

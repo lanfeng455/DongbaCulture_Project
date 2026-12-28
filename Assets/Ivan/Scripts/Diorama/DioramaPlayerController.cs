@@ -88,6 +88,10 @@ namespace Ivan.Diorama
         }
         public bool CinematicActive => CameraHandoff || m_stageMovementLocked || m_useAutoMoveInput;
         public bool IsWalkingEastManually => !CinematicActive && m_moveInput.x > .05f;
+        public bool IsJumping => m_jumpAge >= 0f;
+        public bool NearBlockingRiver => m_riverBlocksMovement &&
+            (DioramaRiver.NearPaintedRiver(transform.position) ||
+             (m_useLegacyRiverCurve && Mathf.Abs(transform.position.x - DioramaRiver.RiverX(transform.position.z)) < 3.4f));
 
         public SpriteRenderer BodyRenderer=>m_bodyImage;
         private SpriteRenderer m_bodyImage;
@@ -158,6 +162,7 @@ namespace Ivan.Diorama
             position.x = clampedX;
             m_rigidbody.position = position;
             m_rigidbody.linearVelocity = Vector3.zero;
+            m_lastCheckedPos = position;
 
             m_autoMoveInput = Vector2.zero;
             m_moveInput = Vector3.zero;
@@ -325,7 +330,7 @@ namespace Ivan.Diorama
             }
             move = Vector3.ClampMagnitude(move, 1f);
 
-            if ((kb != null || mr) && !CameraHandoff && !m_stageMovementLocked && !dialogueInputBlocked)
+            if ((kb != null || mr) && !m_useAutoMoveInput && !CameraHandoff && !m_stageMovementLocked && !dialogueInputBlocked)
             {
                 if (((kb!=null&&kb.spaceKey.wasPressedThisFrame)||(mr&&DongbaPrototype.MRPuzzleInput.JumpPressed)) && m_jumpAge < 0)
                 {

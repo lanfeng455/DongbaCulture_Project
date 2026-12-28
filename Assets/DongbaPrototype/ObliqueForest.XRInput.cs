@@ -32,14 +32,17 @@ namespace DongbaPrototype
             var left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
             var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
             bool jump = XRButton(right, CommonUsages.primaryButton); // A
-            bool attack = XRButton(right, CommonUsages.triggerButton);
-            if (right.isValid && right.TryGetFeatureValue(CommonUsages.trigger, out float trigger)) attack |= trigger > .65f;
-            bool care = XRButton(left, CommonUsages.primaryButton); // X
+            // Right trigger = high-frequency care / feed / replant; Left trigger = axe / attack.
+            bool care = XRButton(right, CommonUsages.triggerButton);
+            if (right.isValid && right.TryGetFeatureValue(CommonUsages.trigger, out float rightTrigger)) care |= rightTrigger > .65f;
+            bool attack = XRButton(left, CommonUsages.triggerButton);
+            if (left.isValid && left.TryGetFeatureValue(CommonUsages.trigger, out float leftTrigger)) attack |= leftTrigger > .65f;
             bool connectedChanged = !xrLeftDevice.Equals(left) || !xrRightDevice.Equals(right);
             xrLeftDevice = left; xrRightDevice = right;
             ReadStorySkipHold(XRButton(right,CommonUsages.secondaryButton),XRExperienceReady&&xrWasReady&&!connectedChanged);
             left.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick);
             ReadNatureXR(left,right,XRExperienceReady&&xrWasReady&&!connectedChanged&&!storyLocked);
+            ReadSandboxPhotoXR(left,XRExperienceReady&&xrWasReady&&!connectedChanged&&!storyLocked);
             UpdateXRHelpInput(XRButton(right,CommonUsages.secondaryButton),!CanSkipSegment&&!NatureOwnsInput&&XRExperienceReady&&xrWasReady&&!connectedChanged&&!storyLocked);
             bool language=XRButton(right,CommonUsages.primary2DAxisClick);
             return ProcessXRInput(stick,jump,attack,care,language,storyLocked,connectedChanged);
@@ -60,8 +63,13 @@ namespace DongbaPrototype
                 xrModeHold=care?xrModeHold+Time.unscaledDeltaTime:0;
                 xrRestartHold=jump?xrRestartHold+Time.unscaledDeltaTime:0;
                 if(xrModeHold>=1f||xrRestartHold>=1f){
+                    bool restarting=xrModeHold<1f;
                     bool story=xrModeHold>=1f?!StoryModeEnabled:StoryModeEnabled;
+                    if(restarting){if(story)DongbaStorySave.Clear();else ForgetSandboxSession();}
                     xrModeHold=xrRestartHold=0;StartForestMode(story);
+                    if(restarting&&story)BeginNewStorySave();
+                    else if(story&&DongbaStorySave.Available)DongbaInterface.Instance?.ResumeStoryFromWorld();
+                    else if(story)BeginNewStorySave();
                 }
                 return Vector3.zero;
             }
@@ -81,7 +89,7 @@ namespace DongbaPrototype
                     if(desired.sqrMagnitude>0){heading=desired.normalized;if(Mathf.Abs(desired.x)>.001f)facing=desired.x>0?1:-1;}
                     BeginAxeAttack();
                 }
-                if(careDown&&ForestCareAvailable&&eastPaperProgress<=0)Care();
+                if(careDown&&ForestInteractionInputAvailable&&eastPaperProgress<=0)Care();
             }
             if(storyLocked||dialogue||!armed)return Vector3.zero;
             return XRStickMovement(stick);

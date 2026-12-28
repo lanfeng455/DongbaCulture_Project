@@ -8,7 +8,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     Vector3 homewardEntryViewport,homewardEntryArtPosition,homewardEntryArtScale;
     bool HomewardRevealing=>HomewardReelActive&&homewardPhase==HomewardPhase.Returning;
     bool HomewardForestWalk=>HomewardReelActive&&homewardPhase==HomewardPhase.ForestWalk;
-    bool HomewardPaperVisible=>HomewardReelActive&&!HomewardForestWalk;
+    bool HomewardForestVisible=>HomewardReelActive&&HomewardForestWalk;
+    bool HomewardPaperVisible=>HomewardReelActive&&!HomewardForestVisible;
     float HomewardRevealEase=>Mathf.SmoothStep(0,1,homewardRevealProgress);
 
     void RememberForestReelExit(){
@@ -24,9 +25,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         homewardRevealPage=HomewardScrollPosition;homewardRevealProgress=0;
         if(!forestReelExitRecorded){forestReelExit=new Vector3(35,0,0);forestReelExitRecorded=true;}
         player.position=forestReelExit;lastDryPosition=Feet;reelLastFeet=Feet;
-        homewardPhase=HomewardPhase.Returning;eastPaperProgress=0;
+        homewardPhase=HomewardPhase.Returning;eastPaperProgress=0;RestoreRetreatHiddenRenderers();EnsureStoryHome();
         if(eastPaperContinuation!=null)eastPaperContinuation.SetActive(false);
-        storyFatherRoot.gameObject.SetActive(false);storyCurtain=0;storyCurtainImage.color=Color.clear;
+        storyCurtain=0;storyCurtainImage.color=Color.clear;
         ApplyHomewardReturnCamera();
     }
     void UpdateHomewardForestReturn(){
@@ -36,10 +37,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             homewardRevealProgress=Mathf.Max(homewardRevealProgress,Mathf.Clamp01((forestReelExit.x-Feet.x)/HomewardRevealDistance));
             if(homewardRevealProgress>=1){
                 homewardPhase=HomewardPhase.ForestWalk;RestoreReelPlayer();
-                journeyReelGroup.alpha=0;RestoreReelEnvironment();
+                journeyReelGroup.alpha=0;RestoreReelEnvironment();EnsureStoryHome();
+                if(storyFatherRoot!=null)storyFatherRoot.gameObject.SetActive(false);
             }
         }
-        if(HomewardForestWalk&&Vector3.Distance(Feet,ForestSpawn)<1.25f&&jumpAge<0){
+        if(HomewardForestWalk&&homewardLossSpoken&&(Vector3.Distance(Feet,ForestSpawn)<1.25f||Vector3.Distance(Feet,HearthPosition)<1.25f)&&jumpAge<0){
             bool preview=homewardPreview;BeginRestorationEnding(false,true);restorationPreviewRun=preview;
         }
     }

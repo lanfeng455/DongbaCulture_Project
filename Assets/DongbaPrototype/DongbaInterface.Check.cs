@@ -10,13 +10,15 @@ using UnityEngine.UI;
 
 namespace DongbaPrototype {
 public sealed partial class DongbaInterface {
-    internal static readonly string CheckFolder=Array.IndexOf(Environment.GetCommandLineArgs(),"--sandbox-test")>=0?"Verification/sandbox":"Verification/title-ink-20261121";
+    internal static readonly string CheckFolder=ResolutionTest?"Verification/resolution":Array.IndexOf(Environment.GetCommandLineArgs(),"--sandbox-test")>=0?"Verification/sandbox":"Verification/title-ink-20261121";
     internal readonly List<string> checks=new List<string>();internal int checkFailures;
     int originalMute,originalLocale;float originalVolume;Keyboard checkKeyboard;Mouse checkMouse;
+    // Use -test so the generic forest preview bootstrap leaves the real title active.
+    static bool ResolutionTest=>Array.IndexOf(Environment.GetCommandLineArgs(),"--resolution-test")>=0;
     IEnumerator Start(){
         bool helpPreview=Array.IndexOf(Environment.GetCommandLineArgs(),"--help-layout-preview")>=0;
         bool sandbox=Array.IndexOf(Environment.GetCommandLineArgs(),"--sandbox-test")>=0;
-        if(!sandbox&&!helpPreview&&Array.IndexOf(Environment.GetCommandLineArgs(),"--interface-check")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"--interface-title-test")<0)yield break;
+        if(!ResolutionTest&&!sandbox&&!helpPreview&&Array.IndexOf(Environment.GetCommandLineArgs(),"--interface-check")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"--interface-title-test")<0)yield break;
         Application.runInBackground=true;
         // Hidden test launches can lose native input focus during screenshots/resize.
         // Isolate injected events from the user's physical keyboard and OS focus resets.
@@ -24,12 +26,77 @@ public sealed partial class DongbaInterface {
         checkKeyboard=InputSystem.AddDevice<Keyboard>("InterfaceCheckKeyboard");checkMouse=InputSystem.AddDevice<Mouse>("InterfaceCheckMouse");
         originalMute=PlayerPrefs.GetInt(MuteKey,0);originalVolume=PlayerPrefs.GetFloat(VolumeKey,1);originalLocale=PlayerPrefs.GetInt(DongbaLanguage.PreferenceKey,0);
         Directory.CreateDirectory(CheckFolder);yield return new WaitForSecondsRealtime(2);
+        if(ResolutionTest){
+            yield return RunChecksSafely(CheckResolution());
+            yield break;
+        }
         // A hidden launch can leave the swap chain occluded until its first resize.
         // Resize the actual player, then capture the resulting backbuffer (no mock render).
         Screen.SetResolution(1598,898,FullScreenMode.Windowed);yield return new WaitForSecondsRealtime(.2f);
         Screen.SetResolution(1600,900,FullScreenMode.Windowed);yield return new WaitForSecondsRealtime(.3f);
         bool title=Array.IndexOf(Environment.GetCommandLineArgs(),"--interface-title-test")>=0;
         yield return RunChecksSafely(sandbox?CheckSandboxEntry():helpPreview?CaptureHelpLayout():title?CheckTitle():CheckForestWhenReady());
+    }
+    IEnumerator CheckResolution(){
+        const string window="Dongba.Display.Width.Window", full="Dongba.Display.Width.Full";
+        // Keep all test saves isolated through OnApplicationQuit, including the final autosave.
+        DongbaLocalSave.BeginVerificationScope(Path.Combine(Path.GetTempPath(),"DongbaDisplay-"+Guid.NewGuid().ToString("N")));
+        foreach(string key in new[]{window,full,DisplayModeKey,DongbaLanguage.PreferenceKey}){
+            bool exists=PlayerPrefs.HasKey(key);int value=PlayerPrefs.GetInt(key);
+            Application.quitting+=()=>{
+                if(exists)PlayerPrefs.SetInt(key,value);else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            };
+        }
+        PlayerPrefs.SetInt(window,0);
+        ApplyDisplayMode(false,false);
+        DongbaLanguage.Set(DongbaLocale.Chinese,false);
+        yield return new WaitForSecondsRealtime(1);
+        ChapterVideoCapture film=null;
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"--record-resolution")>=0){
+            film=new GameObject("Display test recording").AddComponent<ChapterVideoCapture>();
+            film.Begin(Path.Combine(CheckFolder,"film"));
+            yield return new WaitForSecondsRealtime(.9f);
+        }
+        yield return ClickButton("Settings");
+        Check("Title settings",page==Page.Settings);
+        yield return Snap("title-settings");
+        yield return new WaitForSecondsRealtime(.8f);
+        yield return ClickButton("Resolution next");
+        yield return new WaitForSecondsRealtime(.9f);
+        Check("960 x 540 and saved",Screen.width==960&&Screen.height==540&&PlayerPrefs.GetInt(window)==960);
+        yield return Snap("window-540");
+        CheckLayout("Chinese 540p",menuPage);
+        yield return ClickButton("Resolution next");
+        yield return new WaitForSecondsRealtime(.9f);
+        Check("1280 x 720 and saved",Screen.width==1280&&Screen.height==720&&PlayerPrefs.GetInt(window)==1280);
+        yield return KeyPress(Key.F8);
+        yield return Snap("english");
+        Check("English settings",!DongbaLanguage.Chinese&&page==Page.Settings);
+        CheckLayout("English 720p",menuPage);
+        yield return new WaitForSecondsRealtime(.8f);
+        yield return KeyPress(Key.F8);
+        yield return ClickButton("Back");
+        yield return ClickButton("Sandbox Mode");
+        float end=Time.realtimeSinceStartup+35;
+        while((forest==null||loading)&&Time.realtimeSinceStartup<end)yield return null;
+        yield return new WaitForSecondsRealtime(1);
+        yield return KeyPress(Key.Escape);
+        yield return new WaitForSecondsRealtime(.6f);
+        yield return ClickButton("Settings");
+        Check("Pause settings retain choice",page==Page.Settings&&Time.timeScale==0&&PlayerPrefs.GetInt(window)==1280);
+        yield return Snap("paused");
+        yield return ClickButton("Resolution previous");
+        yield return new WaitForSecondsRealtime(.9f);
+        Check("Reverse while paused",Screen.width==960&&Screen.height==540&&Time.timeScale==0);
+        yield return ClickButton("Resolution previous");
+        yield return new WaitForSecondsRealtime(.9f);
+        Check("Default restored",PlayerPrefs.GetInt(window)==0&&Screen.width==1280&&Screen.height==720);
+        yield return ClickButton("Back");
+        yield return ClickButton("Resume");
+        yield return new WaitForSecondsRealtime(.9f);
+        Check("Resume",page==Page.None&&Time.timeScale==1);
+        if(film!=null)yield return film.Finish();
     }
     IEnumerator CaptureHelpLayout(){
         DongbaLanguage.Set(DongbaLocale.English,false);
@@ -87,9 +154,9 @@ public sealed partial class DongbaInterface {
         }
         Check(label+" text fits"+(details.Count>0?": "+string.Join("; ",details):""),fits);
     }
-    IEnumerator CheckTitle(){
+    IEnumerator CheckTitle(){using var isolated=DongbaLocalSave.BeginVerificationScope(Path.Combine(Path.GetTempPath(),"DongbaTitle-"+Guid.NewGuid().ToString("N")));
         DongbaLanguage.Set(DongbaLocale.English,false);yield return null;
-        Check("Original title retained with four real actions",onTitle&&titleMenu!=null&&titleTransition!=null&&titleMenu.GetComponentsInChildren<Button>().Length==4);
+        Check("Original title retained with six real actions",onTitle&&titleMenu!=null&&titleTransition!=null&&titleMenu.GetComponentsInChildren<Button>().Length==6);
         bool originalInk=false;
         foreach(var volume in FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsSortMode.None))if(volume.gameObject.scene==SceneManager.GetActiveScene()&&volume.sharedProfile!=null&&volume.sharedProfile.TryGet<UnityEngine.Rendering.Universal.Vignette>(out var vignette))originalInk|=vignette.active&&vignette.intensity.value>.4f;
         Check("Original title ink composition retained",originalInk&&titleMenu.transform.Find("Front cover leaf")==null);
@@ -99,16 +166,16 @@ public sealed partial class DongbaInterface {
         Screen.SetResolution(1600,900,FullScreenMode.Windowed);DongbaLanguage.Set(DongbaLocale.English,false);yield return new WaitForSecondsRealtime(.4f);
         yield return Snap("01-title-en");yield return ClickButton("Settings");Check("Title settings opens",page==Page.Settings);
         yield return ClickButton("Back");Check("Settings returns to title",page==Page.None&&titleMenu.activeSelf);
-        yield return ClickButton("Begin story");Check("Original ink bloom transition starts",FindFirstObjectByType<InkBloomOverlay>()!=null&&loading&&!titleMenu.activeSelf);yield return Snap("01c-ink-transition");float limit=Time.realtimeSinceStartup+35;
+        yield return ClickButton(Choose("New Game","新游戏"));if(page==Page.Restart)yield return ClickButton("Confirm");Check("Original ink bloom transition starts",FindFirstObjectByType<InkBloomOverlay>()!=null&&loading&&!titleMenu.activeSelf);yield return Snap("01c-ink-transition");float limit=Time.realtimeSinceStartup+35;
         while(SceneManager.GetActiveScene().name!="ObliqueForest"&&Time.realtimeSinceStartup<limit)yield return null;
         yield return new WaitForSecondsRealtime(4);Check("Title begins the story, not sandbox",forest!=null&&forest.StoryModeEnabled);
-        yield return KeyPress(Key.Escape);Check("Pause reachable from opening",page==Page.Pause);
+        yield return KeyPress(Key.Escape);yield return Snap("opening-pause");Check("Pause reachable from opening",page==Page.Pause);
         yield return ClickButton("Return to title");Check("Return requires confirmation",page==Page.ReturnTitle);
         yield return ClickButton("Confirm");limit=Time.realtimeSinceStartup+25;
         while(SceneManager.GetActiveScene().name!="Title"&&Time.realtimeSinceStartup<limit)yield return null;
         yield return new WaitForSecondsRealtime(2);Check("Return loads original title and releases pause",onTitle&&page==Page.None&&Time.timeScale==1&&!AudioListener.pause);
         Check("Exactly one active UI input system after scene return",FindObjectsByType<UnityEngine.EventSystems.EventSystem>(FindObjectsSortMode.None).Length==1);
-        yield return ClickButton("Begin story");limit=Time.realtimeSinceStartup+35;while(SceneManager.GetActiveScene().name!="ObliqueForest"&&Time.realtimeSinceStartup<limit)yield return null;
+        yield return ClickButton(Choose("New Game","新游戏"));if(page==Page.Restart)yield return ClickButton("Confirm");limit=Time.realtimeSinceStartup+35;while(SceneManager.GetActiveScene().name!="ObliqueForest"&&Time.realtimeSinceStartup<limit)yield return null;
         yield return new WaitForSecondsRealtime(3);Check("A second story starts after return",forest!=null&&forest.StoryModeEnabled);
         yield return KeyPress(Key.Escape);yield return ClickButton("Quit game");Check("Quit explains consequence and waits for confirmation",page==Page.Quit);
         yield return ClickButton("Cancel");Check("Cancel quit returns to pause without losing the run",page==Page.Pause&&forest!=null&&forest.StoryModeEnabled);

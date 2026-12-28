@@ -37,6 +37,7 @@ public partial class ObliqueForest {
         forestWind.loop=forestRiver.loop=true;forestWind.priority=forestRiver.priority=180;
         forestSounds.TryGetValue("forest_bed",out var wind);forestWind.clip=wind;
         forestSounds.TryGetValue("river_bed",out var river);forestRiver.clip=river;
+        DongbaStoryBgm.Ensure(this);
         forestAudioReady=true;ResetForestAudio();
     }
     AudioSource NewForestSource(string label){
@@ -121,7 +122,10 @@ public partial class ObliqueForest {
     void PlayForestHit(Being target){
         if(target==storyBoar)PlayForestSfx(target.health<=0?"boar_down":"boar_hit",target.root.position);
         else if(target.tree){if(target.health<=0)PlayForestSfx("tree_fall",target.home);else PlayForestVariant("wood",3,target.home);}
-        else if(target.animal){if(target.health<=0)PlayForestSfx("animal_down",target.root.position);else PlayForestVariant("hit",3,target.root.position);}
+        else if(target.animal){
+            if(target.health<=0)PlayForestSfx("animal_down",target.root.position);else PlayForestVariant("hit",3,target.root.position);
+            if(target.speciesIndex>=0&&target.speciesIndex<AnimalKinds)PlayNaxiWordVoice("animal_"+target.speciesIndex.ToString("00")+"_hurt",target);
+        }
     }
     void PlayForestLanding(Vector3 point,bool playerLanding){
         PlayForestSfx("land",point,playerLanding?1:.65f);
@@ -192,7 +196,7 @@ public partial class ObliqueForest {
         audioGrabbed=audioCarried=fatherWasAirborne=audioHadFather=audioHadBoar=audioBoarRushing=false;
         audioNextRush=0;audioDuck=1;audioPlayerLandedAt=-10;forestLastVariants.Clear();
     }
-    void OnDisable(){StopForestAudio();}
+    void OnDisable(){SaveSandboxNow();StopForestAudio();}
     void OnEnable(){if(forestAudioReady)ResetForestAudio();}
 }
 }

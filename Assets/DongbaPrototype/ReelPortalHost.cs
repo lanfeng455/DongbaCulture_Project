@@ -7,6 +7,7 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using Ivan.Puzzle;
 using Ivan.Diorama;
+using Ivan.Scroll;
 using Unity.Cinemachine;
 namespace DongbaPrototype {
 public partial class ReelPortalHost:MonoBehaviour {
@@ -71,7 +72,7 @@ public partial class ReelPortalHost:MonoBehaviour {
     }
     static float WalkInput(){if(DongbaInterface.GameplayBlocked||DialogueAdvanceInput.GameplayInputBlocked)return 0;var k=Keyboard.current;return k==null?0:(k.dKey.isPressed||k.rightArrowKey.isPressed?1:0)-(k.aKey.isPressed||k.leftArrowKey.isPressed?1:0);}
     void WalkPaper(float dt,float weight){walkingPhase+=dt*Mathf.Abs(WalkInput())*11.2f;float angle=Mathf.Sin(walkingPhase)*1.25f*weight;fromActor.rectTransform.localRotation=Quaternion.Euler(0,0,angle);}
-    Material snapshotMaterial;bool busy,completed,restorationRequested;PuzzleDirectorBase director;Puzzle1ExitJourney puzzle1Exit;NativeBeatExit nativeBeatExit;Beat4Puzzle beat4Director;ObliqueForest forest;Action resume;
+    Material snapshotMaterial;bool busy,completed,restorationRequested;PuzzleDirectorBase director;Puzzle1ExitJourney puzzle1Exit;NativeBeatExit nativeBeatExit;Beat4Puzzle beat4Director;ScrollCutsceneDirector cutsceneDirector;ObliqueForest forest;Action resume;
     readonly List<GameObject> hiddenRoots=new List<GameObject>();Scene level,forestScene;DialogueDisplay forestDialogue;
     RawImage destinationBackdrop,backdrop,fromActor,toActor;Canvas overlay;RenderTexture backgroundTexture,destinationBackgroundTexture,fromTexture,toTexture;
     CinemachineBrain handoffBrain;CinemachineBrain.UpdateMethods previousBrainUpdate;
@@ -109,13 +110,15 @@ public partial class ReelPortalHost:MonoBehaviour {
         if(puzzle1Exit!=null)puzzle1Exit.ExitReached-=OnCompleted;
         if(beat4Director!=null)beat4Director.JourneyCompleted-=OnCompleted;
         if(nativeBeatExit!=null)nativeBeatExit.ExitReached-=OnCompleted;
-        director=null;puzzle1Exit=null;beat4Director=null;nativeBeatExit=null;
+        if(cutsceneDirector!=null)cutsceneDirector.Completed-=OnCompleted;
+        director=null;puzzle1Exit=null;beat4Director=null;nativeBeatExit=null;cutsceneDirector=null;
     }
     void RestoreCameraOwnership(){
         if(handoffBrain!=null)handoffBrain.UpdateMethod=previousBrainUpdate;
         handoffBrain=null;
     }
     IEnumerator RestartForestSession(){
+        RescueFatherCutscene.AbortActive();
         directContinuation=false;restarting=true;if(entryRoutine!=null){StopCoroutine(entryRoutine);entryRoutine=null;}
         UnsubscribeCompletion();StopPreparation();RestoreCameraOwnership();ReleaseMRStage();
         // An asynchronous load cannot be cancelled. Finish activation before unloading;
@@ -180,7 +183,7 @@ public partial class ReelPortalHost:MonoBehaviour {
         // A single continuous camera move changes position and lens together.
         handoffPhase="camera blend";float time=0;Rect current=start;
         while(time<1){
-            float dt=DongbaInterface.Instance!=null&&DongbaInterface.Instance.ModalOpen?0:Time.captureFramerate>0?1f/Time.captureFramerate:Time.unscaledDeltaTime;
+            float dt=DongbaInterface.Instance!=null&&DongbaInterface.Instance.ModalOpen&&DongbaInterface.Instance.CurrentPage!=DongbaInterface.Page.Loading?0:Time.captureFramerate>0?1f/Time.captureFramerate:Time.unscaledDeltaTime;
             time+=dt/(directContinuation?1.25f:outgoingReel?2.8f:1.8f);
             Vector3 travel=outgoingReel&&controller!=null?controller.transform.position-entryFeet:Vector3.zero;
             if(outgoingReel)EntryTravel=travel.magnitude;
@@ -234,7 +237,7 @@ public partial class ReelPortalHost:MonoBehaviour {
         hiddenRoots.Clear();foreach(var root in forestScene.GetRootGameObjects())if(root.activeSelf){hiddenRoots.Add(root);root.SetActive(false);}
         handoffPhase="scene activation";
         var load=preload!=null&&preloadedScene==scene?preload:SceneManager.LoadSceneAsync(scene,LoadSceneMode.Additive);preload=load;preloadedScene=scene;load.allowSceneActivation=true;
-        while(!load.isDone){float dt=(DongbaInterface.Instance!=null&&DongbaInterface.Instance.ModalOpen?0:Time.unscaledDeltaTime);reelScroll+=WalkInput()*dt*.055f;backdrop.uvRect=new Rect(reelScroll,0,1,1);WalkPaper(dt,1);yield return null;}preload=null;level=SceneManager.GetSceneByName(scene);SceneManager.SetActiveScene(level);
+        while(!load.isDone){float dt=(DongbaInterface.Instance!=null&&DongbaInterface.Instance.ModalOpen&&DongbaInterface.Instance.CurrentPage!=DongbaInterface.Page.Loading?0:Time.unscaledDeltaTime);reelScroll+=WalkInput()*dt*.055f;backdrop.uvRect=new Rect(reelScroll,0,1,1);WalkPaper(dt,1);yield return null;}preload=null;level=SceneManager.GetSceneByName(scene);SceneManager.SetActiveScene(level);
         if(forestDialogue!=null)forestDialogue.ReleaseForSceneHandoff();
         foreach(var root in preparedRoots)if(root!=null)root.SetActive(true);preparedRoots.Clear();
         if(preparedDialogue!=null)preparedDialogue.RestoreAfterSceneHandoff();
@@ -245,12 +248,14 @@ public partial class ReelPortalHost:MonoBehaviour {
         foreach(var root in level.GetRootGameObjects()){
             if(director==null)director=root.GetComponentInChildren<PuzzleDirectorBase>(true);
             if(beat4Director==null)beat4Director=root.GetComponentInChildren<Beat4Puzzle>(true);
+            if(cutsceneDirector==null)cutsceneDirector=root.GetComponentInChildren<ScrollCutsceneDirector>(true);
         }
         if(director is Puzzle1Director){
             puzzle1Exit=director.GetComponent<Puzzle1ExitJourney>();
             if(puzzle1Exit!=null){puzzle1Exit.ExitReached+=OnCompleted;completed=puzzle1Exit.HasExited;}
             else Debug.LogError("Snake puzzle has no player-driven exit; refusing an immediate return on solve.",director);
         }
+        else if(cutsceneDirector!=null){cutsceneDirector.Completed+=OnCompleted;completed=cutsceneDirector.IsFinished;}
         else if((nativeBeatExit=NativeBeatExit.Attach(level))!=null){nativeBeatExit.ExitReached+=OnCompleted;completed=nativeBeatExit.HasExited;}
         else if(director!=null){director.PuzzleCompleted+=OnCompleted;completed=director.IsCompleted;}
         if(beat4Director!=null&&nativeBeatExit==null){beat4Director.JourneyCompleted+=OnCompleted;completed|=beat4Director.IsJourneyCompleted;}
@@ -263,20 +268,50 @@ public partial class ReelPortalHost:MonoBehaviour {
             controller=FindFirstObjectByType<DioramaPlayerController>();destination=controller.BodyRenderer;destinationCamera=Camera.main;
             while(!completed)yield return null;
         }
+        if(level.name=="Beat_5 Walkthrough Hills"&&!restorationRequested){
+            yield return ContinueFromHills(false);
+            if(!InLevel)yield break;
+            controller=FindFirstObjectByType<DioramaPlayerController>();destination=controller.BodyRenderer;destinationCamera=Camera.main;
+            while(!completed)yield return null;
+        }
+        if(level.name=="Beat_6 Bird God"&&!restorationRequested){
+            yield return ContinueFromHills(false,true);
+            if(!InLevel)yield break;
+            controller=FindFirstObjectByType<DioramaPlayerController>();
+            while(!completed)yield return null;
+        }
+        bool afterShu=level.name==NativeBeatExit.ShuScene;
         DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,true);
         if(puzzle1Exit==null)yield return new WaitForSeconds(1);
         if(controller!=null){controller.SetStageMovementLock(true);controller.enabled=false;}
+        restorationRequested|=afterShu;
+        if(restorationRequested){
+            // Post-mist Rescue-Father micro-cutscene: fade to black -> three lamps light -> Gaolequ & Father appear -> reveal Homeward Scroll.
+            UnsubscribeCompletion();
+            var cutscene=RescueFatherCutscene.Create(forest,false,afterShu);
+            yield return cutscene.FadeToBlack(1.0f);
+            var unloadRescue=SceneManager.UnloadSceneAsync(level);while(!unloadRescue.isDone)yield return null;
+            level=default;preloadedScene=null;preparedDialogue=null;preparedRoots.Clear();StopPreparation();
+            SceneManager.SetActiveScene(forestScene);foreach(var root in hiddenRoots)if(root!=null)root.SetActive(true);hiddenRoots.Clear();if(forestDialogue!=null)forestDialogue.RestoreAfterSceneHandoff();
+            forest.SetReelActorScale(1);forest.SetReelTransitionFocus(0);resume?.Invoke();
+            forest.enabled=true;forest.BeginHomewardReel(false,true);
+            if(afterShu)forest.ReturnAfterShu();
+            yield return null;yield return new WaitForEndOfFrame();
+            if(afterShu)yield return cutscene.CallSoulAndReveal(forest);
+            else yield return cutscene.PlayLampsReunionAndReveal(forest);
+            InLevel=false;busy=false;entryRoutine=null;resume=null;forest.RefreshLanguagePresentation();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
+            yield break;
+        }
         start=ActorRect(destinationCamera,destination);BeginOverlay(destinationCamera,destination);destination.forceRenderingOff=true;UnsubscribeCompletion();
-        restorationRequested|=level.name=="Beat_6 Bird God";
         var unload=SceneManager.UnloadSceneAsync(level);while(!unload.isDone)yield return null;
         level=default;preloadedScene=null;preparedDialogue=null;preparedRoots.Clear();StopPreparation();
         SceneManager.SetActiveScene(forestScene);foreach(var root in hiddenRoots)if(root!=null)root.SetActive(true);hiddenRoots.Clear();if(forestDialogue!=null)forestDialogue.RestoreAfterSceneHandoff();
         forest.SetReelActorScale(1);forest.SetReelTransitionFocus(0);resume?.Invoke();yield return null;yield return new WaitForEndOfFrame();
-        forest.enabled=false;yield return MatchActor(start,sourceCamera,source,false);forest.enabled=true;InLevel=false;busy=false;entryRoutine=null;resume=null;if(restorationRequested)forest.BeginHomewardReel();forest.RefreshLanguagePresentation();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
+        forest.enabled=false;yield return MatchActor(start,sourceCamera,source,false);forest.enabled=true;InLevel=false;busy=false;entryRoutine=null;resume=null;forest.RefreshLanguagePresentation();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);
     }
     void ReleaseTextures(){destinationBackdrop.texture=backdrop.texture=fromActor.texture=toActor.texture=null;foreach(var texture in new[]{backgroundTexture,destinationBackgroundTexture,fromTexture,toTexture})if(texture!=null){texture.Release();Destroy(texture);}backgroundTexture=destinationBackgroundTexture=fromTexture=toTexture=null;}
     // Final rescue hook: return to the shared reel first, then walk home before restoration.
     public void ReturnToForestForRestoration(){if(!InLevel)return;restorationRequested=true;completed=true;}
     void OnCompleted(){completed=true;}
-    void OnDestroy(){ReleaseMRStage();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);UnsubscribeCompletion();RestoreCameraOwnership();SceneManager.sceneLoaded-=ParkPreparedScene;ReleaseTextures();if(snapshotMaterial!=null)Destroy(snapshotMaterial);}
+    void OnDestroy(){RescueFatherCutscene.AbortActive();ReleaseMRStage();DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,false);UnsubscribeCompletion();RestoreCameraOwnership();SceneManager.sceneLoaded-=ParkPreparedScene;ReleaseTextures();if(snapshotMaterial!=null)Destroy(snapshotMaterial);}
 }}

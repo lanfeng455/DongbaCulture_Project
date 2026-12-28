@@ -45,6 +45,16 @@ namespace Ivan.Diorama
             return false;
         }
 
+        public static bool NearPaintedRiver(Vector3 p, float extraWidth = 2.4f)
+        {
+            s_paintedRivers.RemoveAll(r => r == null);
+            for (int i = 0; i < s_paintedRivers.Count; i++)
+            {
+                if (s_paintedRivers[i].NearBank(p, extraWidth)) return true;
+            }
+            return false;
+        }
+
         // 总判定：全局公式（老场景）或任意组件河流。生成器避让等"两者都要"的场合用这个
         public static bool InRiver(Vector3 p)
         {

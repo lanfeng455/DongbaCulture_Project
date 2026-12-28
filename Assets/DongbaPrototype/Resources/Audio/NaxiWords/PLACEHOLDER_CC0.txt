@@ -1,0 +1,6 @@
+CC0 Temporary Nature Response Placeholders
+Generated with Python/NumPy original acoustic synthesis (CC0 1.0 Universal).
+Purpose: Temporary organic wooden/pentatonic response sounds for tree tending/replanting (tree.wav)
+and animal feeding/birth (animal_00.wav .. animal_17.wav) while authentic Naxi word recordings are pending.
+Replacement: Drop verified Naxi word WAVs with the exact same filenames into this folder to replace them
+without any code changes.

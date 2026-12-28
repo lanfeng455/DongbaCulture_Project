@@ -1848,7 +1848,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d7dc11b307119244aadfa50beb5f2873, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 78dbec7ea4e59e54588d4930ccdab8ed, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -3743,7 +3743,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d7dc11b307119244aadfa50beb5f2873, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 78dbec7ea4e59e54588d4930ccdab8ed, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -4286,7 +4286,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d7dc11b307119244aadfa50beb5f2873, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 78dbec7ea4e59e54588d4930ccdab8ed, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -6806,7 +6806,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &316010724
 Transform:
   m_ObjectHideFlags: 0
@@ -6871,7 +6871,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 5bde54c770b998e4faada6ef6d98f803, type: 3}
+  m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -11687,14 +11687,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.99621475, b: 0.95911944, a: 1}
+  m_Color: {r: 0.93, g: 0.88, b: 0.74, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 5bde54c770b998e4faada6ef6d98f803, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -18173,7 +18173,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d7dc11b307119244aadfa50beb5f2873, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 78dbec7ea4e59e54588d4930ccdab8ed, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -19295,7 +19295,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d7dc11b307119244aadfa50beb5f2873, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 78dbec7ea4e59e54588d4930ccdab8ed, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -23488,7 +23488,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d7dc11b307119244aadfa50beb5f2873, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 78dbec7ea4e59e54588d4930ccdab8ed, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -29422,7 +29422,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ivan.Scroll.CutsceneOverlaySample
   m_animation: {fileID: 1347102027}
-  m_clip: {fileID: 7400000, guid: 3127950155ef7f549b81fdc85ffd6324, type: 2}
+  m_clip: {fileID: 7400000, guid: b7e2f4a91d6c48a093c1e5b27f4d8a19, type: 2}
   m_canvasGroup: {fileID: 1347102026}
   m_rect: {fileID: 1347102030}
 --- !u!225 &1347102026
@@ -29448,9 +29448,9 @@ Animation:
   serializedVersion: 4
   m_Animation: {fileID: 0}
   m_Animations:
-  - {fileID: 7400000, guid: e46dab1b6b935e947b317d9a41035d22, type: 2}
+  - {fileID: 7400000, guid: b7e2f4a91d6c48a093c1e5b27f4d8a19, type: 2}
   m_WrapMode: 0
-  m_PlayAutomatically: 1
+  m_PlayAutomatically: 0
   m_AnimatePhysics: 0
   m_UpdateMode: 0
   m_CullingType: 0
@@ -29475,7 +29475,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 30500
+  m_SortingOrder: 30600
   m_TargetDisplay: 0
 --- !u!114 &1347102029
 MonoBehaviour:
@@ -40980,7 +40980,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1850289765
 Transform:
   m_ObjectHideFlags: 0
@@ -41045,7 +41045,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 5bde54c770b998e4faada6ef6d98f803, type: 3}
+  m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -49165,9 +49165,11 @@ MonoBehaviour:
   m_player: {fileID: 1138193000}
   m_startX: 51
   m_endX: 182.8
-  m_walkSpeed: 1
-  m_pauseWalkingDuringDialogue: 0
-  m_sceneCutscenes: []
+  m_walkSpeed: 3.4
+  m_pauseWalkingDuringDialogue: 1
+  m_sceneCutscenes:
+  - {fileID: 7710000000000000011}
+  - {fileID: 1347102025}
   m_enableHoldSkip: 1
   m_skipKey: 3
   m_skipHoldSeconds: 1.3

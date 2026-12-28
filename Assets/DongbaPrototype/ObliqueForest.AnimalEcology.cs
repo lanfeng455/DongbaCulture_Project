@@ -24,10 +24,21 @@ public partial class ObliqueForest {
     int NavIndex(Vector3 p){return Mathf.Clamp(Mathf.RoundToInt((p.z+21)/NavCell),0,NavH-1)*NavW+Mathf.Clamp(Mathf.RoundToInt((p.x+45)/NavCell),0,NavW-1);}
     void HeapPush(int n,float score){if(navHeapCount>=navHeap.Length)return;int i=navHeapCount++;while(i>0){int parent=(i-1)/2;if(navHeapScore[parent]<=score)break;navHeap[i]=navHeap[parent];navHeapScore[i]=navHeapScore[parent];i=parent;}navHeap[i]=n;navHeapScore[i]=score;}
     int HeapPop(){int n=navHeap[0],last=--navHeapCount,id=navHeap[last];float score=navHeapScore[last];int i=0;while(i*2+1<last){int c=i*2+1;if(c+1<last&&navHeapScore[c+1]<navHeapScore[c])c++;if(navHeapScore[c]>=score)break;navHeap[i]=navHeap[c];navHeapScore[i]=navHeapScore[c];i=c;}navHeap[i]=id;navHeapScore[i]=score;return n;}
+    // The river and map bounds are fixed. Only the house and hearth change the terrain.
+    // Keep moving actors, edited plants and reserved destinations on the per-route map.
+    readonly bool[] navTerrain=new bool[NavN];
+    bool terrainReady, terrainHouse, terrainHearth;
+    Vector3 terrainHome;
     void BuildAnimalWalkMap(Being animal){
+        bool house=storyHome!=null&&storyHome.gameObject.activeSelf, hearth=storyHearth!=null;
+        Vector3 home=house?storyHome.position:Vector3.zero;
+        if(!terrainReady||house!=terrainHouse||hearth!=terrainHearth||!home.Equals(terrainHome)){
+            for(int n=0;n<NavN;n++)navTerrain[n]=AnimalTerrainClear(NavPoint(n));
+            terrainHouse=house;terrainHearth=hearth;terrainHome=home;terrainReady=true;
+        }
         // Navigation and per-frame motion use ground footprints, not the projected canopy.
         // Screen-space ink clearance is retained for initial placement, not used as an invisible wall.
-        for(int n=0;n<NavN;n++){var p=NavPoint(n);navWalk[n]=AnimalTerrainClear(p);navClosed[n]=false;navCost[n]=float.PositiveInfinity;navParent[n]=-1;}
+        for(int n=0;n<NavN;n++){navWalk[n]=navTerrain[n];navClosed[n]=false;navCost[n]=float.PositiveInfinity;navParent[n]=-1;}
         foreach(var motion in natureMotions)if(motion.being!=animal&&motion.action!=NatureAction.Sleep&&motion.action!=NatureAction.Leave)StampNavCircle(motion.to,motion.being.animal?.99f:AnimalPlantRadius(motion.being)+.04f);
         foreach(var plant in plants)StampNavCircle(plant.home,AnimalPlantRadius(plant)+.04f);
         foreach(var other in animals)if(other!=animal&&other.health>0&&other.migrationState!=2)StampNavCircle(other.root.position,RestorationFinaleActive&&(animal.follow>0||other.follow>0)?1.39f:.99f);

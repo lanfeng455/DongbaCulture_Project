@@ -55,6 +55,7 @@ Shader "UI/EllipseMask"
             };
 
             fixed4 _Color;
+            float4 _Traveller;
             float4 _MaskCenter;    // xy = 中心（Canvas 像素，原点在中心）
             float4 _MaskRadius;    // xy = 外圈（椭圆完全变黑的半径，像素）
             float4 _InnerRadius;   // xy = 内圈（椭圆完全透明的半径，像素）
@@ -113,6 +114,9 @@ Shader "UI/EllipseMask"
                     col.a = smoothstep(0.0, 1.0, saturate(t));
                 }
 
+                // Keep the walker legible beyond the hearth without moving the firelight.
+                float d = length(canvasPixelPos - _Traveller.xy) / max(1.0, _Traveller.z);
+                col.a = min(col.a, 1.0 - _Traveller.w * 0.65 * (1.0 - smoothstep(0.24, 1.0, d)));
                 return col;
             }
             ENDCG

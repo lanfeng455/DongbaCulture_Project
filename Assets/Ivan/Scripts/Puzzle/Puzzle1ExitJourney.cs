@@ -11,6 +11,8 @@ namespace Ivan.Puzzle
     [DisallowMultipleComponent, RequireComponent(typeof(Puzzle1Director))]
     public sealed class Puzzle1ExitJourney : MonoBehaviour
     {
+        [SerializeField] Sprite m_whiteStone;
+        public bool WhiteStoneReceived { get; private set; }
         [SerializeField] GameObject m_upperStone;
         [SerializeField] GameObject m_lowerStone;
         [SerializeField] GameObject m_upperOuterStone;
@@ -158,23 +160,113 @@ namespace Ivan.Puzzle
                 yield return null;
             }
             StoneOpeningProgress = 1;
+            director.WhiteSnake.ApproachForGift(player.transform.position, -1);
+            director.BlackSnake.ApproachForGift(player.transform.position, 1);
             while (m_curtain != null && m_curtain.IsCovering) yield return null;
             yield return new WaitForSeconds(.35f);
             if (view != null) yield return Pan(view.transform.position, returnCameraPosition, m_returnDuration);
             RestoreCamera();
             ExitReady = true;
-            // This is the character's intention, not a second gameplay tutorial.
-            var dialogue = DialogueDisplay.Instance;
-            if (dialogue != null && dialogue.gameObject.scene == gameObject.scene)
-            {
-                DepartureDialogueShown = true;
-                dialogue.PlayBilingualLine("Gao", "The way is clear. On to the next hill.", "路通了，继续去下一座山吧。", true);
-                while (dialogue != null && dialogue.IsPlaying) yield return null;
-                if (dialogue != null) dialogue.HideDialogue();
-            }
+            yield return Say("Snakes", "Thank you for helping us both find our way home.", "谢谢你，送我们俩各自回了家。");
+            yield return Say("Snakes", "Take this white stone with you.", "这块白石，你带着。");
+            yield return DeliverStone();
             ReleaseMovement();
-            crossedFromInside = player != null && player.transform.position.x < m_exitX;
+            while (!WhiteStoneReceived) yield return null;
+            player.SetStageMovementLock(true);
+            movementOwned = true;
+            DepartureDialogueShown = true;
+            yield return Say("Gao", "Thank you. I'll keep it safe.", "谢谢。我会好好收着的。");
+            yield return Say("Snakes", "Safe travels.", "一路平安。");
+            director.WhiteSnake.Depart();
+            director.BlackSnake.Depart();
+            CanLeave = true;
+            ReleaseMovement();
+            crossedFromInside = player.transform.position.x < m_exitX;
             opening = null;
+        }
+
+        public bool CanLeave { get; private set; }
+        public bool AwaitingPickup { get; private set; }
+        public Transform Gift { get; private set; }
+
+        IEnumerator Say(string speaker, string en, string zh)
+        {
+            var dialogue = DialogueDisplay.Instance;
+            if (dialogue == null || dialogue.gameObject.scene != gameObject.scene) yield break;
+            dialogue.PlayBilingualLine(speaker, en, zh, true);
+            while (dialogue != null && dialogue.IsPlaying) yield return null;
+            if (dialogue != null) dialogue.HideDialogue();
+        }
+
+        IEnumerator DeliverStone()
+        {
+            // Same ground arc, stopping distance and contact trigger as the golden grain.
+            Vector3 feet = player.transform.position;
+            Vector3 white = director.WhiteSnake.transform.position;
+            Vector3 black = director.BlackSnake.transform.position;
+            Vector3 start = (white - feet).sqrMagnitude < (black - feet).sqrMagnitude ? white : black;
+            start.y = feet.y + .1f;
+            Vector3 direction = Vector3.ProjectOnPlane(start - feet, Vector3.up);
+            if (direction.sqrMagnitude < .01f) direction = Vector3.right;
+            // Near a cave wall the direct approach can leave the gift behind a rock.
+            Vector3 end = feet + direction.normalized * 1.4f;
+            for(int i=0;i<12;i++)
+            {
+                float angle=((i+1)/2)*30f*(i%2==0?1:-1);
+                Vector3 aim=Quaternion.AngleAxis(angle,Vector3.up)*direction.normalized;
+                Vector3 candidate=feet+aim*1.4f;
+                if(Puzzle1Presentation.Blocks(gameObject.scene,candidate,.24f))continue;
+                if(Physics.SphereCast(feet+Vector3.up*.45f,.21f,aim,out _,1.4f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                end=candidate;
+                break;
+            }
+            end.y = start.y;
+
+            Gift = new GameObject("White stone from the snakes").transform;
+            Gift.SetParent(transform, false);
+            var glyph = new GameObject("White stone").AddComponent<SpriteRenderer>();
+            glyph.transform.SetParent(Gift, false);
+            glyph.sprite = m_whiteStone;
+            glyph.sortingOrder = 250;
+            glyph.transform.rotation = player.BodyRenderer.transform.rotation;
+            glyph.transform.localScale = Vector3.one * (1.65f / m_whiteStone.bounds.size.x);
+            var shade = new GameObject("Ink edge").AddComponent<SpriteRenderer>();
+            shade.transform.SetParent(glyph.transform, false);
+            shade.sprite = m_whiteStone;
+            shade.sortingOrder = 249;
+            shade.color = new Color(.25f,.18f,.10f);
+            shade.transform.localPosition = new Vector3(.05f,-.06f,0);
+            float duration = Mathf.Max(.35f, Vector3.Distance(start,end) / 3.5f);
+            for(float age=0; age<duration; age+=Time.deltaTime){
+                float t=age/duration;
+                Gift.position=Vector3.Lerp(start,end,Mathf.SmoothStep(0,1,t))+Vector3.up*(Mathf.Sin(t*Mathf.PI)*.35f);
+                yield return null;
+            }
+            Gift.position=end;
+            var zone=Gift.gameObject.AddComponent<SphereCollider>();
+            zone.isTrigger=true;
+            zone.radius=.72f;
+            Gift.gameObject.AddComponent<Beat4TriggerZone>().Entered+=CollectStone;
+            AwaitingPickup=true;
+        }
+
+        bool CollectStone(Collider other)
+        {
+            if(!AwaitingPickup || other.attachedRigidbody==null || other.attachedRigidbody.transform!=player.transform) return false;
+            AwaitingPickup=false;
+            WhiteStoneReceived=true;
+            StartCoroutine(ShrinkStone());
+            return true;
+        }
+
+        IEnumerator ShrinkStone()
+        {
+            for(float age=0; age<.25f; age+=Time.deltaTime){
+                Gift.localScale=Vector3.one*(1-Mathf.SmoothStep(0,1,age/.25f));
+                yield return null;
+            }
+            Gift.gameObject.SetActive(false);
         }
 
         IEnumerator Pan(Vector3 from, Vector3 to, float duration)
@@ -191,7 +283,7 @@ namespace Ivan.Puzzle
 
         void Update()
         {
-            if (!ExitReady || HasExited || player == null || !director.IsCompleted || movementOwned ||
+            if (!CanLeave || HasExited || player == null || !director.IsCompleted || movementOwned ||
                 (DialogueDisplay.Instance != null && DialogueDisplay.Instance.IsPlaying)) return;
             Vector3 feet = player.transform.position;
             if (feet.x < m_exitX) crossedFromInside = true;

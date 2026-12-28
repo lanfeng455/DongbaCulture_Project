@@ -3,14 +3,16 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace DongbaPrototype {public partial class ObliqueForest {
     readonly Dictionary<Renderer,bool> reelHiddenRenderers=new();
+    int reelHiddenPlantCount=-1,reelHiddenAnimalCount=-1;
     Button storySkipButton;Text storySkipLabel;DongbaSceneSkipButton storySkipStyle;float skipConfirmUntil,skipHold;bool skipBReleased=true;
-    public bool CanSkipSegment=>StoryModeEnabled&&enabled&&!XRPuzzleActive&&(!HomewardReelActive||ManualStoryDialogueActive)&&(fatherIntroActive||ManualStoryDialogueActive||NarrativeInputLocked||RestorationArrivalLocked||journeyStage==JourneyStage.BoarPass||journeyStage==JourneyStage.Invitation||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.Captured||journeyStage==JourneyStage.WaitingAtHearth||journeyStage==JourneyStage.Realization)&&(reelPortalHost==null||!reelPortalHost.IsBusy);
+    public bool CanSkipSegment=>StoryModeEnabled&&enabled&&!XRPuzzleActive&&(!HomewardReelActive||ManualStoryDialogueActive||HomewardBankActive)&&(fatherIntroActive||ManualStoryDialogueActive||HomewardBankActive||NarrativeInputLocked||RestorationArrivalLocked||journeyStage==JourneyStage.BoarPass||journeyStage==JourneyStage.Invitation||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.Captured||journeyStage==JourneyStage.WaitingAtHearth||journeyStage==JourneyStage.Realization)&&(reelPortalHost==null||!reelPortalHost.IsBusy);
     public void SkipCurrentSegment(){
         if(!CanSkipSegment)return;
         xrHelpOpen=false;skipHold=skipConfirmUntil=0;
         // A return-reel click belongs only to the current speech. Never run the
         // following arrival chapter in this loop, even if a callback changes phase.
         if(HomewardReelActive){
+            if(HomewardBankActive){SkipHomewardBank();return;}
             for(int step=0;step<512&&ManualStoryDialogueActive;step++)AdvanceManualStoryDialogue();
             RefreshForestSubtitles();return;
         }
@@ -70,13 +72,21 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     void RestoreReelEnvironment(){
         foreach(var item in reelHiddenRenderers)if(item.Key!=null)item.Key.forceRenderingOff=item.Value;
         reelHiddenRenderers.Clear();
+        reelHiddenPlantCount=reelHiddenAnimalCount=-1;
     }
     void UpdateReelEnvironment(){
         bool hide=ReelPresentationVisible&&journeyReelGroup!=null&&journeyReelGroup.alpha>=.999f;
         if(!hide){if(reelHiddenRenderers.Count>0)RestoreReelEnvironment();return;}
-        if(reelHiddenRenderers.Count==0)foreach(var renderer in FindObjectsByType<Renderer>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
-            if(renderer.gameObject.scene!=gameObject.scene||renderer.transform.IsChildOf(player)||renderer.GetComponentInParent<Canvas>()!=null)continue;
-            reelHiddenRenderers[renderer]=renderer.forceRenderingOff;
+        if(reelHiddenRenderers.Count==0||plants.Count!=reelHiddenPlantCount||animals.Count!=reelHiddenAnimalCount){
+            foreach(var renderer in FindObjectsByType<Renderer>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+                if(renderer.gameObject.scene!=gameObject.scene||renderer.transform.IsChildOf(player)||renderer.GetComponentInParent<Canvas>()!=null)continue;
+                if(HomewardReelActive&&storyFatherRoot!=null&&renderer.transform.IsChildOf(storyFatherRoot))continue;
+                if(!reelHiddenRenderers.ContainsKey(renderer)){
+                    bool original=retreatHiddenRenderers.TryGetValue(renderer,out bool saved)?saved:renderer.forceRenderingOff;
+                    reelHiddenRenderers[renderer]=original;
+                }
+            }
+            reelHiddenPlantCount=plants.Count;reelHiddenAnimalCount=animals.Count;
         }
         foreach(var item in reelHiddenRenderers)if(item.Key!=null)item.Key.forceRenderingOff=true;
     }

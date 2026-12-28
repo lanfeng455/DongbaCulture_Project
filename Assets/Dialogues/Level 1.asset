@@ -14,33 +14,33 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DialogueLibrarySO
   m_entries:
   - speaker: "\u9AD8\u52D2\u8DA3"
-    content: "This is where I came from. The <color=#9876C5>first hill</color> lies behind me."
-    chineseContent: "\u8FD9\u662F\u6211\u521A\u521A\u8D70\u8FC7\u6765\u7684\u5730\u65B9\u3002\u5F80\u56DE\u8D70\u662F<color=#9876C5>\u7B2C\u4E00\u5EA7\u5C71\u5934</color>\u3002"
+    content: "(That's the <color=#9876C5>first hill</color>. Four to go...)"
+    chineseContent: "\uFF08\u624D\u7FFB\u8FC7<color=#9876C5>\u7B2C\u4E00\u5EA7\u5C71</color>\u3002\u8FD8\u6709\u56DB\u5EA7\u2026\u2026\uFF09"
     note: "\u8C1C\u9898\u524D\u5BF9\u8BDD"
     manualContinue: 0
   - speaker: "\u9AD8\u52D2\u8DA3"
-    content: "Dear fox, I am glad to see you again!"
-    chineseContent: "\u4EB2\u7231\u7684\u72D0\u72F8\uFF0C\u5F88\u9AD8\u5174\u6211\u4EEC\u53C8\u89C1\u9762\u4E86\uFF01"
+    content: "You again."
+    chineseContent: "\u53c8\u662f\u4f60\u3002"
     note: "\u8C1C\u9898\u524D\u5BF9\u8BDD"
     manualContinue: 1
   - speaker: "\u72D0\u72F8"
-    content: "Well done, Gaolequ."
-    chineseContent: "\u5E72\u5F97\u6F02\u4EAE\uFF0C\u9AD8\u52D2\u8DA3\u3002"
+    content: "Not bad, Gaolequ."
+    chineseContent: "\u505a\u5f97\u4e0d\u9519\uff0c\u9ad8\u52d2\u8da3\u3002"
     note: "\u8C1C\u9898\u524D\u5BF9\u8BDD"
     manualContinue: 1
   - speaker: "\u9AD8\u52D2\u8DA3"
-    content: "What do you mean?"
-    chineseContent: "\u4F60\u6307\u7684\u662F\u4EC0\u4E48\uFF1F"
+    content: "Have you been following me?"
+    chineseContent: "\u4F60\u4E00\u76F4\u8DDF\u7740\u6211\uFF1F"
     note: "\u8C1C\u9898\u524D\u5BF9\u8BDD"
     manualContinue: 1
   - speaker: "\u72d0\u72f8"
-    content: "Do you remember? White belongs above; black belongs below."
-    chineseContent: "\u8fd8\u8bb0\u5f97\u5417\uff1f\u767d\u5f52\u9ad8\u5904\uff0c\u9ed1\u5f52\u4f4e\u5904\u3002"
+    content: "Following you? No. I did see two snakes slip into their own dens, though."
+    chineseContent: "\u6211\u53EF\u6CA1\u8DDF\u7740\u4F60\u3002\u90A3\u4E24\u6761\u86C7\u5404\u56DE\u5404\u7684\u6D1E\uFF0C\u6211\u5012\u77A7\u89C1\u4E86\u3002"
     note: "\u8c1c\u9898\u524d\u7ebf\u7d22"
     manualContinue: 1
   - speaker: "\u9AD8\u52D2\u8DA3"
-    content: "Nature's rules..."
-    chineseContent: "\u81EA\u7136\u7684\u89C4\u5219\u2026\u2026"
+    content: "White up high, black down low. My father taught me."
+    chineseContent: "\u767D\u7684\u5F80\u9AD8\u5904\uFF0C\u9ED1\u7684\u5F80\u4F4E\u5904\u3002\u7239\u6559\u6211\u7684\u3002"
     note: "\u8C1C\u9898\u524D\u5BF9\u8BDD\u2014\u2014\u4E4B\u540E\u5F00\u59CB\u8C1C\u9898"
     manualContinue: 1
   - speaker: Gao
@@ -59,53 +59,53 @@ MonoBehaviour:
     note: "\u7b49\u73a9\u5bb6\u5230\u4f4d"
     manualContinue: 0
   - speaker: "\u72D0\u72F8"
-    content: "White mountains, black waters: white things rise to the realm of gods; black things flow down to the realm of spirits."
-    chineseContent: "\u201C\u767D\u5C71\u9ED1\u6C34\u201D\uFF0C\u767D\u7684\u7269\u4F53\u8D70\u5411\u9AD8\u5904\u7684\u795E\u754C\uFF0C\u800C\u9ED1\u7684\u7269\u4F53\u6D41\u5411\u4F4E\u5904\u7684\u9B3C\u754C\u3002"
+    content: "White mountains, black waters. White rises toward the gods; black sinks toward the spirits."
+    chineseContent: "\u767d\u5c71\u9ed1\u6c34\u2014\u2014\u767d\u7269\u5347\u5411\u9ad8\u5904\u7684\u795e\u754c\uff0c\u9ed1\u7269\u6c89\u5165\u4f4e\u5904\u7684\u9b3c\u57df\u3002"
     note: "CG\u6F14\u51FA\u5360\u4F4D"
     manualContinue: 1
   - speaker: "\u72D0\u72F8"
-    content: "That is the way of nature."
-    chineseContent: "\u81EA\u7136\u5C31\u662F\u5982\u6B64\u3002"
+    content: "Your father remembers that well enough."
+    chineseContent: "\u4F60\u7239\u5012\u8BB0\u5F97\u6E05\u695A\u3002"
     note: "CG\u6F14\u51FA\u5360\u4F4D"
     manualContinue: 1
   - speaker: "\u72D0\u72F8"
-    content: "And you are restoring its order."
-    chineseContent: "\u800C\u4F60\u6B63\u5728\u6062\u590D\u81EA\u7136\u7684\u79E9\u5E8F\u3002"
+    content: "So why does he forget to leave room for anyone else when he hunts?"
+    chineseContent: "\u53EF\u4ED6\u8FDB\u5C71\u6253\u730E\u7684\u65F6\u5019\uFF0C\u600E\u4E48\u5C31\u5FD8\u4E86\u7ED9\u65C1\u4EBA\u7559\u6761\u8DEF\uFF1F"
     note: "CG\u6F14\u51FA\u5360\u4F4D"
     manualContinue: 1
   - speaker: "\u9AD8\u52D2\u8DA3"
-    content: "If I keep doing this, will Shu release my father?"
-    chineseContent: "\u5982\u679C\u6211\u7EE7\u7EED\u8FD9\u6837\u505A\u4E0B\u53BB\uFF0C\u7F72\u4F1A\u653E\u8D70\u6211\u7684\u7236\u4EB2\u5417\uFF1F"
+    content: "Then... if I make way for them, will Shu let my father go?"
+    chineseContent: "\u90A3\u2026\u2026\u6211\u8981\u662F\u7ED9\u5B83\u4EEC\u7559\u4E86\u8DEF\uFF0C\u7F72\u4E5F\u4F1A\u653E\u6211\u7239\u8D70\u5417\uFF1F"
     note: 
     manualContinue: 1
   - speaker: "\u72D0\u72F8"
-    content: "I cannot say. Who knows?"
-    chineseContent: "\u6211\u4E0D\u786E\u5B9A\u3002\u8C01\u77E5\u9053\u5462\uFF1F"
+    content: "Who knows?"
+    chineseContent: "\u8c01\u77e5\u9053\u5462\u3002"
     note: 
     manualContinue: 1
   - speaker: "\u72D0\u72F8"
-    content: "There is one thing I can tell you, Gaolequ."
-    chineseContent: "\u6211\u53EA\u80FD\u544A\u8BC9\u4F60\u4E00\u4EF6\u65E2\u5B9A\u7684\u4E8B\uFF0C\u9AD8\u52D2\u8DA3\u3002"
+    content: "Tell me this. Killing one snake would have cleared your path too, wouldn't it?"
+    chineseContent: "\u6211\u53EA\u95EE\u4F60\uFF0C\u90A3\u4E24\u6761\u86C7\uFF0C\u6740\u4E00\u6761\u4E5F\u80FD\u8FC7\u53BB\u5427\uFF1F"
     note: 
     manualContinue: 1
   - speaker: "\u72D0\u72F8"
-    content: "Protect, rather than destroy. Bring things into harmony, rather than attack and kill."
-    chineseContent: "\u53BB\u4FDD\u62A4\uFF0C\u800C\u4E0D\u662F\u7834\u574F\u3002\u53BB\u8C03\u548C\uFF0C\u800C\u4E0D\u662F\u653B\u51FB\u548C\u6740\u622E\u3002"
+    content: "Yet you killed neither."
+    chineseContent: "\u53EF\u4F60\u4E00\u6761\u4E5F\u6CA1\u6740\u3002"
     note: 
     manualContinue: 1
   - speaker: "\u72D0\u72F8"
-    content: "Otherwise, you will only make things worse."
-    chineseContent: "\u5426\u5219\uFF0C\u4F60\u7684\u5904\u5883\u53EA\u4F1A\u66F4\u7CDF\u3002"
+    content: "Remember that next time something blocks your way."
+    chineseContent: "\u4E0B\u56DE\u518D\u78B0\u4E0A\u62E6\u8DEF\u7684\uFF0C\u8BB0\u7740\u4ECA\u5929\u7684\u4E8B\u3002"
     note: 
     manualContinue: 1
   - speaker: "\u9AD8\u52D2\u8DA3"
-    content: "Thank you, dear fox."
-    chineseContent: "\u8C22\u8C22\u4F60\uFF0C\u4EB2\u7231\u7684\u72D0\u72F8\u3002"
+    content: "...Thanks."
+    chineseContent: "\u2026\u2026\u8c22\u8c22\u3002"
     note: 
     manualContinue: 1
   - speaker: "\u9AD8\u52D2\u8DA3"
-    content: "May I ask you one more question?"
-    chineseContent: "\u6700\u540E\u53EF\u4EE5\u95EE\u4F60\u4E00\u4E2A\u522B\u7684\u95EE\u9898\u5417\uFF1F"
+    content: "Wait\u2014one more thing."
+    chineseContent: "\u7b49\u7b49\uff0c\u518d\u95ee\u4e00\u53e5\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
@@ -134,8 +134,8 @@ MonoBehaviour:
     note: ""
     manualContinue: 0
   - speaker: "\u9ad8\u52d2\u8da3"
-    content: "I have never met a talking fox before. Who are you, and why are you helping me?"
-    chineseContent: "\u6211\u4e4b\u524d\u4ece\u6765\u6ca1\u89c1\u8fc7\u4f1a\u8bf4\u8bdd\u7684\u72d0\u72f8\u3002\u60a8\u662f\u8c01\uff0c\u53c8\u4e3a\u4ec0\u4e48\u8981\u5e2e\u6211\uff1f"
+    content: "I've never met a fox that speaks. Who are you, really? Why help me?"
+    chineseContent: "\u6211\u4ece\u6ca1\u89c1\u8fc7\u4f1a\u5f00\u53e3\u7684\u72d0\u72f8\u3002\u4f60\u5230\u5e95\u662f\u8c01\uff1f\u4e3a\u4ec0\u4e48\u8981\u5e2e\u6211\uff1f"
     note: ""
     manualContinue: 1
   - speaker: "Fox"
@@ -145,7 +145,7 @@ MonoBehaviour:
     manualContinue: 0
   - speaker: "\u72D0\u72F8"
     content: "Who knows?"
-    chineseContent: "\u8C01\u77E5\u9053\u5462\uFF1F"
+    chineseContent: "\u8c01\u77e5\u9053\u5462\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
@@ -164,8 +164,8 @@ MonoBehaviour:
     note: "\u7B49\u73A9\u5BB6\u8D70\u51FA\u753B\u9762"
     manualContinue: 0
   - speaker: "\u9AD8\u52D2\u8DA3"
-    content: "Well, I should be on my way."
-    chineseContent: "\u597D\u5427\u3002\u6211\u8981\u63A5\u7740\u5F80\u524D\u8D70\u4E86\u3002"
+    content: "...Alright. Time to keep moving."
+    chineseContent: "\u2026\u2026\u884c\u5427\u3002\u8be5\u8d76\u8def\u4e86\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
@@ -174,13 +174,13 @@ MonoBehaviour:
     note: "高勒趣向东迈出几步，接分橡子场景"
     manualContinue: 0
   - speaker: "\u72D0\u72F8"
-    content: "What a strange person."
-    chineseContent: "\u771F\u662F\u4E2A\u5947\u602A\u7684\u4EBA\u3002"
+    content: "Strange human."
+    chineseContent: "\u771f\u662f\u4e2a\u602a\u4eba\u3002"
     note: 
     manualContinue: 1
   - speaker: "\u72D0\u72F8"
-    content: "Then again, I am a rather strange fox."
-    chineseContent: "\u867D\u7136\uFF0C\u6211\u4E5F\u662F\u53EA\u5947\u602A\u7684\u72D0\u72F8\u5C31\u662F\u4E86\u3002"
+    content: "Though I suppose I'm a strange fox, too."
+    chineseContent: "\u4e0d\u8fc7\uff0c\u6211\u4e5f\u7b97\u53ea\u602a\u72d0\u72f8\u5c31\u662f\u4e86\u3002"
     note: 
     manualContinue: 1
   m_linkedCsvPath: Assets/Dialogues/Level 1.csv

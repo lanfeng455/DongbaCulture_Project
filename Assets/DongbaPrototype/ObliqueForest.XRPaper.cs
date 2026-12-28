@@ -11,7 +11,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         Destroy(groundMaterial);groundMaterial=xrPaperMaterial;
     }
     void OnDestroy(){
+        heroMark?.Release();
         ReleaseStormMeshes();
+        ReleaseSandboxPhotoResources();
         if(xrPaperMaterial!=null)Destroy(xrPaperMaterial);
         if(xrHudInk!=null)Destroy(xrHudInk);
         if(xrReadingAnchor!=null)Destroy(xrReadingAnchor.gameObject);

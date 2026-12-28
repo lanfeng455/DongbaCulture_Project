@@ -19,7 +19,7 @@ namespace DongbaPrototype {public sealed partial class JourneyLinksPreview {
             File.WriteAllBytes(folder+"/"+name+".png",frame.EncodeToPNG());Destroy(frame);return hi>.1f&&hi-lo>.03f;
         }
         DongbaLanguage.Set(DongbaLocale.Chinese,false);float previous=source.JourneyReelProgress;
-        string[] scenes={"Beat_2_Cleansing_Impurity","Beat_3 Fox 1","Beat_4 Bear and Pig","Beat_6 Bird God"};
+        string[] scenes={"Beat_2_Cleansing_Impurity","Beat_3 Fox 1","Beat_4 Bear and Pig","Beat_5 Walkthrough Hills","Beat_6 Bird God"};
         for(int i=0;i<scenes.Length;i++){
             var host=FindFirstObjectByType<ReelPortalHost>();
             float until=Time.realtimeSinceStartup+65;
@@ -31,10 +31,10 @@ namespace DongbaPrototype {public sealed partial class JourneyLinksPreview {
             Check(actionLabel.preferredHeight<=actionLabel.rectTransform.rect.height+1,"Preview action fits in normal view, beat "+i);
             yield return new WaitForEndOfFrame();Check(Shot("beat-"+i),"Actual level frame is rendered, not a blank capture "+i);
             next.onClick.Invoke();until=Time.realtimeSinceStartup+48;
-            if(i==1){
-                while((!host.InLevel||SceneManager.GetActiveScene().name!=scenes[2]||host.DirectContinuationActive)&&Time.realtimeSinceStartup<until)yield return null;
-                Check(host.InLevel&&SceneManager.GetActiveScene().name==scenes[2],"Fox preview continues straight into feeding, without reel interlude");
-                Check(source.JourneyReelNextDestinationIndex==2,"Internal scene advances without marking whole chapter complete");
+            if(i==1||i==3){
+                while((!host.InLevel||SceneManager.GetActiveScene().name!=scenes[i+1]||host.DirectContinuationActive)&&Time.realtimeSinceStartup<until)yield return null;
+                Check(host.InLevel&&SceneManager.GetActiveScene().name==scenes[i+1],"Direct continuation enters "+scenes[i+1]+" without reel interlude");
+                Check(source.JourneyReelNextDestinationIndex==i+1,"Internal scene advances without marking whole chapter complete");
                 continue;
             }
             while((host.InLevel||host.PresentationTransitionActive)&&Time.realtimeSinceStartup<until)yield return null;
@@ -42,13 +42,13 @@ namespace DongbaPrototype {public sealed partial class JourneyLinksPreview {
             Check(Mathf.Abs(Time.timeScale-1)<.01f,"Normal time restored after preview skip "+i);
             Check(source.JourneyReelNextDestinationIndex==i+1&&source.JourneyReelProgress>=previous,"Reel advances exactly once without restarting at page one "+i);
             previous=source.JourneyReelProgress;
-            Check(source.HomewardReelActive==(i==3),"Only the final Beat6 exit starts the homeward journey "+i);
+            Check(source.HomewardReelActive==(i==4),"Only the final Beat6 exit starts the homeward journey "+i);
             if(host.InLevel)break;
             yield return new WaitForEndOfFrame();Check(Shot("reel-after-"+i),"Actual continuing reel frame is rendered "+i);
         }
-        Check(source.JourneyReelNextDestinationIndex==4&&source.JourneyReelNextScene==null&&source.HomewardReelActive,"All four chapters finish; Beat6 return starts the shared homeward reel");
+        Check(source.JourneyReelNextDestinationIndex==5&&source.JourneyReelNextScene==null&&source.HomewardReelActive,"All five beats finish; Beat6 return starts the shared homeward reel");
         yield return new WaitForSecondsRealtime(.5f);
-        Check(Directory.GetFiles(folder,"*.png").Length>=7,"Four scene and three chapter-return screenshots saved");
+        Check(Directory.GetFiles(folder,"*.png").Length>=8,"Five scene and three chapter-return screenshots saved");
         File.WriteAllText(folder+"/checks.txt",report.ToString());Application.Quit(pass?0:1);
     }
 }}

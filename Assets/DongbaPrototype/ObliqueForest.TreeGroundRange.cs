@@ -14,7 +14,7 @@ public partial class ObliqueForest {
     }
     void UpdateTreeGroundRanges(float dt,float decline){
         if(treeRangeMaterial==null)return;treeRangeMaterial.SetFloat("_Decline",decline);
-        foreach(var b in plants)if(b.groundRange!=null){b.groundRangeVitality=Mathf.MoveTowards(b.groundRangeVitality,b.health>0?1:0,dt/1.4f);b.groundRangeProperties.SetFloat("_Vitality",b.groundRangeVitality);b.groundRange.SetPropertyBlock(b.groundRangeProperties);}
+        foreach(var b in plants)if(b.groundRange!=null&&b.groundRangeVitality!=(b.health>0?1f:0f)){b.groundRangeVitality=Mathf.MoveTowards(b.groundRangeVitality,b.health>0?1:0,dt/1.4f);b.groundRangeProperties.SetFloat("_Vitality",b.groundRangeVitality);b.groundRange.SetPropertyBlock(b.groundRangeProperties);}
     }
     IEnumerator CaptureTreeRanges(){
         string folder="Verification/tree-ranges";Directory.CreateDirectory(folder);yield return new WaitForSeconds(2);

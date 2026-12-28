@@ -55,7 +55,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     }
     void UpdateNatureUnlock(){
         if(StoryModeEnabled){if(NatureEditorOpen)CloseNatureEditor();return;}
-        if(!natureUnlocked&&Balance>=FlourishThreshold){natureUnlocked=true;BeginNatureWelcome();}
+        if(!natureUnlocked&&Balance>=FlourishThreshold){natureUnlocked=true;BeginNatureWelcome();QueueSandboxSave();}
     }
     void NatureWake(Being b){
         sleepingPlants.Remove(b);forestCompanions.Remove(b);
@@ -153,6 +153,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         bool tree=creating&&!isAnimal?NatureTreeKey(key):b!=null&&b.tree;
         bool removing=action==NatureAction.Sleep||action==NatureAction.Leave;
         if(!removing&&!NaturePlacement(position,b,isAnimal,tree,out var invalid)){NatureSay(invalid,invalid);return false;}
+        SaveSandboxNow();
         if(creating){
             if(isAnimal){if(animals.Count+forestCompanions.Count>=AnimalPopulationLimit){NatureSay("The forest has enough animal companions for now.","当前伙伴数量已达上限，先调整已有伙伴吧。");return false;}AddDictionaryAnimal(position,species);b=animals[animals.Count-1];populationCapacity[b.populationRegion]++;}
             else{
@@ -207,7 +208,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             NaturePrepare(b);natureMotions.Add(new NatureMotion{being=b,action=NatureAction.Leave,phase=2,gate=gate,outside=gate+outward*4,to=old.home,scale=b.art.localScale,destroyAfter=old.created});
         }else if(!NatureRequest(action,b,null,0,old.home,false))return false;
         else if(old.created)natureMotions[natureMotions.Count-1].destroyAfter=true;
-        b.editResident=old.resident;natureHistory.RemoveAt(natureHistory.Count-1);if(!natureFirstComplete)natureFirstResponding=false;NatureSay("Last invitation undone.","已撤销上一次安排。");return true;
+        b.editResident=old.resident;natureHistory.RemoveAt(natureHistory.Count-1);QueueSandboxSave();if(!natureFirstComplete)natureFirstResponding=false;NatureSay("Last invitation undone.","已撤销上一次安排。");return true;
     }
     void UpdateNatureMotions(float dt){
         for(int i=natureMotions.Count-1;i>=0;i--){
@@ -224,7 +225,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 if(b.groundRange!=null)b.groundRange.enabled=true;
                 if(b.animal){b.editResident=true;b.migrationState=0;b.opacity=1;b.renderer.color=Color.white;b.protectedUntil=Mathf.Max(b.protectedUntil,clock+8);b.navRefresh=clock+1;b.route?.Clear();animalMoments.Remove(b);}
             }
-            natureMotions.RemoveAt(i);natureUIStamp="";
+            natureMotions.RemoveAt(i);natureUIStamp="";QueueSandboxSave();
         }
     }
     bool TickNatureAnimal(NatureMotion m,float dt){

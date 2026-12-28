@@ -40,16 +40,74 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     IEnumerator WalkSolvedPuzzleExitForVerification(PuzzleDirectorBase puzzle,Keyboard keyboard){
         var exit=puzzle.GetComponent<Puzzle1ExitJourney>();if(exit==null)yield break;
         yield return SecondWait(()=>exit.ExitReady,12);
+        yield return SecondAdvance(keyboard,.8f);
+        yield return SecondWait(()=>exit.AwaitingPickup||exit.WhiteStoneReceived,15);
+        if(exit.AwaitingPickup){
+            var actor=FindFirstObjectByType<DioramaPlayerController>().GetComponent<Rigidbody>();
+            var from=actor.position;
+            PutBody(actor,exit.Gift.position);yield return new WaitForFixedUpdate();yield return null;
+            yield return SecondAdvance(keyboard,1.8f);
+            PutBody(actor,from);
+        }
         float deadline=Time.time+9;
         while(exit!=null&&!exit.HasExited&&Time.time<deadline){keyboard.MakeCurrent();InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return null;}
         InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
     }
+    IEnumerator CaptureSoulShot(string tag){
+        yield return new WaitForEndOfFrame();
+        SecondAssert(playerImage.enabled&&playerImage.isVisible&&!playerImage.forceRenderingOff&&playerImage.sortingOrder==k_reelActorSortingOrder&&playerImage.color.a>.95f,"Gaolequ drawn in front of backdrop at "+tag);
+        DongbaLanguageCapture.Write(cam,SecondCheckFolder+"/"+tag+".png");
+    }
     IEnumerator CheckSecondPuzzle(){
+        Application.runInBackground=true;
         Directory.CreateDirectory(SecondCheckFolder);File.WriteAllText(SecondCheckFolder+"/checks.txt","");
         Application.logMessageReceived+=(message,stack,type)=>{if(type==LogType.Exception||type==LogType.Error)SecondAssert(false,"Runtime error: "+message);};
         InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
         var keyboard=InputSystem.AddDevice<Keyboard>();keyboard.MakeCurrent();
         yield return new WaitForSeconds(1);Screen.SetResolution(1598,898,false);yield return new WaitForSeconds(.2f);Screen.SetResolution(1600,900,false);
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"--shu-route-check")>=0){
+            DongbaLanguage.Set(DongbaLocale.Chinese,false);
+            Debug.Log("Checking bird chapter jump");
+            yield return ResumeStoryChapter(5);
+            SecondAssert(string.IsNullOrEmpty(StoryLoadError),"Chapter load: "+StoryLoadError);
+            if(secondChecksPassed){
+                RescueFatherCutscene.OnVerificationMilestone=tag=>{
+                    if(tag.StartsWith("soul-"))StartCoroutine(CaptureSoulShot(tag));
+                };
+                yield return VerifyAddedBeat(true,false,keyboard,SecondAssert,SecondShot);
+                RescueFatherCutscene.OnVerificationMilestone=null;
+            }
+            SecondAssert(HomewardReelActive&&homewardLossSpoken&&!storyFatherRoot.gameObject.activeSelf&&soulPhase==SoulPhase.Carried&&soulImage!=null&&ManualStoryDialogueActive,"Soul speaks beside Gaolequ without a second reunion");
+            yield return new WaitForSeconds(.5f);
+            yield return CaptureSoulShot("shu-home");
+            var handOffset=soulImage.transform.position-body.position;
+            float span=playerImage.sprite.bounds.size.y*Mathf.Abs(body.localScale.y);
+            SecondAssert(Mathf.Abs(Vector3.Dot(handOffset,cam.transform.up)/span-.44f)<.05f&&Mathf.Abs(Vector3.Dot(handOffset,cam.transform.right)/span+.585f)<.06f,"Soul beside outstretched hand on return scroll");
+            SecondAssert(manualStoryLines.Length==5&&forestSubtitles.PaperSpeakerGlyph!=SoulGlyph,"Son calls first");
+            yield return PressStoryKey(Key.Enter);
+            yield return new WaitForSeconds(.4f);
+            SecondAssert(manualStoryIndex==1&&forestSubtitles.PaperSpeakerGlyph==SoulGlyph,"Father answers with the soul glyph");
+            yield return CaptureSoulShot("soul-answer");
+            SkipCurrentSegment();
+            yield return null;
+            SecondAssert(!ManualStoryDialogueActive&&soulPhase==SoulPhase.Carried&&!HomewardInputLocked,"Skip releases travel without losing soul");
+            float westUntil=Time.realtimeSinceStartup+42;
+            while(HomewardReelActive&&!HomewardForestWalk&&Time.realtimeSinceStartup<westUntil){EndingKeys(Key.A);yield return null;}
+            EndingKeys();yield return null;
+            SecondAssert(HomewardForestWalk&&soulImage!=null&&soulImage.isVisible&&!storyFatherRoot.gameObject.activeSelf,"Soul crosses into forest with Gaolequ "+Feet);
+            DongbaLanguageCapture.Write(cam,SecondCheckFolder+"/soul-walk.png");
+            if(HomewardForestWalk){
+                yield return WalkHomeFromExitForCheck(false,SecondAssert);
+                SecondAssert(IsRestorationEnding,"Reached hearth on foot "+Feet);
+                if(IsRestorationEnding){
+                    yield return AddedWait(()=>ManualStoryDialogueActive,8);
+                    yield return AdvanceHomewardDialoguePC(.5f);
+                    yield return new WaitForSecondsRealtime(.35f);
+                    yield return CheckRestorationOffering(false,SecondAssert);
+                }
+            }
+            InputSystem.RemoveDevice(keyboard);Application.Quit(secondChecksPassed?0:1);yield break;
+        }
         yield return VerifyOpeningResources();
         VerifyForestSegmentSkip(SecondAssert);
         DongbaLanguage.Set(DongbaLocale.Chinese,false);SetStoryModeEnabled(true);RestartRun();
@@ -148,6 +206,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return SecondAdvance(keyboard,3);
         var halves=(IList)SecondField(puzzle,"m_halves");
         SecondAssert(halves.Count==2,"Real axe/nut trigger splits fruit into two pushable halves");
+        SecondAssert(puzzle.NutSplitFeedbackCount==1&&puzzle.NutSplitSoundReady,"Actual SplitNut plays one preloaded shell contact, after the halves appear");
         if(halves.Count!=2){yield return SecondShot("failed-fruit-split");Application.Quit(1);yield break;}
         var pushedHalf=(Transform)SecondField(halves[0],"Root");
         var pushedBody=pushedHalf.GetComponent<Rigidbody>();PutBody(pushedBody,new Vector3(58,pushedBody.position.y,-5));
@@ -169,7 +228,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             SecondAssert(!root.GetComponent<PushableRock>().IsPushHighlighted,"Delivered food stops being highlighted as a pushable object");
             SecondAssert(display.IsPlaying,"Feeding starts the authored acknowledgement dialogue");
             display.CompleteCurrentLine();yield return SecondAdvance(keyboard,.2f);display.CompleteCurrentLine();yield return null;
-            SecondAssert(display.SubtitleText.text.Contains(i==0?"垫垫肚子":"好心人"),"Correct beast responds to receiving chestnut");
+            SecondAssert(display.SubtitleText.text.Contains(i==0?"够撑一阵子了。算我欠你个人情。":"够了。你小子，心肠不坏。"),"Correct beast responds to receiving chestnut");
             yield return SecondShot("fed-beast-"+i);yield return SecondAdvance(keyboard,1.8f);
         }
         yield return SecondWait(()=>puzzle.IsSolved,12);
@@ -211,8 +270,34 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return new WaitForSeconds(1);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
         SecondAssert(!reelPortalHost.IsBusy&&JourneyReelProgress>secondProgress+200,"Player continues reel without repeating second level");
         InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return SecondWait(()=>reelPortalHost.InLevel,40);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
+        SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_5 Walkthrough Hills","Fourth checkpoint enters Beat 5 Walkthrough Hills cutscene");
+        var beat5Director=FindFirstObjectByType<ScrollCutsceneDirector>();
+        SecondAssert(beat5Director!=null&&beat5Director.IsRunning,"Beat 5 ScrollCutsceneDirector starts walking automatically");
+        bool beat5Bilingual=DialogueDisplay.Instance!=null&&DialogueDisplay.Instance.Library!=null&&DialogueDisplay.Instance.Library.Count>=6;
+        if(beat5Bilingual)foreach(var row in DialogueDisplay.Instance.Library.Entries)if(!string.IsNullOrWhiteSpace(row.chineseContent)&&string.IsNullOrWhiteSpace(row.content))beat5Bilingual=false;
+        SecondAssert(beat5Bilingual,"Beat 5 Level 5 dialogue library has full bilingual EN/ZH lines");
+        yield return new WaitForSeconds(2.8f);
+        SecondAssert(DongbaAutoPlayIndicator.Visible,"Beat 5 displays bottom-right auto-play three-triangle indicator");
+        yield return SecondShot("beat5-walk-start");
+        // Advance to vignette trigger (x=74.8) to visually verify both halves of the hills reconciliation overlay.
+        var beat5Actor=FindFirstObjectByType<DioramaPlayerController>();
+        if(beat5Actor!=null)beat5Actor.TeleportToX(75.5f);
+        yield return new WaitForSeconds(2.5f);
+        yield return SecondShot("beat5-overlay-vignette");
+        yield return new WaitForSeconds(7.5f);
+        yield return SecondShot("beat5-overlay-boars");
+        // Advance to Cue 2 (x=106.7) to verify HillsBlackfade.anim plays cleanly and hides the top-left HUD during blackout.
+        if(beat5Actor!=null)beat5Actor.TeleportToX(107.2f);
+        yield return SecondWait(()=>beat5Director!=null&&beat5Director.AnyBlackoutActive,4f);
+        SecondAssert(beat5Director!=null&&beat5Director.AnyBlackoutActive,"Beat 5 Cue 2 plays HillsBlackfade blackout cleanly");
+        yield return SecondShot("beat5-blackfade");
+        // Test unified CurrentSceneSkip cleanly skips Beat 5 directly into Beat 6 Bird God without leaving overlays stuck.
+        SecondAssert(CurrentSceneSkip.Available,"Beat 5 exposes unified CurrentSceneSkip");
+        FindFirstObjectByType<CurrentSceneSkip>()?.Skip();
+        yield return SecondWait(()=>reelPortalHost.InLevel&&!reelPortalHost.DirectContinuationActive&&SceneManager.GetActiveScene().name=="Beat_6 Bird God",30);
+        SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_6 Bird God"&&!SceneManager.GetSceneByName("Beat_5 Walkthrough Hills").isLoaded,"Beat 5 smoothly continues directly into Beat 6 Bird God and unloads Beat 5");
         yield return VerifyAddedBeat(true,false,keyboard,SecondAssert,SecondShot);
-        SecondAssert(JourneyReelNextDestinationIndex==4&&JourneyReelNextScene==null,"All four beats complete in order; reel awaits future chapters");
+        SecondAssert(JourneyReelNextDestinationIndex==6&&JourneyReelNextScene==null,"All six beats complete in order and enter homeward restoration");
         RestartRun();yield return null;
         SecondAssert(JourneyReelNextDestinationIndex==0&&JourneyReelNextScene=="Beat_2_Cleansing_Impurity","Restart clears both checkpoint completions");
         File.AppendAllText(SecondCheckFolder+"/checks.txt","First puzzle completion simulated. Second puzzle tested with physics-body placement fixtures plus actual triggers, dialogue and return; not a full manual solve.\n");

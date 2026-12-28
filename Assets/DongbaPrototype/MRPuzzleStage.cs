@@ -53,7 +53,7 @@ public sealed partial class MRPuzzleStage:MonoBehaviour {
     }
     void RefreshControls(){
         lastChinese=DongbaLanguage.Chinese;helpTab.text=lastChinese?"B   操作说明":"B   Controls";
-        string[] text=lastChinese?new[]{"救父之旅","卷轴展开为立体纸上场景。\n\n用左摇杆控制高勒趣。\n\nB  合上手册","操作说明","左摇杆      移动／推动","A               跳跃／继续对话","X               与身边对象互动","右扳机      挥斧","按右摇杆  切换中英文","按住 Y      重新放置舞台"}:new[]{"The rescue journey","The reel opens into a spatial paper world.\n\nMove Gaolequ with the left stick.\n\nB   Close book","Controls","Left stick     Move / push","A                   Jump / dialogue","X                   Interact nearby","Right trigger   Axe","Right stick click   Language","Hold Y           Reposition"};
+        string[] text=lastChinese?new[]{"救父之旅","卷轴展开为立体纸上场景。\n\n用左摇杆控制高勒趣。\n\nB  合上手册","操作说明","左摇杆      移动／推动","A               跳跃／继续对话","右扳机      与身边对象互动","左扳机      挥斧","按右摇杆  切换中英文","按住 Y      重新放置舞台"}:new[]{"The rescue journey","The reel opens into a spatial paper world.\n\nMove Gaolequ with the left stick.\n\nB   Close book","Controls","Left stick     Move / push","A                   Jump / dialogue","Right trigger  Interact nearby","Left trigger    Axe","Right stick click   Language","Hold Y           Reposition"};
         for(int i=0;i<helpLabels.Count;i++)helpLabels[i].text=text[i];
     }
     internal void SynchronizeVisuals(){RefreshPresentation();UpdateGeometry();UpdateSpatialCanvases();}
@@ -71,14 +71,17 @@ public sealed partial class MRPuzzleStage:MonoBehaviour {
                 if(c.GetComponentInParent<DialogueDisplay>()!=null)continue;
                 if(c.renderMode==RenderMode.WorldSpace){RegisterSpatialCanvas(c);adapted.Add(c);continue;}
                 c.renderMode=RenderMode.WorldSpace;c.worldCamera=eyes;
-                var scaler=c.GetComponent<CanvasScaler>();if(scaler!=null)scaler.enabled=false;
+                var scaler=c.GetComponent<CanvasScaler>();
+                Vector2 canvasRef=scaler!=null&&scaler.uiScaleMode==CanvasScaler.ScaleMode.ScaleWithScreenSize&&scaler.referenceResolution.x>0?scaler.referenceResolution:new Vector2(1600,900);
+                if(scaler!=null)scaler.enabled=false;
                 var rect=(RectTransform)c.transform;
                 rect.SetParent(Surface.transform,false);rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.one*.5f;
-                rect.sizeDelta=new Vector2(1600,900);rect.anchoredPosition=Vector2.zero;rect.localScale=Vector3.one;rect.localRotation=Quaternion.identity;
+                rect.sizeDelta=canvasRef;rect.anchoredPosition=Vector2.zero;rect.localScale=Vector3.one*(1600f/Mathf.Max(1f,canvasRef.x));rect.localRotation=Quaternion.identity;
                 c.GetComponentsInChildren(true,children);foreach(var t in children)t.gameObject.layer=30;
                 adapted.Add(c);
             }
         }
+        if(helpBook!=null)helpBook.SetAsLastSibling();
         foreach(var c in adapted){
             if(c==null)continue;
             if(c.name=="Forest HUD / fixed safe margins")c.enabled=false;

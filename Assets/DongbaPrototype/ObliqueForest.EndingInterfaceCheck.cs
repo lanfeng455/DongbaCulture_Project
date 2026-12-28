@@ -14,12 +14,16 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         PrepareRestorationPreview();yield return new WaitForSecondsRealtime(.3f);
         check(XRTrackingControlsCamera&&XRExperienceReady&&ManualStoryDialogueActive,"MR enters the same authored return narration");
         SkipCurrentSegment();yield return null;yield return null;
-        check(journeyStage==JourneyStage.RestorationPlay&&ForestCareAvailable&&!ForestDamageAvailable,"MR skip releases only the restoration introduction");
+        check(RestorationOfferingActive&&!ForestCareAvailable&&!ForestDamageAvailable,"MR skip releases the introduction but waits for the player's axe offering");
+        yield return CheckRestorationOffering(true,check);
         DongbaLanguage.Set(DongbaLocale.English,false);
-        check(RestorationObjective().Contains("X  Replant"),"MR restoration progress names controller X, not keyboard E");
+        check(RestorationObjective().Contains("R trigger  Replant"),"MR replant objective names the right trigger");
+        DongbaLanguage.Set(DongbaLocale.Chinese,false);
+        check(RestorationObjective().Contains("右扳机  在原来的树桩旁补种"),"Chinese MR replant objective names the right trigger");
+        DongbaLanguage.Set(DongbaLocale.English,false);
         var tree=restorationStumps[0];player.position=tree.home+Vector3.left*.85f;interactionTarget=null;int before=careCount;
         xrSimX=false;yield return null;yield return null;xrSimX=true;yield return null;yield return null;xrSimX=false;yield return null;
-        check(tree.health>0&&careCount==before+1,"MR X actually replants an original stump through normal input");
+        check(tree.health>0&&careCount==before+1,"MR simulated right trigger actually replants an original stump through normal input");
         check(Vector3.Distance(cam.transform.position,headPosition)<.001f&&Quaternion.Angle(cam.transform.rotation,headRotation)<.01f,"MR return and replant never move the tracked head");
         // Finale-only fixture: score/growth staged, but motion and controller dialogue use runtime paths.
         foreach(var t in restorationStumps){t.health=3;t.targetScale=1;t.art.localScale=t.initialScale;}

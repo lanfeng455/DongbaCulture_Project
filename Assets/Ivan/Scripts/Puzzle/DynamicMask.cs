@@ -1,4 +1,3 @@
-using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -48,6 +47,8 @@ namespace Ivan.Puzzle
         private enum MaskState { Small, Large, Off }
         private MaskState m_state = MaskState.Small;
 
+        [SerializeField] private Shader m_maskShader;
+        [SerializeField] private Transform m_traveller;
         private Canvas m_canvas;
         private Image m_maskImage;
         private Material m_maskMaterial;
@@ -67,36 +68,13 @@ namespace Ivan.Puzzle
         private float m_currentRadiusY;
         private float m_currentInnerRadius;
 
-        // ===== 聚合日志：每秒一次性 Flush =====
-        private static readonly StringBuilder s_logBuffer = new();
-        private static float s_nextFlushTime;
-        private static void Log(string msg)
-        {
-            s_logBuffer.AppendLine(msg);
-            if (Time.realtimeSinceStartup >= s_nextFlushTime)
-            {
-                Debug.Log(s_logBuffer.ToString());
-                s_logBuffer.Clear();
-                s_nextFlushTime = Time.realtimeSinceStartup + 1f;
-            }
-        }
-        private static void LogNow(string _)
-        {
-            // Debug.Log(msg);
-            // s_logBuffer.Clear();
-            // s_nextFlushTime = Time.realtimeSinceStartup + 1f;
-        }
-
         // Runtime bootstrap：场景加载完主动找 DynamicMask 组件并初始化。
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            LogNow($"[DynamicMask] Bootstrap() → FindObjectsByType<DynamicMask>...");
             var all = FindObjectsByType<DynamicMask>(FindObjectsSortMode.None);
-            LogNow($"[DynamicMask] found {all.Length} instance(s)");
             foreach (var dm in all)
             {
-                LogNow($"[DynamicMask] GO='{dm.gameObject.name}' activeSelf={dm.gameObject.activeSelf} enabled={dm.enabled}");
                 if (!dm.gameObject.activeSelf) dm.gameObject.SetActive(true);
                 if (!dm.enabled) dm.enabled = true;
                 dm.ForceInitialize();
@@ -113,12 +91,10 @@ namespace Ivan.Puzzle
             m_currentRadiusY = m_smallRadius;
             m_currentInnerRadius = m_innerRadiusSmall;
             m_initialized = true;
-            LogNow($"[DynamicMask] ForceInitialize OK. cam={m_camera?.name}, anchor={m_worldAnchor?.name}, smallR={m_smallRadius}");
         }
 
         private void Awake()
         {
-            LogNow($"[DynamicMask] Awake fired. GO='{gameObject.name}' activeSelf={gameObject.activeSelf} enabled={enabled}");
             ForceInitialize();
         }
 
@@ -141,9 +117,14 @@ namespace Ivan.Puzzle
             // 2. 世界单位半径 → 屏幕像素半径
             float worldHeight = m_camera.orthographicSize * 2f;
             float worldUnitsPerPixel = worldHeight / Screen.height;
+            if (m_traveller != null)
+            {
+                Vector3 feet = m_camera.WorldToScreenPoint(m_traveller.position);
+                m_maskMaterial.SetVector("_Traveller", new Vector4(feet.x, feet.y + .65f / worldUnitsPerPixel, 3.8f / worldUnitsPerPixel, 1f));
+            }
             float radiusXPx = m_currentRadiusX / worldUnitsPerPixel;
             float radiusYPx = m_currentRadiusY / worldUnitsPerPixel;
-            m_maskMaterial.SetVector(k_radiusID, new Vector4(radiusXPx, radiusYPx, 0f, 0f));
+
 
             // 2.5 内圈（点光源亮区）也上传
             float innerPx = m_currentInnerRadius / worldUnitsPerPixel;
@@ -160,18 +141,14 @@ namespace Ivan.Puzzle
                 innerPx *= innerK;
             }
 
+            m_maskMaterial.SetVector(k_radiusID, new Vector4(radiusXPx, radiusYPx, 0f, 0f));
             m_maskMaterial.SetVector(k_innerRadiusID, new Vector4(innerPx, innerPx, 0f, 0f));
 
             // 3. 始终启用遮罩
             m_maskMaterial.SetFloat(k_enabledID, 1f);
             m_maskMaterial.SetVector(k_canvasSizeID, new Vector4(Screen.width, Screen.height, 0f, 0f));
 
-            // 每秒 1 条状态行
-            if (Time.realtimeSinceStartup >= s_nextFlushTime - 0.01f || Time.frameCount % 60 == 0)
-            {
-                float worldSize = m_camera.orthographicSize * 2f;
-                Log($"[DynamicMask] state: small={m_smallRadius} largeXY=({m_largeRadiusX},{m_largeRadiusY}) curXY=({m_currentRadiusX:F2},{m_currentRadiusY:F2}) state={m_state} anchor={m_worldAnchor?.name ?? "null"} radiusPX=({radiusXPx:F0},{radiusYPx:F0}) canvas={Screen.width}x{Screen.height} orthoSize={m_camera.orthographicSize} worldH={worldSize:F1}");
-            }
+
         }
 
         // ========== 公共 API（供 UnityEvent 调用） ==========
@@ -184,7 +161,6 @@ namespace Ivan.Puzzle
         private void TransitionTo(MaskState target)
         {
             m_state = target;
-            LogNow($"[DynamicMask] TransitionTo {target}. cur=({m_currentRadiusX:F2},{m_currentRadiusY:F2}) small={m_smallRadius} largeXY=({m_largeRadiusX},{m_largeRadiusY})");
 
             if (target == MaskState.Off)
             {
@@ -264,15 +240,13 @@ namespace Ivan.Puzzle
             m_maskImage = CreateFullScreenImage(canvasGo.transform, "Ellipse Mask Image");
             m_maskImage.color = Color.black;
 
-            var shader = Shader.Find("UI/EllipseMask");
-            LogNow($"[DynamicMask] Shader.Find: {(shader != null ? shader.name : "NULL!")}");
+            var shader = m_maskShader != null ? m_maskShader : Shader.Find("UI/EllipseMask");
             if (shader == null)
             {
                 Debug.LogError("[DynamicMask] Shader 'UI/EllipseMask' 找不到！请确认 UI_EllipseMask.shader 已导入 Unity。", this);
                 return;
             }
             m_maskMaterial = new Material(shader);
-            LogNow($"[DynamicMask] Canvas+Material OK. shader={shader.name}");
             m_maskImage.material = m_maskMaterial;
         }
 

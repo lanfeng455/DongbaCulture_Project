@@ -1,0 +1,219 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace DongbaPrototype {
+internal enum MusicScene {
+    Silence, Woods, Decline, Bloom, Hunt, Shu, Loss, Scroll, Snakes, Fox, Nuts,
+    Hills, Bird, Rescue, Return, Finale
+}
+
+// One conductor owns both the forest and the additive puzzle scenes. Only the
+// active scene may change the music; parked/preloaded levels remain silent.
+public sealed partial class DongbaStoryBgm : MonoBehaviour {
+    static DongbaStoryBgm instance;
+    public static DongbaStoryBgm Ensure(ObliqueForest forest){
+        if(instance==null){
+            var go=new GameObject("Dongba Story BGM");
+            DontDestroyOnLoad(go);
+            instance=go.AddComponent<DongbaStoryBgm>();
+            instance.front=instance.MakeDeck("A");
+            instance.back=instance.MakeDeck("B");
+        }
+        if(instance.forest!=forest)instance.next.Clear();
+        instance.forest=forest;
+        return instance;
+    }
+
+    // Match the measured levels of the supplied cuts (-16 to -10.6 dB RMS)
+    // to the quieter forest interludes (-17 dB). Preserve dynamics within a cut.
+    readonly struct Cue {
+        public readonly string path;
+        public readonly float gain,pitch,start,end;
+        public readonly int phrase;
+        public Cue(int phrase,string file,float gain,float start=0,float end=0,float semitones=0){
+            this.phrase=phrase;path="StoryBgm/shu_"+file;this.gain=gain;
+            this.start=start;this.end=end;pitch=Mathf.Pow(2,semitones/12f);
+        }
+    }
+    // Offsets in the 184s instrumental. Condensed and the three forest mixes
+    // repeat its opening. Count variations of the same bars as one phrase.
+    static readonly Cue intro=new(1,"intro",.84f),
+        prelude=new(2,"prelude",.65f,0,15.1f),
+        bridge=new(3,"bridge",.64f), chorus=new(4,"chorus",.64f),
+        verse=new(5,"verse",.65f,0,30.5f),
+        response=new(6,"full",.61f,101.7f,132.2f),
+        peak=new(7,"chorus_climax",.50f), ending=new(8,"ending",.69f),
+        dusk=new(2,"prelude",.54f,0,15.1f,-1),
+        shadow=new(6,"full",.51f,101.7f,132.2f,-1),
+        spring=new(4,"chorus",.58f,0,0,1);
+    static readonly Dictionary<MusicScene,Cue[]> sequences=new(){
+        [MusicScene.Woods]=new[]{intro,prelude,bridge,verse,response,chorus,ending},
+        [MusicScene.Decline]=new[]{shadow,dusk,verse,bridge,ending},
+        [MusicScene.Bloom]=new[]{spring,verse,peak,ending,prelude,response},
+        [MusicScene.Hunt]=new[]{chorus,bridge,response,peak,verse},
+        [MusicScene.Shu]=new[]{shadow,bridge,dusk,verse,ending},
+        [MusicScene.Loss]=new[]{ending,dusk,shadow,intro,verse},
+        [MusicScene.Scroll]=new[]{verse,bridge,response,prelude,chorus},
+        [MusicScene.Snakes]=new[]{bridge,shadow,verse,dusk,ending},
+        [MusicScene.Fox]=new[]{prelude,verse,intro,bridge,response},
+        [MusicScene.Nuts]=new[]{chorus,response,bridge,verse,prelude},
+        [MusicScene.Hills]=new[]{verse,prelude,bridge,response,ending},
+        [MusicScene.Bird]=new[]{peak,response,chorus,bridge,verse},
+        [MusicScene.Rescue]=new[]{prelude,verse,response,intro,ending},
+        [MusicScene.Return]=new[]{verse,ending,prelude,bridge,response},
+        [MusicScene.Finale]=new[]{peak,ending,spring,verse,response,prelude}
+    };
+    readonly Queue<int> recent=new();
+    float rest;
+    MusicScene pending;
+    float stable;
+    readonly Dictionary<MusicScene,int> next=new();
+    readonly HashSet<string> missing=new();
+    ObliqueForest forest;
+    internal MusicScene CurrentCue=>scene;
+    internal bool PlayingCue(MusicScene cue)=>scene==cue&&front!=null&&front.isPlaying&&front.volume>0;
+    AudioSource front,back;
+    Cue playing;
+    MusicScene scene;
+    float fade=1,backLevel,master,fadeSeconds;
+    bool separate;
+    string activeName;
+    Scene activeScene;
+
+    AudioSource MakeDeck(string label){
+        var child=new GameObject("Score "+label);
+        child.transform.SetParent(transform,false);
+        var s=child.AddComponent<AudioSource>();
+        s.playOnAwake=false;s.loop=false;s.volume=0;s.priority=196;s.spatialBlend=0;
+        return s;
+    }
+    internal static MusicScene Resolve(string name,MusicScene fallback){
+        switch(name){
+            case "Beat_2_Cleansing_Impurity":return MusicScene.Snakes;
+            case "Beat_3 Fox 1":return MusicScene.Fox;
+            case "Beat_4 Bear and Pig":return MusicScene.Nuts;
+            case "Beat_5 Walkthrough Hills":return MusicScene.Hills;
+            case "Beat_6 Bird God":return MusicScene.Bird;
+            case NativeBeatExit.ShuScene:return NativeBeatExit.ShuMusic();
+            case "Title":return MusicScene.Silence;
+            default:return fallback;
+        }
+    }
+
+    void Update(){
+        if(front==null)return;
+        // Preserve ambient sound and effects owned by the puzzle author.
+        var legacy=global::AudioManager.Instance;
+        if(legacy!=null&&forest!=null){
+            if(legacy.BgmVolume>0)legacy.BgmVolume=0;
+            if(!string.IsNullOrEmpty(legacy.CurrentBgmName))legacy.StopBgm(.1f);
+        }
+        if(forest==null||!forest.ForestSoundEnabled||forest.ForestBgmVolume<=0){
+            if(scene!=MusicScene.Silence||front.clip!=null||back.clip!=null)StopBoth();
+            return;
+        }
+        if(AudioListener.pause)return;
+        var active=SceneManager.GetActiveScene();
+        if(active!=activeScene){activeScene=active;activeName=active.name;}
+        // Unloading an additive level temporarily makes the forest the active scene.
+        MusicScene desired=RescueFatherCutscene.SolitaryReturn?MusicScene.Loss:
+            RescueFatherCutscene.IsPlaying?MusicScene.Rescue:
+            forest.SwitchingHills&&activeName=="ObliqueForest"?scene:Resolve(activeName,forest.ForestMusic());
+        var display=DialogueDisplay.Instance;
+        float duck=forest.MusicDucking;
+        if(display!=null&&(display.IsPlaying||display.AcceptsManualAdvance))duck=Mathf.Min(duck,.67f);
+        if(DongbaInterface.GameplayBlocked)duck*=.5f;
+#if UNITY_STANDALONE_WIN
+        if(audition.HasValue){desired=audition.Value;duck=1;}
+#endif
+        float presence=desired==MusicScene.Loss?.44f:desired==MusicScene.Decline?.68f:1;
+        float dt=Mathf.Min(.15f,Time.unscaledDeltaTime);
+        master=Mathf.Lerp(master,forest.ForestBgmVolume*duck*presence,1-Mathf.Exp(-dt*(duck<.9f?7:2)));
+        // Let a transient ecological boundary settle before interrupting a phrase.
+        if(pending!=desired){pending=desired;stable=0;}
+        stable+=dt;
+        bool ecology=desired==MusicScene.Bloom||desired==MusicScene.Decline||desired==MusicScene.Woods;
+        Tick(ecology&&scene!=MusicScene.Silence&&stable<1.4f?scene:desired,dt);
+    }
+
+    void StopBoth(){
+        front.Stop();back.Stop();front.clip=back.clip=null;
+        front.volume=back.volume=master=0;scene=MusicScene.Silence;fade=1;playing=default;rest=0;
+    }
+
+    void Tick(MusicScene desired,float dt){
+        bool changed=desired!=scene;
+        // Web Audio decodes asynchronously. Play() queues the start. While it
+        // loads, do not query duration or treat isPlaying=false as a finished cut.
+        bool advance=false;
+        if(changed)rest=0;
+        if(rest>0){
+            rest-=dt;
+            if(rest>0)return;
+            advance=true;
+        }
+        if(!changed && desired!=MusicScene.Silence && fade>=1 && front.clip!=null){
+            var state=front.clip.loadState;
+            if(state==AudioDataLoadState.Loaded)
+                {
+                float left=((playing.end>0?playing.end:front.clip.length)-front.time)/playing.pitch;
+                // Leave room for the fire, river and animal calls between phrases.
+                float gap=desired==MusicScene.Loss?7f:desired==MusicScene.Decline?4f:
+                    desired==MusicScene.Woods||desired==MusicScene.Snakes?2.4f:0f;
+                if(gap>0&&!advance&&left<=1.65f&&front.isPlaying){
+                    front.volume=master*playing.gain*Mathf.SmoothStep(0,1,left/1.65f);
+                    if(left>.04f)return;
+                }
+                advance=advance||!front.isPlaying||left<=1.65f;
+                if(advance&&gap>0&&rest==0){
+                    front.Stop();front.clip=null;front.volume=0;rest=gap;return;
+                }
+            }
+            else if(state==AudioDataLoadState.Failed){
+                if(missing.Add(playing.path))Debug.LogWarning("Score decode failed "+playing.path);
+                advance=true;
+            }
+        }
+        if(changed || advance){
+            rest=0;
+            Cue incoming=default;
+            AudioClip clip=null;
+            if(sequences.TryGetValue(desired,out var list)){
+                next.TryGetValue(desired,out int index);
+                for(int i=0;i<list.Length*2;i++){
+                    var candidate=list[index];index=(index+1)%list.Length;
+                    if(i<list.Length && recent.Contains(candidate.phrase))continue;
+                    if(candidate.phrase==playing.phrase && i+1<list.Length*2)continue;
+                    if(missing.Contains(candidate.path))continue;
+                    clip=Resources.Load<AudioClip>("Audio/"+candidate.path);
+                    if(clip!=null){incoming=candidate;break;}
+                    missing.Add(candidate.path);Debug.LogWarning("Score missing "+candidate.path);
+                }
+                next[desired]=index;
+            }
+            // On an interrupted fade keep the louder voice, not a silent new attack.
+            if(front.volume>=back.volume)(front,back)=(back,front);
+            backLevel=back.volume;
+            front.Stop();front.clip=clip;front.volume=0;
+            separate=Mathf.Abs(back.pitch-incoming.pitch)>.01f;
+            if(clip!=null){
+                recent.Enqueue(incoming.phrase);
+                if(recent.Count>3)recent.Dequeue();
+                front.pitch=incoming.pitch;
+                front.time=incoming.start;
+                front.Play();
+            }
+            scene=desired;playing=incoming;fade=0;
+            fadeSeconds=changed?2.05f:1.6f;
+            if(backLevel<=.001f){separate=false;fadeSeconds=.6f;}
+        }
+        fade=Mathf.Min(1,fade+dt/fadeSeconds);
+        float incomingMix=separate?Mathf.InverseLerp(.47f,1,fade):fade;
+        float outgoingMix=separate?Mathf.InverseLerp(0,.47f,fade):fade;
+        front.volume=master*playing.gain*Mathf.Sin(incomingMix*Mathf.PI*.5f);
+        back.volume=backLevel*Mathf.Cos(outgoingMix*Mathf.PI*.5f);
+        if(fade>=1&&back.clip!=null){back.Stop();back.clip=null;back.volume=0;}
+    }
+}
+}

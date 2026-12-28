@@ -14,33 +14,33 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DialogueLibrarySO
   m_entries:
   - speaker: 
-    content: 
-    chineseContent: "\u4E0E\u72D0\u72F8\u5206\u522B\u540E\uFF0C\u9AD8\u52D2\u8DA3\u5411\u7740\u4F20\u8BF4\u4E2D\u7684\u7B2C\u4E94\u4E2A\u5C71\u5934\uFF0C\u7F72\u795E\u7684\u9886\u5730\u524D\u8FDB\u3002"
+    content: "Gaolequ tucked away the golden grain and set off again."
+    chineseContent: "\u9AD8\u52D2\u8DA3\u6536\u597D\u91D1\u7CAE\uFF0C\u53C8\u4E0A\u4E86\u8DEF\u3002"
     note: 
     manualContinue: 0
   - speaker: 
-    content: 
-    chineseContent: "\u8270\u9669\u7684\u5C71\u8DEF\u6CA1\u80FD\u963B\u788D\u4ED6\u7684\u6B65\u4F10\uFF0C\u5373\u4F7F\u662F\u98CE\u5C18\u548C\u96E8\u96EA\u4E5F\u65E0\u6CD5\u52A8\u6447\u4ED6\u7684\u51B3\u5FC3\u3002"
+    content: "Wind swept dust up the trail. Higher up, snow mingled with the rain."
+    chineseContent: "\u5C71\u98CE\u5377\u8D77\u5C18\u571F\u3002\u518D\u5F80\u9AD8\u5904\u8D70\uFF0C\u96E8\u91CC\u5C31\u5939\u7740\u96EA\u4E86\u3002"
     note: 
     manualContinue: 0
   - speaker: 
-    content: 
-    chineseContent: "\u540C\u65F6\uFF0C\u4ED6\u4E5F\u65F6\u523B\u7262\u8BB0\u72D0\u72F8\u7684\u529D\u544A\u3002"
+    content: "He thought of the chestnut he had split in two."
+    chineseContent: "\u4ED6\u60F3\u8D77\u90A3\u9897\u4E00\u5206\u4E3A\u4E8C\u7684\u677F\u6817\u3002"
     note: 
     manualContinue: 0
   - speaker: 
-    content: 
-    chineseContent: "\u770B\u5230\u53D1\u751F\u51B2\u7A81\u7684\u52A8\u7269\uFF0C\u4ED6\u603B\u662F\u80FD\u627E\u5230\u5408\u9002\u7684\u65B9\u6CD5\uFF0C\u628A\u5B83\u4EEC\u8C03\u89E3\u5F00\uFF0C\u5E76\u4E14\u8BA9\u5B83\u4EEC\u56DE\u5230\u5404\u81EA\u7684\u4F4D\u7F6E\u4E0A\u3002"
+    content: "By now, the cubs and piglets must be eating their share."
+    chineseContent: "\u8FD9\u4F1A\u513F\uFF0C\u5C0F\u718A\u548C\u5C0F\u91CE\u732A\u8BE5\u90FD\u5403\u4E0A\u4E86\u5427\u3002"
     note: 
     manualContinue: 0
   - speaker: 
-    content: 
-    chineseContent: "\u5C31\u8FD9\u6837\uFF0C\u592A\u9633\u843D\u4E0B\u3001\u6708\u4EAE\u5347\u8D77\uFF0C\u53C8\u8FC7\u4E86\u597D\u51E0\u5929\u3002"
+    content: "Next autumn, he'd leave some chestnuts on the trees for them."
+    chineseContent: "\u660E\u5E74\u79CB\u5929\u8FDB\u5C71\uFF0C\u4E5F\u5F97\u7ED9\u5B83\u4EEC\u7559\u4E9B\u677F\u6817\u3002"
     note: 
     manualContinue: 0
   - speaker: 
-    content: 
-    chineseContent: "\u9AD8\u52D2\u8DA3\u7EC8\u4E8E\u7AD9\u5728\u4E86\u7B2C\u56DB\u5EA7\u5C71\u5934\u3002"
+    content: "Beyond the third hill, mist rolled in."
+    chineseContent: "\u7FFB\u8FC7\u7B2C\u4E09\u5EA7\u5C71\uFF0C\u524D\u5934\u8D77\u4E86\u96FE\u3002"
     note: 
     manualContinue: 0
   m_linkedCsvPath: Assets/Dialogues/Level 5.csv

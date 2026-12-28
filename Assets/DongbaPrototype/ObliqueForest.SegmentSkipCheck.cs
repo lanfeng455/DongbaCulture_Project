@@ -10,7 +10,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         SkipCurrentSegment();FatherCaptured-=count;
         check(journeyStage==JourneyStage.EastJourney&&Feet==ForestSpawn&&!CanSkipSegment&&captured==1&&!storyFatherRoot.gameObject.activeSelf,"Capture and hearth skip runs capture once and returns control at hearth, not reel");
         check(!GraphRunning&&!ManualStoryDialogueActive&&nightAmount==0&&storyCurtain==0,"Skipped scene clears dialogue, graph and blackout locks");
-        BeginRestorationEnding();score=Balance;SkipCurrentSegment();check(journeyStage==JourneyStage.RestorationPlay&&Balance==score&&!CanSkipSegment,"Restoration arrival skip unlocks planting without awarding restoration");
+        BeginRestorationEnding();score=Balance;SkipCurrentSegment();check(journeyStage==JourneyStage.RestorationOffering&&Balance==score&&!CanSkipSegment&&!ForestCareAvailable,"Restoration dialogue skip waits for the player's axe offering without awarding restoration");
         SetStoryModeEnabled(false);RestartRun();home=Feet;SkipCurrentSegment();check(!CanSkipSegment&&Feet==home&&!StoryModeEnabled,"Sandbox cannot invoke story skip");
         SetStoryModeEnabled(true);RestartRun();
     }

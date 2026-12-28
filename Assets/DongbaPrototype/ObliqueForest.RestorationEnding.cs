@@ -6,22 +6,22 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     readonly List<Being> restorationStumps=new List<Being>();
     readonly HashSet<Being> restorationReplanted=new HashSet<Being>();
     float restorationAge,restorationWildlifeAt;Vector3 restorationClearing;int restorationSeeded;
-    bool restorationSeamlessArrival;bool restorationHomeHold;float restorationSurveyAge;int restorationStartingBalance;bool restorationPreviewRun;
+    bool restorationSeamlessArrival;bool restorationHomeHold;bool restorationSurveySpoken;float restorationSurveyAge;int restorationStartingBalance;bool restorationPreviewRun;
     public bool IsRestorationPreviewRun=>restorationPreviewRun;
     int RestorationLivingReplants {get {int n=0;foreach(var t in restorationStumps)if(t.health>0)n++;return n;}}
     int RestorationGrownReplants {get {int n=0;foreach(var t in restorationStumps)if(t.health>0&&t.targetScale>=.85f&&t.art.localScale.y>=t.initialScale.y*.84f)n++;return n;}}
     bool RestorationReadyToClose=>RestorationLivingReplants>=RestorationRequiredReplants&&RestorationGrownReplants>=RestorationRequiredReplants&&Balance>=FlourishThreshold&&ecologyVisual>.95f;
     int RestorationRequiredReplants=>Mathf.Min(2,restorationStumps.Count);
     string restorationReturnCheck="not requested";
-    bool IsRestorationEnding=>StoryModeEnabled&&(journeyStage==JourneyStage.RestorationArrival||journeyStage==JourneyStage.RestorationPlay||journeyStage==JourneyStage.RestorationComplete);
+    bool IsRestorationEnding=>StoryModeEnabled&&(journeyStage==JourneyStage.RestorationArrival||journeyStage==JourneyStage.RestorationOffering||journeyStage==JourneyStage.RestorationPlay||journeyStage==JourneyStage.RestorationComplete);
     bool RestorationArrivalLocked=>StoryModeEnabled&&journeyStage==JourneyStage.RestorationArrival;
     public event Action ForestRestorationCompleted;
-    void ResetRestorationEnding(){restorationSeamlessArrival=false;ResetRestorationWildlife();restorationPreviewRun=false;restorationStartingBalance=0;restorationStumps.Clear();restorationReplanted.Clear();restorationAge=0;restorationSeeded=0;restorationHomeHold=false;restorationSurveyAge=0;}
+    void ResetRestorationEnding(){ResetRestorationOffering();restorationSeamlessArrival=false;ResetRestorationWildlife();restorationPreviewRun=false;restorationStartingBalance=0;restorationStumps.Clear();restorationReplanted.Clear();restorationAge=0;restorationSeeded=0;restorationHomeHold=false;restorationSurveySpoken=false;restorationSurveyAge=0;}
     // Call after the final rescue sequence has returned control to the forest scene.
     // This deliberately does not reset the player's earlier ecological damage.
     public void BeginRestorationEnding(bool showArrivalNarration=true,bool seamlessArrival=false){
         if(IsRestorationEnding)return;
-        StoryModeEnabled=true;if(storyFatherRoot==null)CreateStoryFather();ResetJourneyReel();ResetForestSubtitles();ResetAfterCapture();ResetNarrativePreview();ResetRestorationEnding();EnsureAfterCapturePresentation();
+        StoryModeEnabled=true;if(storyFatherRoot==null)CreateStoryFather();ResetJourneyReel();ResetForestSubtitles();ResetAfterCapture();ResetNarrativePreview();ResetRestorationEnding();EnsureAfterCapturePresentation();EnsureStoryHome();
         fatherIntroActive=false;fatherHuntTarget=null;fatherSwingAge=-1;fatherJumpAge=-1;storyOpeningState=StoryOpeningState.Off;
         if(storyFatherRoot!=null)storyFatherRoot.gameObject.SetActive(false);if(storyFatherKnifeImage!=null)storyFatherKnifeImage.enabled=false;
         if(storyShu!=null)storyShu.gameObject.SetActive(false);if(storyBoar!=null)storyBoar.root.gameObject.SetActive(false);if(droppedKnife!=null)droppedKnife.gameObject.SetActive(false);
@@ -35,6 +35,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         // Ecological departures and all permanent care/growth/death records remain intact.
         if(!seamlessArrival)player.position=arrival;lastDryPosition=Feet;jumpAge=attackAge=-1;axe.gameObject.SetActive(false);body.localPosition=Vector3.zero;playerImage.forceRenderingOff=false;
         facing=-1;heading=Vector3.right*facing;journeyStage=JourneyStage.RestorationArrival;restorationWildlifeAt=clock+5;notice="";noticeTime=0;
+        soulPhase=SoulPhase.Carried;
         restorationHomeHold=true;
         restorationSeamlessArrival=seamlessArrival;restorationAge=seamlessArrival?1.2f:0;
         storyCurtain=seamlessArrival?0:1;storyCurtainImage.color=new Color(.045f,.035f,.025f,storyCurtain);if(!seamlessArrival)FollowPlayerCamera(100);
@@ -42,21 +43,30 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             EnsureForestSubtitles();forestSubtitleAdvance.transform.SetAsLastSibling();
             if(showArrivalNarration)BeginManualStoryDialogue(new[]{RestorationArrivalLines[0]});
         }
+        if(!storySaveLoading&&!restorationPreviewRun)SaveStoryCheckpoint(DongbaStorySave.RestorationNode);
     }
     bool UpdateRestorationEnding(float dt){
         if(!IsRestorationEnding)return false;
+        if(RestorationOfferingActive){UpdateRestorationOffering(dt);return true;}
         if(journeyStage==JourneyStage.RestorationArrival){
-            restorationAge+=dt;storyCurtain=restorationSeamlessArrival?0:1-Mathf.SmoothStep(0,1,restorationAge/1.2f);storyCurtainImage.color=new Color(.045f,.035f,.025f,storyCurtain);storyCurtainImage.transform.SetAsLastSibling();
-            {
-                // After the transition narration: reveal the identical home shot, then leave
-                // the father's empty place readable for two seconds before surveying the damage.
-                if(restorationAge>=3.2f){restorationHomeHold=false;restorationSurveyAge+=dt;}
-                if(restorationSurveyAge>=1.15f){
-                    facing=restorationClearing.x<Feet.x?-1:1;heading=Vector3.right*facing;
-                    var lines=restorationStumps.Count>0?new[]{RestorationArrivalLines[1],RestorationArrivalLines[2]}:
-                        new[]{"Gaolequ: It's so quiet here.","Gaolequ: I'll care for this forest."};
-                    BeginManualStoryDialogue(lines,()=>journeyStage=JourneyStage.RestorationPlay);
-                }
+            if(!restorationSeamlessArrival&&storyCurtain>0){
+                restorationAge+=dt;
+                storyCurtain=1-Mathf.SmoothStep(0,1,restorationAge/1.2f);
+                storyCurtainImage.color=new Color(.045f,.035f,.025f,storyCurtain);
+                storyCurtainImage.transform.SetAsLastSibling();
+                return true;
+            }
+            storyCurtain=0;storyCurtainImage.color=Color.clear;
+            // Wait for any opening arrival narration line to finish before starting the silent home hold & survey pan.
+            if(ManualStoryDialogueActive)return true;
+            restorationAge+=dt;
+            float holdEnd=restorationSeamlessArrival?2.8f:3.0f;
+            if(restorationAge>=holdEnd){restorationHomeHold=false;restorationSurveyAge+=dt;}
+            if(!restorationSurveySpoken&&restorationSurveyAge>=1.45f){
+                restorationSurveySpoken=true;
+                facing=restorationClearing.x<Feet.x?-1:1;heading=Vector3.right*facing;
+                var lines=new[]{RestorationArrivalLines[1],RestorationArrivalLines[2]};
+                BeginManualStoryDialogue(lines,()=>journeyStage=JourneyStage.RestorationOffering);
             }
             return true;
         }
@@ -70,10 +80,13 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     }
     bool TryRestoreWildlife(int grown)=>TryRestoreEndingWildlife(grown);
     string RestorationObjective(){
+        if(NeedsSoulBurial)return N("At the hearth, lay Father's soul to rest inside the house","在火塘旁将父亲的魂魄安放进屋");
+        if(RestorationOfferingActive)return N("Lay the axe beside the hearth","把斧头放在火塘旁");
         if(journeyStage==JourneyStage.RestorationArrival)return N("Back to the clearing","重返林地");
+        if(narrativeBeat==NarrativeBeat.AwaitWildlife&&Vector3.Distance(Feet,ForestSpawn)>6f)return N("Return to the hearth\nFather is waiting for you.","回到火塘旁\n阿爹还在等你。");
         if(journeyStage==JourneyStage.RestorationComplete)return N("Life is returning\nStay a while. The forest is still growing.","生命归来\n再停一会儿，林子还在生长。");
-        if(RestorationReadyToClose)return N("Return to the hearth\nSee the clearing you have brought back to life.","回到火塘旁\n再看看亲手修复的林地。");
-        string key=XRTrackingControlsCamera?"X":"E";
+        if(RestorationReadyToClose)return N("Return to the hearth\nShow Father how the forest has grown.","回到火塘旁\n让阿爹看看，林子又绿了。");
+        string key=XRTrackingControlsCamera?N("R trigger","右扳机"):"E";
         int replanted=RestorationLivingReplants,grown=RestorationGrownReplants,required=RestorationRequiredReplants;
         if(replanted<required)return N($"Bring the trees back  {replanted}/{required}\n{key}  Replant the old stumps.",$"让树重新长起来  {replanted}/{required}\n{key}  在原来的树桩旁补种。");
         if(grown<required)return N($"New trees are growing  {grown}/{required}\nKeep tending the surrounding life.",$"新树正在生长  {grown}/{required}\n也去照料周围的草木和动物吧。");
@@ -82,10 +95,17 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     }
     void PrepareRestorationPreview(){
         SetStoryModeEnabled(true);RestartRun();fatherIntroActive=false;
+          // Direct chapter starts synthesize the post-hunt forest without replaying the axe pickup.
+          openingAxeTaken=true;
+          void FinishHunt(Being target){
+              int hits=target.health;
+              for(int i=0;i<hits;i++)ApplyEcologyHit(target);
+              if(target.health>0)Debug.LogError("Could not prepare the post-hunt forest");
+          }
         var trees=new List<Being>();foreach(var tree in plants)if(tree.tree&&tree.home.x<RiverX(tree.home.z)-3)trees.Add(tree);
         trees.Sort((a,b)=>Vector3.Distance(a.home,ForestSpawn).CompareTo(Vector3.Distance(b.home,ForestSpawn)));
-        for(int i=0;i<Mathf.Min(8,trees.Count);i++){while(trees[i].health>0)ApplyEcologyHit(trees[i]);trees[i].fall=1;}
-        int killed=0;foreach(var a in animals)if(killed<2){while(a.health>0)ApplyEcologyHit(a);a.root.gameObject.SetActive(false);killed++;}
+        for(int i=0;i<Mathf.Min(8,trees.Count);i++){FinishHunt(trees[i]);trees[i].fall=1;}
+        int killed=0;foreach(var a in animals)if(killed<2){FinishHunt(a);a.root.gameObject.SetActive(false);killed++;}
         ecologyVisual=-1;greenHeight=0;greenVelocity=0;UpdateFlourish(0);BeginRestorationEnding();restorationPreviewRun=true;
         // Preview bootstrap only: place already-departed animals outside the first shot.
         // Actual story entry never removes animals on screen; existing migration still handles it.

@@ -54,7 +54,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         foreach(string alias in new[]{"Gao","gaolequ"," 高勒趣 "}){puzzle.PlayLine(alias,"…");yield return null;PortraitCheck("Hero alias "+alias,puzzle.PaperSpeakerGlyph==hero);}
         puzzle.PlayLine("狐狸","…");yield return null;PortraitCheck("Chinese Fox alias",puzzle.PaperSpeakerGlyph==fox);
         puzzle.PlayLine("双蛇","…");yield return null;PortraitCheck("Chinese Snakes alias",puzzle.PaperSpeakerGlyph==snakes);
-        puzzle.PlayLine("","…");yield return null;PortraitCheck("Narrator clears portrait and indentation",puzzle.PaperSpeakerGlyph==null&&puzzle.SubtitleText.rectTransform.offsetMin.x==30);
+        puzzle.PlayLine("","…");yield return null;PortraitCheck("Narrator clears portrait and indentation",puzzle.PaperSpeakerGlyph==null&&puzzle.SubtitleText.rectTransform.offsetMin.x==32);
         puzzle.PlayLine("UnconfiguredSpeaker","…");yield return null;PortraitCheck("Unknown speaker never inherits previous portrait",puzzle.PaperSpeakerGlyph==null);
         puzzle.HideDialogue();
         var director=FindFirstObjectByType<Ivan.Puzzle.PuzzleDirectorBase>();

@@ -7948,6 +7948,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ivan.Puzzle.DynamicMask
   m_worldAnchor: {fileID: 876153531}
+  m_maskShader: {fileID: 4800000, guid: 11223344aabbccdd11223344aabbccdd, type: 3}
+  m_traveller: {fileID: 1138192999}
   m_smallRadius: 8
   m_innerRadiusSmall: 3
   m_largeRadiusX: 16

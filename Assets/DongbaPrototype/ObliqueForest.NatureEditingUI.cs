@@ -207,10 +207,12 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(mouse.leftButton.wasPressedThisFrame&&!overUI&&NatureAvailable){if(naturePage==NaturePage.Position)CommitNatureChoice();else if(naturePage==NaturePage.Home||naturePage==NaturePage.Object)NatureSelect(NaturePick(ray));}
     }
     void ReadNatureXR(InputDevice left,InputDevice right,bool ready){
-        bool toggle=XRButton(left,CommonUsages.primary2DAxisClick),back=XRButton(right,CommonUsages.secondaryButton);
+        bool leftX=XRButton(left,CommonUsages.primaryButton);
+        bool toggle=XRButton(left,CommonUsages.primary2DAxisClick)||(!NatureEditorOpen&&leftX);
+        bool back=XRButton(right,CommonUsages.secondaryButton);
         bool trigger=XRButton(right,CommonUsages.triggerButton);if(right.TryGetFeatureValue(CommonUsages.trigger,out float pressure))trigger|=pressure>.65f;
         bool confirm=XRButton(right,CommonUsages.primaryButton)||trigger;
-        bool undo=XRButton(left,CommonUsages.primaryButton);right.TryGetFeatureValue(CommonUsages.primary2DAxis,out Vector2 navigation);
+        bool undo=NatureEditorOpen&&leftX;right.TryGetFeatureValue(CommonUsages.primary2DAxis,out Vector2 navigation);
         Ray ray=new Ray(cam.transform.position,cam.transform.forward);
         if(right.TryGetFeatureValue(CommonUsages.devicePosition,out Vector3 p)&&right.TryGetFeatureValue(CommonUsages.deviceRotation,out Quaternion q)){
             var origin=cam.transform.parent;ray=new Ray(origin!=null?origin.TransformPoint(p):p,origin!=null?origin.TransformDirection(q*Vector3.forward):q*Vector3.forward);

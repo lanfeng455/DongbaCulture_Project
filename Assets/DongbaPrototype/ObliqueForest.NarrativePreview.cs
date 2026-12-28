@@ -39,12 +39,13 @@ namespace DongbaPrototype {public partial class ObliqueForest {
                 // If no route is available, use the honest alternative instead of spawning an actor.
                 if(IsRestorationEnding&&Balance<FlourishThreshold-2){narrativeBeat=NarrativeBeat.None;journeyStage=JourneyStage.RestorationPlay;return false;}
                 finaleGatheredAge=VisibleFinaleCircleCount>=6?finaleGatheredAge+dt:0;
+                if(IsRestorationEnding&&soulPhase==SoulPhase.Resting&&(!RestorationReadyToClose||Vector3.Distance(Feet,ForestSpawn)>6f))break;
                 if(narrativeBeatAge>=6f&&(finaleGatheredAge>=2.5f||narrativeBeatAge>=32f)){
                     narrativeBeat=NarrativeBeat.None;narrativeClosingDialogue=true;
                     BeginManualStoryDialogue(RestorationClosingLines(),()=>{narrativeClosingDialogue=false;StartNarrativeBeat(NarrativeBeat.RenewedForest);});
                 }break;
             case NarrativeBeat.RenewedForest:
-                if(narrativeBeatAge>=4.5f)narrativeBeat=NarrativeBeat.None;break;
+                if(narrativeBeatAge>=4.5f){DepartFatherSoul();narrativeBeat=NarrativeBeat.None;}break;
         }
         // Waiting for wildlife is still playable. Keep the existing restoration return routes active.
         return narrativeBeat!=NarrativeBeat.AwaitWildlife;
@@ -53,9 +54,11 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         if(!NarrativePreview&&!IsRestorationEnding)return;
         if(fatherIntroActive){center=HomeStoryCenter;zoom=HomeStoryZoom;}
         if(journeyStage==JourneyStage.RestorationArrival){
-            float survey=restorationHomeHold?0:Mathf.SmoothStep(0,1,restorationSurveyAge/1.15f);
-            center=Vector3.Lerp(HomeStoryCenter,Vector3.Lerp(HearthPosition,restorationClearing,.55f),survey);
-            zoom=Mathf.Lerp(HomeStoryZoom,7.4f,survey);
+            float survey=restorationHomeHold?0:Mathf.SmoothStep(0,1,restorationSurveyAge/1.45f);
+            Vector3 clampedClearing=HearthPosition+Vector3.ClampMagnitude(restorationClearing-HearthPosition,4.5f);
+            Vector3 surveyTarget=Vector3.Lerp(HomeStoryCenter,clampedClearing,.45f);
+            center=Vector3.Lerp(HomeStoryCenter,surveyTarget,survey);
+            zoom=Mathf.Lerp(7.4f,7.9f,survey);
         }
         if(narrativeBeat==NarrativeBeat.EmptyClearing){center=captureCameraCenter;zoom=6.8f;}
         if(journeyStage==JourneyStage.ReturnForKnife&&shuConfrontationStarted)zoom=5.8f;
@@ -68,16 +71,16 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     }
     DialogueDisplay narrativeSubtitleDisplay;
     internal void RefreshLanguagePresentation(){
-        bool cinematic=StoryModeEnabled&&(NarrativeInputLocked||ManualStoryDialogueActive||fatherIntroActive||RestorationArrivalLocked||AfterCaptureLocked||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.BoarPass||storyOpeningState==StoryOpeningState.CaptureBeat||storyCurtain>.001f);
+        bool cinematic=StoryModeEnabled&&(HomewardBankLocked||RestorationAxePlacing||NarrativeInputLocked||ManualStoryDialogueActive||fatherIntroActive||RestorationArrivalLocked||AfterCaptureLocked||journeyStage==JourneyStage.ReturnForKnife||journeyStage==JourneyStage.BoarPass||storyOpeningState==StoryOpeningState.CaptureBeat||storyCurtain>.001f);
         DongbaLanguageSwitch.Instance?.SetPresentationBlocked(this,cinematic);
     }
     void ApplyNarrativePose(){
         RefreshLanguagePresentation();
         if(!NarrativePreview&&!IsRestorationEnding)return;
-        bool cinematic=StoryModeEnabled&&(NarrativeInputLocked||ManualStoryDialogueActive||fatherIntroActive||RestorationArrivalLocked||journeyStage==JourneyStage.ReturnForKnife);
+        bool cinematic=StoryModeEnabled&&(HomewardBankLocked||RestorationAxePlacing||NarrativeInputLocked||ManualStoryDialogueActive||fatherIntroActive||RestorationArrivalLocked||journeyStage==JourneyStage.ReturnForKnife);
         // RefreshContextHUD owns visibility; a narrative pose must never reopen hidden HUD.
         if(cinematic||ReelPresentationVisible){if(hudHealth!=null)hudHealth.transform.parent.gameObject.SetActive(false);if(hudArea!=null)hudArea.transform.parent.gameObject.SetActive(false);}
-        if(cinematic){if(uiObjectivePanel!=null)uiObjectivePanel.SetActive(false);if(uiCoreHints!=null)uiCoreHints.SetActive(false);if(uiHelpShortcut!=null)uiHelpShortcut.SetActive(false);if(promptPanel!=null)promptPanel.SetActive(false);if(uiNoticePanel!=null)uiNoticePanel.SetActive(false);}
+        if(cinematic){if(uiCoreHints!=null)uiCoreHints.SetActive(false);if(uiHelpShortcut!=null)uiHelpShortcut.SetActive(false);if(promptPanel!=null)promptPanel.SetActive(false);if(uiNoticePanel!=null)uiNoticePanel.SetActive(false);}
         if(forestSubtitles!=null&&narrativeSubtitleDisplay!=forestSubtitles){narrativeSubtitleDisplay=forestSubtitles;foreach(var canvas in forestSubtitles.GetComponentsInChildren<Canvas>(true))canvas.sortingOrder=30010;}
         if(storyFatherArt==null)return;
         storyFatherArt.rotation=billboard;

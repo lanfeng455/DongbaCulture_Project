@@ -265,8 +265,7 @@ namespace Ivan.Puzzle
             }
         }
 
-        // 被推进洞穴：滑到洞里停住等同伴。只有它「看不见」对方时才安分待着——
-        // 视线一恢复，导演会调 ExitCave 让它窜出来，洞不是锁
+        // 归洞后停在洞内，等待另一条蛇归位。
         public void Capture(CaveSlot cave)
         {
             if (m_state == SnakeState.Captured || m_state == SnakeState.Exiting) return;
@@ -336,6 +335,14 @@ namespace Ivan.Puzzle
         }
 
         // 两只都入洞后由导演调用：一起淡出退场
+        public void ApproachForGift(Vector3 feet, float side)
+        {
+            if (!IsCaptured) return;
+            Vector3 target = feet + new Vector3(side * 3.3f, 0, .6f);
+            target.y = transform.position.y;
+            MoveTo(target, 1.65f, Ease.InOutSine);
+        }
+
         public void Depart()
         {
             if (m_image != null)
@@ -358,10 +365,10 @@ namespace Ivan.Puzzle
         }
 
         // 追赶：Staring 是 kinematic（推不动），用 MovePosition 位移，
-        // 贴到对峙距离停住。同伴已入洞时照样追过去（想去会合）
+        // 贴到对峙距离停住。同伴已入洞时不再追赶
         private void ApproachOpponent()
         {
-            if (m_opponent == null) return;
+            if (m_opponent == null || m_opponent.IsCaptured) return;
 
             Vector3 delta = m_opponent.transform.position - transform.position;
             delta.y = 0f;
