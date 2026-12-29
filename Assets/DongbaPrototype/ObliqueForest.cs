@@ -351,7 +351,7 @@ public partial class ObliqueForest : MonoBehaviour {
                     if(XRTrackingControlsCamera)openingScroll.Tick(false);
                 }
                 openingDeeds|=target.animal?64:32;
-                openingScroll.RecordOpening(target.animal);
+                openingScroll.RecordOpening(target.animal,target.root.position,cam);
             }
             RegisterDamage();if(target.animal)RegisterDamage();}
     }

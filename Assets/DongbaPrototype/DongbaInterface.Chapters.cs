@@ -18,7 +18,7 @@ namespace DongbaPrototype { public sealed partial class DongbaInterface {
             var rect=(RectTransform)button.transform;rect.sizeDelta=new Vector2(rect.sizeDelta.x,42);
             var text=button.GetComponentInChildren<Text>();if(text!=null)text.fontSize=20;
         }
-        var note=DongbaUIStyle.Label("Safe chapter note",menuPage,Choose("Select any chapter to jump directly to its entrance.\nOffer the white stone and golden grain on the fifth hill.","可直接选择任意章节从入口开始体验。\n第五座山上，将白石与金粮献给署。"),new Vector2(48,-492),new Vector2(525,64),17);note.color=DongbaUIStyle.Muted;
+        var note=DongbaUIStyle.Label("Safe chapter note",menuPage,Choose("Select any chapter to jump directly to its entrance.\nOn the fifth hill, show Shu the signs you gathered.","可直接选择任意章节从入口开始体验。\n第五座山上，把一路记下的字交给署。"),new Vector2(48,-492),new Vector2(525,64),17);note.color=DongbaUIStyle.Muted;
         MenuButton("Back",566,Back);
     }
     IEnumerator StartFirstStory(){

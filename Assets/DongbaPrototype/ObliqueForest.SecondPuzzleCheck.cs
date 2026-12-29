@@ -83,6 +83,16 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"--shu-route-check")>=0){
             DongbaLanguage.Set(DongbaLocale.Chinese,false);
             using var scope=DongbaLocalSave.BeginVerificationScope(Path.GetFullPath(Path.Combine(SecondCheckFolder,"saves-"+Guid.NewGuid().ToString("N"))));
+            var variant=Array.Find(Environment.GetCommandLineArgs(),arg=>arg.StartsWith("--exchange-mask="));
+            if(variant!=null && int.TryParse(variant.Substring("--exchange-mask=".Length),out int sample)){
+                SecondAssert(DongbaLocalSave.Save("memories",new MemoryFixture{mask=sample}),"Isolated chapter sample "+sample);
+                yield return ResumeStoryChapter(6);
+                SecondAssert(SceneManager.GetActiveScene().name==NativeBeatExit.ShuScene,"Direct fifth hill entry");
+                if(secondChecksPassed)yield return VerifyShu(SecondAssert,SecondShot);
+                InputSystem.RemoveDevice(keyboard);
+                Application.Quit(secondChecksPassed?0:1);
+                yield break;
+            }
             if(MemoryRouteCheck){
                 SecondAssert(DongbaInterface.OutputLevel(false,false,.42f,false)==0,"Unfocused player silences output");
                 SecondAssert(DongbaInterface.OutputLevel(true,false,.42f,false)==.42f,"Focus restores chosen level");
@@ -93,15 +103,19 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 yield return new WaitForSeconds(.35f);
                 var witnesses=new[]{"两条蛇","白狐","黑熊","松鼠","神鸟"};
                 for(int i=0;i<witnesses.Length;i++){
-                    string reply=MemoryScroll.Testimony(1<<i,true,true);
+                    string reply=MemoryScroll.Reply(1<<i,true);
                     SecondAssert(reply.Contains(witnesses[i]) && !reply.Contains("记得。记得。") &&
-                        !string.IsNullOrWhiteSpace(MemoryScroll.Testimony(1<<i,true,false)),"Single witness "+witnesses[i]);
+                        !string.IsNullOrWhiteSpace(MemoryScroll.Reply(1<<i,false)),"Single witness "+witnesses[i]);
+                }
+                for(int mask=0;mask<128;mask++){
+                    int a=MemoryScroll.Group(mask,0),b=MemoryScroll.Group(mask,1);
+                    if((a&b)!=0 || (a|b)!=(mask&31) || (a==0 && b!=0))SecondAssert(false,"Bad grouping "+mask);
                 }
                 var accusation=new ForestDialogueGraph.Node{id="shu_accusation",speaker="Shu",zh="original"};
                 foreach(int deeds in new[]{0,32,64,96}){
                     var question=HuntAccusation(accusation,deeds);
                     SecondAssert(deeds==0?question==accusation:question!=accusation && !string.IsNullOrEmpty(question.en) && !string.IsNullOrEmpty(question.zh),"Capture variant "+deeds+": "+question.zh);
-                    SecondAssert(!string.IsNullOrEmpty(MemoryScroll.Testimony(deeds|31,true,false)),"Shu variant "+deeds+": "+MemoryScroll.Testimony(deeds|31,false,true)+" / "+MemoryScroll.Testimony(deeds|31,true,true));
+                    SecondAssert((MemoryScroll.Group(deeds|31,0)|MemoryScroll.Group(deeds|31,1))==31,"Only journey signs in groups "+deeds);
                 }
                 var tree=plants.Find(a=>a.tree&&a.health>0);
                 var prey=animals.Find(a=>a.health>0);

@@ -61,8 +61,11 @@ public sealed partial class MemoryScroll {
         if(tex==null)return;
         var picture=Brush(leaf,x,-y);Fit(picture,tex,w,h);picture.color=new Color(.55f,.4f,.24f,alpha);
     }
+    CanvasGroup parchment;
+    float opacity;
     void BuildReader(){
         sheet=Rect("Memory manuscript",null,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,Vector2.zero);
+        parchment=sheet.gameObject.AddComponent<CanvasGroup>();
         var canvas=sheet.gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;
         canvas.overrideSorting=true;canvas.sortingOrder=32750;
         sheet.gameObject.AddComponent<GraphicRaycaster>();
@@ -145,6 +148,8 @@ public sealed partial class MemoryScroll {
         if(dirty)Save();
         if(sheet==null)BuildReader();
         sheet.gameObject.SetActive(true);
+        parchment.blocksRaycasts=true;
+        parchment.alpha=opacity=0;
         reader=this;open=true;age=10;pageFrame=Time.frameCount;
         previousScale=Time.timeScale;Time.timeScale=0;
         if(selected<0){
@@ -157,10 +162,15 @@ public sealed partial class MemoryScroll {
         if(reader!=this)return;
         reader=null;open=false;lastTick=Time.frameCount;
         Time.timeScale=previousScale;
-        if(sheet!=null)sheet.gameObject.SetActive(false);
+        if(parchment!=null)parchment.blocksRaycasts=false;
     }
-    void OnDisable(){CloseBook();}
+    void OnDisable(){CloseBook();if(sheet!=null)sheet.gameObject.SetActive(false);}
     void Update(){
+        if(sheet!=null && sheet.gameObject.activeSelf){
+            opacity=Mathf.MoveTowards(opacity,open?1:0,Time.unscaledDeltaTime*(open?5:8));
+            parchment.alpha=Mathf.SmoothStep(0,1,opacity);
+            if(!open && opacity<=0)sheet.gameObject.SetActive(false);
+        }
         if(!open || reader!=this || Time.frameCount==pageFrame)return;
         var kb=Keyboard.current;
         if(kb!=null){

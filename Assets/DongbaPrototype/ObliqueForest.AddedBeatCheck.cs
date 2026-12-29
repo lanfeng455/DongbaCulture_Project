@@ -20,7 +20,19 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         while(Time.realtimeSinceStartup<until){
             bool running=false;foreach(var s in FindObjectsByType<StorySequencePlayer>(FindObjectsSortMode.None))running|=s.SequenceRunning;
             if(!running&&(DialogueDisplay.Instance==null||!DialogueDisplay.Instance.IsPlaying)&&!CurrentSceneSkip.Executing)break;
-            if(CurrentSceneSkip.Available&&!CurrentSceneSkip.Executing)FindFirstObjectByType<CurrentSceneSkip>()?.Skip();
+            if(SceneManager.GetActiveScene().name==NativeBeatExit.ShuScene && Array.IndexOf(Environment.GetCommandLineArgs(),"--exchange-dialogue-check")>=0){
+                var panel=DialogueDisplay.Instance;
+                if(panel!=null && panel.AcceptsManualAdvance){
+                    panel.CompleteCurrentLine();
+                    yield return new WaitForSecondsRealtime(.16f);
+                    var line=panel.SubtitleText.text;
+                    if(line.Contains("就在林子里") || line.Contains("留下的字") || line.Contains("抹不掉")){
+                        yield return new WaitForSecondsRealtime(.8f);
+                        yield return SecondShot(line.Contains("就在林子里")?"shu-accuses":line.Contains("抹不掉")?"shu-vow":"shu-answer");
+                    }
+                    yield return PressStoryKey(Key.Enter);
+                }
+            }else if(CurrentSceneSkip.Available&&!CurrentSceneSkip.Executing)FindFirstObjectByType<CurrentSceneSkip>()?.Skip();
             yield return null;
         }
     }
@@ -113,38 +125,63 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return EnterAddedSequence("Beat 7 CrossX Start",check);
         yield return new WaitForSeconds(1);
         yield return shot("shu-offering");
-        check(gifts!=null&&gifts.gameObject.activeInHierarchy&&!gifts.IsCompleted,"Both offerings required");
+        var scroll=MemoryScroll.ForShu(AddedSequence("Beat 7 Father Reveal"));
+        if(scroll!=null && (scroll.Mask&31)==0){
+            check(gifts!=null && gifts.IsCompleted && !scroll.Exchanging && !scroll.Answered,"Empty book offers gifts without inventing signs");
+            yield break;
+        }
+        check(gifts!=null&&gifts.gameObject.activeInHierarchy&&!gifts.IsCompleted,"Pushing is required after the gift animation");
         if(gifts==null)yield break;
         var conductor=FindFirstObjectByType<DongbaStoryBgm>();
         check(conductor!=null&&conductor.PlayingCue(MusicScene.Shu),"Shu music playing");
-        foreach(var name in new[]{"白石","金粮"}){
+        check(scroll!=null && scroll.Exchanging,"Gifts reveal a playable memory exchange");
+        if(!scroll || !scroll.Exchanging)yield break;
+        var actor=FindFirstObjectByType<DioramaPlayerController>().GetComponent<Rigidbody>();
+        var keyboard=Keyboard.current??InputSystem.AddDevice<Keyboard>();
+        int received=0;
+        bool reverse=Array.IndexOf(Environment.GetCommandLineArgs(),"--reverse-ink")>=0;
+        int expected=0;
+        foreach(var name in reverse?new[]{"金粮","白石"}:new[]{"白石","金粮"}){
             var gift=GameObject.Find(name);
+            if(!gift && gifts.RequiredCount==1)continue;
             var rb=gift==null?null:gift.GetComponentInChildren<Rigidbody>();
-            check(rb!=null,"Physical offering "+name);
+            check(rb!=null&&!rb.isKinematic,"Physical ink group "+name);
             if(rb==null)yield break;
-            PutBody(rb,gifts.GetComponent<Collider>().bounds.center);
-            yield return new WaitForSeconds(.45f);
-            check(gifts.Count==(name=="白石"?1:2),"Collector received "+name);
+            Debug.Log($"Push start {actor.position} sign {rb.position} receiver {gifts.transform.position}");
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--walk-to-ink-check")>=0){
+                var goal=rb.position+Vector3.right*2;
+                float end=Time.realtimeSinceStartup+5;
+                while(Time.realtimeSinceStartup<end){
+                    var diff=goal-actor.position;
+                    if(Mathf.Abs(diff.x)<.2f && Mathf.Abs(diff.z)<.14f)break;
+                    var direction=Mathf.Abs(diff.x)>=.2f?(diff.x>0?Key.D:Key.A):(diff.z>0?Key.W:Key.S);
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState(direction));
+                    yield return null;
+                }
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                check((goal-actor.position).magnitude<.4f,"Walk from scene to group "+name+" at "+actor.position);
+            }else PutBody(actor,rb.position+Vector3.right*2);
+            yield return new WaitForSeconds(.25f);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.A));
+            yield return AddedWait(()=>gifts.Count>received,5);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+            yield return new WaitForSeconds(.4f);
+            Debug.Log($"Push end {actor.position} sign {rb.position}");
+            check(gifts.Count==++received,"Walking left delivers memory group "+received);
+            if(gifts.Count!=received)yield break;
+            expected|=MemoryScroll.Group(scroll.Mask,name=="白石"?0:1);
+            check(scroll.Delivered==expected && ShownToShu==expected,"Exact delivered mask "+expected+" actual "+scroll.Delivered);
+            DialogueDisplay.Instance.CompleteCurrentLine();
+            yield return new WaitForSeconds(.25f);
+            yield return shot(received==1?"memory-shu":"memory-reply");
+            yield return FinishAuthoredDialogue();
         }
-        var scroll=System.Array.Find(FindObjectsByType<MemoryScroll>(FindObjectsSortMode.None),s=>s.Presenting);
-        if(MemoryRouteCheck)check(scroll!=null && scroll.Presenting,"Both gifts unlock the scroll");
-        if(scroll!=null && scroll.Presenting){
-            yield return PressStoryKey(Key.G);
-            if(MemoryRouteCheck){
-                yield return new WaitForSecondsRealtime(2.05f);
-                yield return shot("memory-shu");
-                check(scroll.Mask==127,"Shu reads seven signs");
-                yield return new WaitForSecondsRealtime(2.65f);
-                yield return shot("memory-reply");
-            }
-            float waitUntil=Time.realtimeSinceStartup+10f;
-            while(scroll.Presenting && Time.realtimeSinceStartup<waitUntil) yield return null;
-            check(!scroll.Presenting && ShownToShu!=0,"Presented the collected signs to Shu");
-        }
+        check(gifts.IsCompleted && ShownToShu==(scroll.Mask&31),"Only delivered journey signs return home");
         yield return FinishAuthoredDialogue();
         yield return new WaitForSeconds(3.3f);
         yield return shot("shu-reunion");
         check(conductor!=null&&conductor.PlayingCue(MusicScene.Rescue),"Reunion music playing");
+        if(Array.Exists(Environment.GetCommandLineArgs(),a=>a.StartsWith("--exchange-mask=")))yield break;
         yield return EnterAddedSequence("Beat 7 Shu Thanks",check);
         yield return EnterAddedSequence("Beat 7 Left Boundary",check);
         yield return new WaitForSeconds(.6f);
@@ -228,6 +265,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             yield return shot("beat6-arrival"+(mr?"-mr":"-pc"));yield return FinishAuthoredDialogue();
             check(arrival.HasFinished&&Mathf.Abs(body.position.x-arrivalX)<.15f,"Arrival dialogue releases control without scripted travel");
             if(MemoryRouteCheck && !mr){
+                yield return AddedWait(()=>!DialogueDisplay.Instance.PaperOnScreen,4);
                 yield return new WaitForSecondsRealtime(.32f);
                 yield return PressStoryKey(Key.G);
                 yield return new WaitForSecondsRealtime(.36f);

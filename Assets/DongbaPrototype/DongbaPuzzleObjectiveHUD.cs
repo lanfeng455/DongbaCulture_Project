@@ -144,10 +144,11 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
             sawRoad = true;
             MemoryScroll.Mark(this, MemoryScroll.Sign.See);
         }
-        memories.Tick(visible && !MRPuzzleInput.Active);
+        bool dialoguePaper=DialogueDisplay.Instance!=null && DialogueDisplay.Instance.PaperOnScreen;
+        memories.Tick(visible && !dialoguePaper && !MRPuzzleInput.Active);
 
         ResolveObjective(out string numeral, out string chapterTag, out string title, out string detail);
-        card.UpdateContent(visible && !string.IsNullOrEmpty(title), numeral, chapterTag, title, detail, allowTabKey: !MRPuzzleInput.Active);
+        card.UpdateContent(visible && (!dialoguePaper || gameObject.scene.name!=NativeBeatExit.ShuScene) && !string.IsNullOrEmpty(title), numeral, chapterTag, title, detail, allowTabKey: !MRPuzzleInput.Active);
 
         bool showRiverHint = visible && player != null && player.isActiveAndEnabled &&
                              !player.CinematicActive && !player.IsJumping && player.NearBlockingRiver &&
@@ -274,8 +275,10 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
             }else if(!gifts.IsCompleted){
                 title=(zh?"献上信物":"Offer the gifts")+"  "+gifts.Count+"/2";
                 detail=zh?"将白石和金粮推到署的身边。":"Push the white stone and golden grain to Shu.";
-                if(memories.HasSigns && !MRPuzzleInput.Active)
-                    detail=zh?"把白石、金粮推给署，再向他展开经卷。":"Push both gifts to Shu, then unroll your scroll.";
+                if(memories.Exchanging){
+                    title=(zh?"把字推给署":"Bring the signs to Shu")+"  "+gifts.Count+"/"+gifts.RequiredCount;
+                    detail=zh?"走到墨字右边，向左推到署身前。":"Stand to the right of the ink and push left toward Shu.";
+                }
             }else if(nativeExit.Reunion!=null&&!nativeExit.Reunion.HasFired){
                 title=zh?"迎接父亲":"Go to Father";
                 detail=zh?"向右走到父亲身边。":"Walk right to meet Father.";

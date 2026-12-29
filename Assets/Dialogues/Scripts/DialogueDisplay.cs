@@ -108,6 +108,7 @@ public partial class DialogueDisplay : MonoBehaviour
     private int m_playbackGeneration;   // 播放代数：被新段打断的旧段收尾时，不得污染新段的 IsPlaying
 
     public bool IsPlaying => m_isPlaying;
+    public bool PaperOnScreen => m_background != null && m_background.gameObject.activeInHierarchy;
     public DialogueLibrarySO Library => m_dialogueLibrary;
     public event System.Action<DialogueLibrarySO, int> LibraryLineCompleted;
     readonly HashSet<KeyValuePair<DialogueLibrarySO, int>> m_completedLines = new();

@@ -172,8 +172,7 @@ namespace Ivan.Scroll
 
             try
             {
-                if (gameObject.scene.name == DongbaPrototype.NativeBeatExit.ShuScene && name == "Beat 7 Puzzle Appears")
-                    await DongbaPrototype.MemoryScroll.ShowToShu(this);
+                var scroll = DongbaPrototype.MemoryScroll.ForShu(this);
                 foreach (StoryStep step in m_steps)
                 {
                     // 组件被销毁/禁用就中断，防止场景切换后继续跑
@@ -188,6 +187,11 @@ namespace Ivan.Scroll
                             var display = DialogueDisplay.Instance;
                             if (display == null) continue;
 
+                            if (scroll != null && name == "Beat 7 Puzzle Appears" && step.m_fromIndex == 19 && scroll.Answered)
+                            {
+                                await scroll.Conclude();
+                                break;
+                            }
                             display.PlayRange(step.m_fromIndex, step.m_toIndex);
                             if (m_pauseWalking && m_director != null)
                             {
@@ -231,6 +235,7 @@ namespace Ivan.Scroll
                         }
                     }
                 }
+                if (scroll != null && name == "Beat 7 Father Reveal") await scroll.BeginExchange();
             }
             finally
             {

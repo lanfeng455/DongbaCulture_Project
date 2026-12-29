@@ -11,7 +11,8 @@ public sealed partial class MemoryScroll : MonoBehaviour {
     // Keep the original five save bits unchanged.
     static readonly int[] Order={5,6,0,1,2,3,4};
     public int Mask => (record?.mask??0)&127;
-    public void RecordOpening(bool animal){Collect((int)(animal?Sign.Hunt:Sign.Fell));}
+    Vector2 source;
+    public void RecordOpening(bool animal,Vector3 origin,Camera camera){Collect((int)(animal?Sign.Hunt:Sign.Fell),origin,camera);}
     static readonly int[] Chapter = {1,2,3,5,5};
     // Original dictionary crops. Suffix is the PDF page, not a new translation.
     static readonly string[] Art = {"01-277","02-190","03-329","04-194","06-189"};
@@ -32,17 +33,19 @@ public sealed partial class MemoryScroll : MonoBehaviour {
     CanvasGroup traceFade;
     static readonly Vector2 Corner = new Vector2(0,1);
 
-    public static void Mark(Component sender, Sign sign) {
+    public static void Mark(Component sender, Sign sign,Vector3? origin=null) {
         var scene = sender.gameObject.scene;
         if (scene.name != DongbaStorySave.Scenes[Chapter[(int)sign]]) return;
         foreach (var root in scene.GetRootGameObjects()) {
             if (!root.TryGetComponent<MemoryScroll>(out var scroll)) continue;
-            scroll.Collect((int)sign);
+            var actor=scene.name==NativeBeatExit.ShuScene?null:FindFirstObjectByType<Ivan.Diorama.DioramaPlayerController>();
+            scroll.Collect((int)sign,origin??(actor?actor.transform.position:sender.transform.position),Camera.main);
             return;
         }
     }
 
-    void Collect(int i) {
+    void Collect(int i,Vector3 point,Camera camera) {
+        source=camera?(Vector2)camera.WorldToScreenPoint(point):new Vector2(Screen.width*.5f,Screen.height*.5f);
         if(i>=5 && (record.mask&(1<<i))!=0)return;
         current=i;selected=i;
         first=(record.mask & (1<<i))==0;
@@ -121,19 +124,19 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         Serif(heading);heading.color=Ink;
 
         trace=Rect("Writing",tab,Corner,new Vector2(.5f,.5f),Vector2.zero,new Vector2(176,144));
-        Plate(trace,Paper);
+        var wash=Plate(trace,new Color(1,1,1,.83f));wash.raycastTarget=false;
         traceFade=trace.gameObject.AddComponent<CanvasGroup>();
         underprint=Brush(trace,88,-55);
         writing=Brush(trace,88,-55);
         caption=Label("New sign",trace,"",new Vector2(3,-98),new Vector2(170,31),21);
         caption.alignment=TextAnchor.MiddleCenter;
-        caption.color=Accent;
+        caption.raycastTarget=false;caption.color=Accent;
         tab.gameObject.SetActive(false);
         return tab;
     }
 
     public void Tick(bool visible) {
-        if(Presenting){ReadOfferingInput();return;}
+        visible &= !Presenting && !DialogueAdvanceInput.DialogueActive;
         tab.gameObject.SetActive(visible);
         if (!visible || lastTick==Time.frameCount) return;
         lastTick=Time.frameCount;
@@ -152,7 +155,13 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         float fade=first?Mathf.SmoothStep(0,1,(age-1.58f)/.57f):age/.48f;
         float reveal=first?Mathf.SmoothStep(0,1,age/.52f):1;
         traceFade.alpha=(1-fade)*Mathf.Clamp01(age*12);
-        trace.anchoredPosition=Vector2.Lerp(new Vector2(261,-68),new Vector2(80,-24),fade);
+        var canvas=tab.GetComponentInParent<Canvas>();
+        var camera=canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera;
+        float scale=canvas.scaleFactor;
+        var screen=new Vector2(Mathf.Clamp(source.x,112*scale,Screen.width-112*scale),Mathf.Clamp(source.y+142*scale,200*scale,Screen.height-105*scale));
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(tab,screen,camera,out var start);
+        if(start.x<480 && start.y>-143)start.y=-156;
+        trace.anchoredPosition=Vector2.Lerp(start,new Vector2(80,-24),fade)+Vector2.up*(Mathf.Sin(fade*Mathf.PI)*45);
         trace.localScale=Vector3.one*(first?1-.74f*fade:.55f);
         var glyph=Glyph(current);
         Fit(underprint,glyph,128,79);

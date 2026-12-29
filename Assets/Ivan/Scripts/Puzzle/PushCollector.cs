@@ -32,6 +32,11 @@ namespace Ivan.Puzzle
 
         // 供脚本订阅：完成时广播
         public event Action Completed;
+        public event Action<GameObject> ReceivedItem;
+        public void SetShuGroupCount(int count)
+        {
+            if (m_count == 0 && m_acceptsKind == "ShuOffering") m_requiredCount = Mathf.Clamp(count, 1, 2);
+        }
         public event Action<int, int> Progress;
 
         private int m_count;
@@ -71,6 +76,16 @@ namespace Ivan.Puzzle
                     return; // Not a known collectible
             }
 
+            Receive(collectibleGO,kind);
+        }
+
+        internal void AcceptShuGift(GameObject gift)
+        {
+            if (!IsCompleted && m_acceptsKind == "ShuOffering") Receive(gift,"ShuOffering");
+        }
+
+        void Receive(GameObject collectibleGO,string kind)
+        {
             // 同一件东西的多个碰撞体只算一次
             int id = collectibleGO.GetInstanceID();
             if (m_collected.Contains(id)) return;
@@ -86,6 +101,7 @@ namespace Ivan.Puzzle
                 DongbaPrototype.MemoryScroll.Mark(this, DongbaPrototype.MemoryScroll.Sign.Pick);
             m_count++;
 
+            ReceivedItem?.Invoke(collectibleGO);
             m_onReceived?.Invoke();
             EnsureReceiveFeedback();
             Progress?.Invoke(m_count, m_requiredCount);

@@ -1,131 +1,203 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using Ivan.Puzzle;
 using Ivan.Scroll;
 using static DongbaPrototype.DongbaUIStyle;
 
 namespace DongbaPrototype {
 public sealed partial class MemoryScroll {
-    public bool Presenting {get; private set;}
+    public bool Presenting {get;private set;}
     public bool HasSigns => Mask!=0;
     RectTransform scrollCanvas;
-    bool offered;
-    void ReadOfferingInput(){
-        var kb=Keyboard.current;
-        if(!offered && kb!=null && !DongbaInterface.GameplayBlocked && !DialogueAdvanceInput.GameplayInputBlocked &&
-           (kb.gKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) offered=true;
+    PushCollector receiver;
+    GameObject whiteStone;
+    bool answering;
+    Vector3 author;
+    readonly float[] arrival=new float[2];
+    readonly Vector3[] contact=new Vector3[2];
+    internal int Delivered=>delivered;
+    readonly Rigidbody[] stones=new Rigidbody[2];
+    readonly int[] groups=new int[2];
+    readonly RawImage[] marks=new RawImage[7];
+    readonly Vector3[] lanes=new Vector3[2];
+    Camera stage;
+    int delivered;
+    float appear,lossReveal,disperse;
+    bool dissolving;
+    public bool Exchanging=>receiver!=null && groups[0]!=0 && !receiver.IsCompleted;
+    public bool Answered=>delivered!=0;
+    internal static MemoryScroll ForShu(StorySequencePlayer sequence){
+        if(sequence.gameObject.scene.name!=NativeBeatExit.ShuScene || MRPuzzleInput.Active)return null;
+        foreach(var root in sequence.gameObject.scene.GetRootGameObjects())
+            if(root.TryGetComponent<MemoryScroll>(out var s) && s.record!=null)return s;
+        return null;
     }
 
-
-    // Called inside the authored sequence's movement lock, after both physical gifts.
-    public static async Awaitable ShowToShu(StorySequencePlayer sequence) {
-        if(MRPuzzleInput.Active || CurrentSceneSkip.Executing) return;
-        foreach(var root in sequence.gameObject.scene.GetRootGameObjects()) {
-            if(!root.TryGetComponent<MemoryScroll>(out var scroll) || scroll.record==null || !scroll.HasSigns) continue;
-            await scroll.Present(sequence);
+    // Keep the stone and grain colliders, their push sounds and the scene's original completion event.
+    internal static int Group(int mask,int lane){
+        int axe=mask&20,care=mask&11;
+        return lane==0?(axe!=0?axe:care):(axe!=0?care:0);
+    }
+    internal static string Reply(int group,bool zh){
+        if((group&20)==20)return zh?"神鸟借你眼睛之前，你就看见了两家的难处。那把斧头，这回分的是板栗。":"Even before the bird lent you its eyes, you saw two hungry families. This time your axe split a chestnut.";
+        if((group&11)==11)return zh?"双蛇各自归了洞，松鼠也拿回了松子。白狐说，你肯停下来听了。":"The snakes went home. The squirrel got its nuts back. The fox told me you stopped to listen.";
+        if((group&4)!=0)return zh?"还是那把斧头。这回，你把一颗板栗分给了黑熊和白猪。":"The same axe. This time you split a chestnut for the bear and the boar.";
+        if((group&1)!=0)return zh?"两条蛇都回了洞。你肯停下来，替它们解开那个结。":"Both snakes made it home. You stopped to untangle them.";
+        if((group&8)!=0)return zh?"松鼠跟我说，你把散落的松子都拾了回来。":"The squirrel told me you gathered the fallen nuts.";
+        if((group&2)!=0)return zh?"你听进了白狐的话。":"You listened to the white fox.";
+        return zh?"神鸟借你双眼，你才看见雾里的路。":"The sacred bird lent you its eyes. Then you saw the path.";
+    }
+    static async Awaitable Speak(string who,string zh,string en){
+        var d=DialogueDisplay.Instance;
+        if(d==null || CurrentSceneSkip.Executing)return;
+        d.PlayBilingualLine(who,en,zh,true);
+        await d.WaitUntilPlaybackStopsAsync();
+        if(d!=null)d.HideDialogue();
+    }
+    internal async Awaitable BeginExchange(){
+        if(receiver!=null)return;
+        var gate=FindFirstObjectByType<NativeBeatExit>();
+        var stone=GameObject.Find("白石");
+        var grain=GameObject.Find("金粮");
+        if(gate==null || !stone || !grain)return;
+        stones[0]=stone.GetComponentInChildren<Rigidbody>();
+        stones[1]=grain.GetComponentInChildren<Rigidbody>();
+        stage=Camera.main;
+        if(!stones[0] || !stones[1] || !stage || !gate.Offerings)return;
+        receiver=gate.Offerings;
+        whiteStone=stone;
+        author=gate.transform.position;
+        DialogueDisplay.Instance?.HideDialogue();
+        Presenting=true;
+        var target=receiver.transform.position;
+        var from=new[]{stones[0].position,stones[1].position};
+        foreach(var body in stones){body.isKinematic=true;body.detectCollisions=false;}
+        // Both gifts travel together. Empty chapter starts can still follow the original conversation.
+        for(float t=0;t<1 && !CurrentSceneSkip.Executing;t+=Time.deltaTime/1.1f){
+            for(int i=0;i<2;i++){
+                var end=target+new Vector3(2.05f,0,i==0?1.45f:-1.45f);
+                stones[i].position=Vector3.Lerp(from[i],end,Mathf.SmoothStep(0,1,t))+Vector3.up*Mathf.Sin(t*Mathf.PI);
+            }
+            await Awaitable.NextFrameAsync();
+            if(!this || !receiver) return;
+        }
+        lossReveal=0;
+        for(int i=0;i<7;i++){
+            if((Mask&(1<<i))==0)continue;
+            var image=marks[i]=Brush(scrollCanvas,0,0);
+            image.name="Witness "+Chinese[i];
+            image.rectTransform.anchorMin=image.rectTransform.anchorMax=Vector2.zero;
+            Fit(image,Glyph(i),i>=5?95:66,i>=5?83:62);
+            image.color=Color.clear;
+        }
+        if((Mask&31)==0){
+            if((Mask&96)!=0)await Speak("Shu","那天我就在林子里。这些印子，我记得。","I was there in the forest. I remember these marks.");
+            if(!this || !receiver)return;
+            dissolving=true;
+            receiver.AcceptShuGift(stone);
+            receiver.AcceptShuGift(grain);
+            Presenting=false;
             return;
         }
-    }
-
-    internal static string Testimony(int mask,bool reply,bool zh){
-        int loss=mask&96;
-        if(!reply){
-            if(loss==96)return zh?"署：你砍倒的树，猎走的兽，也都记下了？":"Shu: The trees you felled, the animals you hunted… did you write those down too?";
-            if(loss==32)return zh?"署：树倒下的时候，你可听见了什么？":"Shu: What did you hear when the tree fell?";
-            if(loss==64)return zh?"署：你把猎物带回家。它的家呢？":"Shu: You took your prey home. What of its home?";
-            return zh?"署：这一路遇见的生灵，你还记得吗？":"Shu: Do you remember whom you met on the way here?";
+        for(int i=0;i<2;i++){
+            groups[i]=Group(Mask,i);
+            var b=stones[i];
+            foreach(var r in (i==0?stone:grain).GetComponentsInChildren<Renderer>())r.enabled=false;
+            lanes[i]=target+new Vector3(3.65f,-target.y+from[i].y,i==0?1.55f:-1.55f);
+            b.position=lanes[i];
+            if(groups[i]==0)grain.SetActive(false);
         }
-        if(loss==96)return zh?"高勒趣：记下了。那时我只想着，家里还缺多少。":"Gaolequ: I did. All I thought about then was what we needed at home.";
-        if(loss==32)return zh?"高勒趣：斧头的响声。后来才发觉，鸟不叫了。":"Gaolequ: My axe. Only later did I notice the birds had gone quiet.";
-        if(loss==64)return zh?"高勒趣：我只想着自家的火塘，没想过还有谁在等它。":"Gaolequ: I thought of our hearth. I never wondered who waited for it.";
-        if((mask&1)!=0)return zh?"高勒趣：记得。那两条蛇缠在一起，我亲手把它们解开了。":"Gaolequ: Yes. Those two snakes were tangled together. I freed them with my own hands.";
-        if((mask&2)!=0)return zh?"高勒趣：记得。白狐说，白归高处，黑归低处。":"Gaolequ: The fox told me, white above, black below.";
-        if((mask&4)!=0)return zh?"高勒趣：记得。黑熊和白猪都等着带吃的回家。":"Gaolequ: The bear and the boar both needed food to take home.";
-        if((mask&8)!=0)return zh?"高勒趣：记得。我给松鼠拾松子，它帮我请来了神鸟。":"Gaolequ: I gathered nuts for the squirrel. It called the sacred bird for me.";
-        if((mask&16)!=0)return zh?"高勒趣：记得。神鸟借我一双眼，我才看清了路。":"Gaolequ: The sacred bird lent me its eyes. Only then could I see the path.";
-        return zh?"高勒趣：记得。这一路，我也受过它们的照应。":"Gaolequ: Yes. They looked after me on the way here.";
+        receiver.SetShuGroupCount(groups[1]==0?1:2);
+        receiver.ReceivedItem+=Received;
+        await Speak("Shu",(Mask&96)!=0?"那天我就在林子里。你们留下的印子，还在。":"那天我就在林子里。一路走来，你又看见了什么？",
+            (Mask&96)!=0?"I was there in the forest. Your marks are still there.":"I was there in the forest. What else did you see on the way here?");
+        if(!this || !receiver)return;
+        await Speak("Shu","白石，还有我给它们的金粮……它们怎么舍得给你？","A white stone, and the grain I gave them… Why would they part with it?");
+        if(!this || !receiver)return;
+        lossReveal=1;
+        appear=.01f;
+        await Speak("Gao","它们送我来的。你看，这是一路上留下的字。","They sent me here. Look at the signs I gathered along the way.");
+        if(!this || !receiver)return;
+        foreach(var b in stones)if(b.gameObject.activeSelf){b.constraints|=RigidbodyConstraints.FreezePositionZ;b.isKinematic=false;b.detectCollisions=true;}
+        Presenting=false;
     }
 
-    async Awaitable Present(StorySequencePlayer sequence) {
+    void Received(GameObject item){
+        int lane=item==whiteStone?0:1;
+        int group=groups[lane];
+        contact[lane]=stones[lane].position+Vector3.up;
+        delivered|=group;
+        var forest=FindFirstObjectByType<ObliqueForest>(FindObjectsInactive.Include);
+        if(forest!=null)forest.ShownToShu=delivered;
+        if(!receiver.IsCompleted)_=Respond(group);
+        else lastGroup=group;
+    }
+    int lastGroup;
+    async Awaitable Respond(int group){
+        answering=Presenting=true;
+        try{await Speak("Shu",Reply(group,true),Reply(group,false));}
+        finally{if(this)answering=Presenting=false;}
+    }
+    internal async Awaitable Conclude(){
+        while(this && answering)await Awaitable.NextFrameAsync();
+        if(!this)return;
         Presenting=true;
-        offered=false;
-        CloseBook();
-        tab.gameObject.SetActive(false);
-        int mask=Mask;
-        int focus=mask&96;
-        if(focus==0)focus=mask&-mask;
-        int count=focus==96?2:1;
-        const float width=920;
-        var anchor=new Vector2(.5f,0);
-        var page=Rect("Witnesses before Shu",scrollCanvas,anchor,anchor,new Vector2(0,84),new Vector2(width,98));
-        var fade=page.gameObject.AddComponent<CanvasGroup>();
-        var paper=Plate(page,Paper,true);
-        var press=page.gameObject.AddComponent<Button>();
-        press.targetGraphic=paper;
-        press.navigation=new Navigation{mode=Navigation.Mode.None};
-        bool tapped=false;
-        press.onClick.AddListener(()=>{
-            if(DongbaInterface.GameplayBlocked)return;
-            if(offered)tapped=true;
-            else offered=true;
-        });
-        var line=Label("Shu",page,"",new Vector2(16,-10),new Vector2(width-32,68),23);
-        line.alignment=TextAnchor.MiddleCenter;
-        Serif(line);
-        line.color=Accent;
-        EdgeShadow(paper,.1f);
-        Stroke(page,new Vector2(20,-15),new Vector2(4,62),Accent);
-        var signs=Rect("Ink beside the testimony",page,Corner,Corner,new Vector2(32,0),new Vector2(90*count,114));
-        var signsFade=signs.gameObject.AddComponent<CanvasGroup>();
-        signsFade.alpha=0;
-        int index=0;
-        foreach(int i in Order){
-            if((focus&(1<<i))==0)continue;
-            var glyph=Brush(signs,45+90*index++, -58);
-            glyph.color=i>=5?Accent:Ink;
-            Fit(glyph,Glyph(i),80,69);
+        await Speak("Shu",Reply(lastGroup,true),Reply(lastGroup,false));
+        if(!this)return;
+        await Speak("Shu","可倒下的树呢？那些回不了家的生灵呢？","And the fallen trees? What of the animals that never made it home?");
+        if(!this)return;
+        await Speak("Gao","这些字抹不掉以前的事。等回了家，我会一棵一棵地种回来。","These signs cannot undo what happened. Back home, I will plant the trees again, one by one.");
+        if(!this)return;
+        dissolving=true;
+        Presenting=false;
+    }
+    void LateUpdate(){
+        if(!receiver || !stage || disperse>=1)return;
+        float dt=Time.deltaTime;
+        lossReveal=Mathf.Min(1,lossReveal+dt*1.45f);
+        if(appear>0)appear=Mathf.Min(1,appear+dt*1.5f);
+        if(dissolving)disperse=Mathf.Min(1,disperse+dt*2);
+        var target=receiver.transform.position;
+        float scale=scrollCanvas.GetComponent<Canvas>().scaleFactor;
+        for(int i=5;i<7;i++)if(marks[i]){
+            var tip=target+Vector3.up*(.65f+2.7f*lossReveal)+Vector3.right*((i-5.5f)*1.8f*lossReveal);
+            Place(i,tip,0,lossReveal,Accent,scale);
         }
-        Stroke(signs,new Vector2(count*90+14,-22),new Vector2(1,72),new Color(.39f,.21f,.09f,.4f));
-        float age=0;
-        try {
-            while(this!=null && sequence!=null && sequence.isActiveAndEnabled && isActiveAndEnabled) {
-                if(CurrentSceneSkip.Executing || MRPuzzleInput.Active) break;
-                bool paused=DongbaInterface.GameplayBlocked;
-                fade.alpha=paused?0:1;
-                fade.blocksRaycasts=!paused;
-                if(!paused) {
-                    bool zh=DongbaLanguage.Chinese;
-                    var kb=Keyboard.current;
-                    if(!offered) {
-                        line.text=zh?"白石和金粮已献上\n点击或按 G，向署展开经卷":"The stone and grain lie before Shu.\nTap here or press G to unroll the scroll";
-                    } else {
-                        age+=Time.unscaledDeltaTime;
-                        float t=Mathf.SmoothStep(0,1,age/.34f);
-                        page.sizeDelta=new Vector2(width,98+20*t);
-                        signsFade.alpha=t;
-                        float left=70+count*90;
-                        line.rectTransform.anchoredPosition=new Vector2(left,-8);
-                        line.rectTransform.sizeDelta=new Vector2(width-left-30,100);
-                        line.alignment=TextAnchor.MiddleLeft;
-                        bool reply=age>=3.8f;
-                        line.color=reply?Ink:Accent;
-                        line.text=Testimony(mask,reply,zh);
-                        if(age>=7.8f) break;
-                        bool advance=tapped || (kb!=null && kb.gKey.wasPressedThisFrame);
-                        tapped=false;
-                        if(age>1.6f && advance){if(reply)break;age=3.8f;}
-                    }
-                }
-                await Awaitable.NextFrameAsync();
+        for(int lane=0;lane<2;lane++){
+            int bits=groups[lane];
+            if(bits==0)continue;
+            bool received=(delivered&bits)!=0;
+            var body=stones[lane];
+            if(!body)continue;
+            var pos=body.position;
+            if(!received && !body.isKinematic){
+                // A shallow track keeps a sideways push from wedging a sign behind the fire.
+                var home=lanes[lane];
+                pos.z=home.z;
+                pos.x=Mathf.Clamp(pos.x,target.x,home.x+.45f);
+                body.position=pos;
             }
-            if(this!=null && sequence!=null && offered) {
-                var forest=FindFirstObjectByType<ObliqueForest>(FindObjectsInactive.Include);
-                if(forest!=null) forest.ShownToShu=mask&31;
+            if(received){
+                arrival[lane]=Mathf.Min(1,arrival[lane]+dt*2);
+                float t=Mathf.SmoothStep(0,1,arrival[lane]);
+                pos=Vector3.Lerp(contact[lane],target+new Vector3(-3.35f,lane==0?1.65f:-.3f,0),t)+Vector3.up*(Mathf.Sin(t*Mathf.PI)*2);
             }
-        } finally {
-            if(page!=null) Destroy(page.gameObject);
-            Presenting=false;
+            else pos=Vector3.Lerp(author,pos,Mathf.SmoothStep(0,1,appear))+Vector3.up*(1.48f+.07f*Mathf.Sin(Time.time*3));
+            int count=0;
+            for(int i=0;i<5;i++)if((bits&(1<<i))!=0)count++;
+            int n=0;
+            for(int i=0;i<5;i++)if((bits&(1<<i))!=0 && marks[i]){
+                Place(i,pos,(n++-(count-1)*.5f)*72,appear,received?new Color(.14f,.32f,.24f):Ink,scale);
+            }
         }
+    }
+    void Place(int i,Vector3 position,float offset,float t,Color c,float scale){
+        var p=(Vector2)stage.WorldToScreenPoint(position)/scale;
+        var m=marks[i];
+        m.rectTransform.anchoredPosition=p+new Vector2(offset,24*(1-t));
+        m.rectTransform.localScale=Vector3.one*(.6f+.4f*t);
+        c.a=t*(1-disperse);
+        m.color=c;
     }
 }
 }
