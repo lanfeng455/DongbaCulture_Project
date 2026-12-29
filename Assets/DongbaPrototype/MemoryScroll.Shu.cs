@@ -40,9 +40,9 @@ public sealed partial class MemoryScroll {
     }
     internal static string Reply(int group,bool zh){
         if((group&20)==20)return zh?"还是那把斧头……这一次，你却用它分开了一颗板栗。":"The very same axe… This time you used it to split a chestnut.";
-        if((group&11)==11)return zh?"两条蛇都回了洞，松鼠也拿回了松子。难怪它们愿意帮你。":"The snakes went home. The squirrel got its nuts back. No wonder they helped you.";
+        if((group&11)==11)return zh?"你解开了两条蛇，又帮松鼠拾了松子。难怪它们愿意帮你。":"You freed the snakes and gathered nuts for the squirrel. No wonder they helped you.";
         if((group&4)!=0)return zh?"还是那把斧头。这回，你把一颗板栗分给了黑熊和白猪。":"The same axe. This time you split a chestnut for the bear and the boar.";
-        if((group&1)!=0)return zh?"两条蛇都回了洞。你肯停下来，替它们解开那个结。":"Both snakes made it home. You stopped to untangle them.";
+        if((group&1)!=0)return zh?"那两条蛇缠得那么紧，你还肯停下来，替它们解开。":"Those two snakes were tangled tight. You stopped to set them free.";
         if((group&8)!=0)return zh?"松鼠跟我说，你把散落的松子都拾了回来。":"The squirrel told me you gathered the fallen nuts.";
         if((group&2)!=0)return zh?"你听进了白狐的话。":"You listened to the white fox.";
         return zh?"神鸟借你双眼，你才看见雾里的路。":"The sacred bird lent you its eyes. Then you saw the path.";
@@ -146,7 +146,9 @@ public sealed partial class MemoryScroll {
         if(!this)return;
         await Speak("Shu","可那些倒下的树呢？那些再也回不了家的生灵呢？","And the fallen trees? What of the animals that never made it home?");
         if(!this)return;
-        await Speak("Gao","我没有忘。等回了家，我会一棵一棵地种回来。","I haven't forgotten. When I get home, I'll plant the trees again, one by one.");
+        await Speak("Gao","我在火塘边等爹的时候……它们的孩子，也在等吧。","When I was waiting by the fire for Dad… their little ones must have been waiting too.");
+        if(!this)return;
+        await Speak("Gao","回去以后，我会把树一棵棵种回来。那些小崽，我也会照看。","When I get home, I'll replant the trees, one by one. I'll look after the little ones, too.");
         if(!this)return;
         dissolving=true;
         Presenting=false;

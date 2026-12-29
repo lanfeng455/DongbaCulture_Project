@@ -165,6 +165,19 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 var saved=DongbaLocalSave.Load<MemoryFixture>("memories");
                 SecondAssert(saved!=null && saved.mask==96,"Opening pair persisted");
                 SecondAssert(DongbaLocalSave.Save("memories",new MemoryFixture{mask=96|31}),"Add five journey signs in isolated storage");
+                openingScroll.ResetOpening();
+                yield return new WaitForSecondsRealtime(.25f);
+                yield return PressStoryKey(Key.G);
+                yield return new WaitForSecondsRealtime(.3f);
+                SecondAssert(ClickMemoryArea("Read 0"),"Read the collected snake memory");
+                yield return new WaitForSecondsRealtime(.4f);
+                yield return SecondShot("memory-snakes");
+                DongbaLanguage.Set(DongbaLocale.English,false);
+                yield return new WaitForSecondsRealtime(.4f);
+                yield return SecondShot("memory-snakes-en");
+                DongbaLanguage.Set(DongbaLocale.Chinese,false);
+                if(openingScroll.IsOpen)yield return PressStoryKey(Key.Escape);
+                yield return new WaitForSecondsRealtime(.25f);
             }
             Debug.Log("Checking bird chapter jump");
             yield return ResumeStoryChapter(5);

@@ -12,7 +12,7 @@ public sealed partial class MemoryScroll {
     static readonly string[] Places={"第一山 · 双蛇","第二山 · 白狐","第三山 · 熊与白猪","第四山 · 松鼠","第四山 · 神鸟","入林 · 父子","入林 · 父子"};
     static readonly string[] PlacesEn={"Hill I   /   The snakes","Hill II   /   The fox","Hill III   /   Bear and boar","Hill IV   /   The squirrel","Hill IV   /   The sacred bird","Into the forest   /   Father and son","Into the forest   /   Father and son"};
     static readonly string[] Recalled={
-        "两条蛇缠在一起。我解开它们，各自放归山洞。",
+        "两条蛇缠得紧紧的。我把它们解开了，它们还望着对方。",
         "白狐说，白归高处，黑归低处。我记住了。",
         "一颗板栗分成两半，黑熊和白猪就都有了吃的。",
         "草叶底下还藏着松子。我把它们送到了松鼠身边。",
@@ -21,7 +21,7 @@ public sealed partial class MemoryScroll {
         "我把猎物带回家。那时候，我只想着自家的火塘。"
     };
     static readonly string[] RecalledEn={
-        "I untangled the snakes so each could return to its cave.",
+        "I untangled the two snakes. They were still gazing at each other.",
         "I heard the fox say, white above, black below.",
         "I split a chestnut. The bear and the boar had a share each.",
         "I found pine nuts under the grass and brought them to the squirrel.",
