@@ -24,7 +24,7 @@ public static class DongbaLocalSave {
     public static string DirectoryPath=>verificationDirectory??Path.Combine(Application.persistentDataPath,"forest-saves");
     public static IDisposable BeginVerificationScope(string directory){return new VerificationScope(directory);}
     sealed class VerificationScope:IDisposable {readonly string previous;public VerificationScope(string directory){previous=verificationDirectory;string full=Path.GetFullPath(directory);if(full==Path.GetFullPath(Path.Combine(Application.persistentDataPath,"forest-saves")))throw new ArgumentException("Verification must use an isolated directory");verificationDirectory=full;DongbaStorySave.Invalidate();}public void Dispose(){verificationDirectory=previous;DongbaStorySave.Invalidate();}}
-    static string FilePath(string slot){if(slot!="story"&&slot!="sandbox")throw new ArgumentException("Unknown save slot");return Path.Combine(DirectoryPath,slot+".json");}
+    static string FilePath(string slot){if(slot!="story"&&slot!="sandbox"&&slot!="memories")throw new ArgumentException("Unknown save slot");return Path.Combine(DirectoryPath,slot+".json");}
     static string Digest(string value){using(var hash=SHA256.Create())return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-","");}
     static bool ReadEnvelope(string path,string slot,out Envelope value){
         value=null;if(!File.Exists(path))return false;

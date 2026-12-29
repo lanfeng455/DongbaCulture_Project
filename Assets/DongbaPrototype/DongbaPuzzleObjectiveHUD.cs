@@ -11,6 +11,8 @@ namespace DongbaPrototype {
 // contextual riverbank jump prompt across all four puzzle chapters.
 public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
     Canvas canvas;
+    MemoryScroll memories;
+    bool heardFox, sawRoad;
     DongbaObjectiveCard card;
     GameObject riverHintPanel;
     Text riverHintText;
@@ -74,7 +76,9 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
         scaler.referenceResolution = new Vector2(1600, 900);
         scaler.matchWidthOrHeight = .5f;
 
-        card = DongbaObjectiveCard.Create(root.transform, null, keepExpanded: true);
+        memories = gameObject.AddComponent<MemoryScroll>();
+        var scrollTab = memories.Build(root.transform);
+        card = DongbaObjectiveCard.Create(root.transform, scrollTab, keepExpanded: true);
 
         // Contextual riverbank jump prompt matching ObliqueForest's bottom-center paper bar.
         var bar = DongbaUIStyle.Rect("Riverbank jump hint", root.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 76), new Vector2(520, 52));
@@ -132,6 +136,15 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                        (beat5Cutscene != null && beat5Cutscene.AnyBlackoutActive) ||
                        RescueFatherCutscene.IsPlaying;
         bool visible = activeScene && !blocked;
+        if (!heardFox && beat3Clue != null && beat3Clue.HasLearnedRule) {
+            heardFox = true;
+            MemoryScroll.Mark(this, MemoryScroll.Sign.Hear);
+        }
+        if (!sawRoad && beat6Fog != null && beat6Fog.HasFinished) {
+            sawRoad = true;
+            MemoryScroll.Mark(this, MemoryScroll.Sign.See);
+        }
+        memories.Tick(visible && !MRPuzzleInput.Active);
 
         ResolveObjective(out string numeral, out string chapterTag, out string title, out string detail);
         card.UpdateContent(visible && !string.IsNullOrEmpty(title), numeral, chapterTag, title, detail, allowTabKey: !MRPuzzleInput.Active);
