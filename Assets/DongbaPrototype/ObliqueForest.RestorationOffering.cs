@@ -96,7 +96,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         restorationAxePlacing=false;restorationAxePlaced=true;
         PlayForestSfx("wood_0",restorationAxeTo,.48f);
         journeyStage=JourneyStage.RestorationPlay;
-        if(!restorationMonologueSpoken){restorationMonologueSpoken=true;QueueRestorationComment(RestorationAxeMonologueLines,.9f);}
+        if(!restorationMonologueSpoken){restorationMonologueSpoken=true;QueueRestorationComment(RecallJourneyAtHearth(),.9f);}
     }
     string PickupPrompt(bool headset)=>headset?N("Right trigger   Pick up the axe","右扳机  拿起斧头"):N("E   Pick up the axe","E  拿起斧头");
     bool RefreshRestorationOfferingPrompt(bool headset,bool allowed){

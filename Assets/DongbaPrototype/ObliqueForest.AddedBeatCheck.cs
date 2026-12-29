@@ -126,6 +126,13 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             yield return new WaitForSeconds(.45f);
             check(gifts.Count==(name=="白石"?1:2),"Collector received "+name);
         }
+        var scroll=FindFirstObjectByType<MemoryScroll>();
+        if(scroll!=null && scroll.Presenting){
+            yield return PressStoryKey(Key.G);
+            float waitUntil=Time.realtimeSinceStartup+5f;
+            while(scroll.Presenting && Time.realtimeSinceStartup<waitUntil) yield return null;
+            check(!scroll.Presenting && ShownToShu!=0,"Presented the collected signs to Shu");
+        }
         yield return FinishAuthoredDialogue();
         yield return new WaitForSeconds(3.3f);
         yield return shot("shu-reunion");

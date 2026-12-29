@@ -22,7 +22,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     }
     public bool SaveStoryCheckpoint(int node){
         if(DongbaLocalSave.IsVerificationRun||storySaveLoading||!StoryModeEnabled||node<0||node>=DongbaStorySave.NodeCount)return false;
-        var checkpoint=new DongbaStoryCheckpoint{node=node,forestJson=CaptureForestSaveJson(),returningWithSoul=HomewardReelActive&&soulPhase==SoulPhase.Carried,
+        var checkpoint=new DongbaStoryCheckpoint{node=node,shownToShu=ShownToShu,forestJson=CaptureForestSaveJson(),returningWithSoul=HomewardReelActive&&soulPhase==SoulPhase.Carried,
             reelProgress=JourneyReelProgress,hasForestExit=forestReelExitRecorded,exitZ=forestReelExit.z};
         if(string.IsNullOrEmpty(checkpoint.forestJson))return false;
         bool saved=DongbaStorySave.Record(checkpoint);
@@ -67,6 +67,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 jumpAge=attackAge=-1;axe.gameObject.SetActive(false);body.localPosition=Vector3.zero;
                 forestReelExitRecorded=checkpoint.hasForestExit;forestReelExit=new Vector3(35,0,checkpoint.exitZ);
                 if(node==DongbaStorySave.RestorationNode){
+                    ShownToShu=checkpoint.shownToShu&31;
                     journeyStage=JourneyStage.EastJourney;
                     if(checkpoint.returningWithSoul){
                         player.position=new Vector3(JourneyReelStart+checkpoint.reelProgress/JourneyReelPixelsPerUnit,0,0);

@@ -200,6 +200,7 @@ public partial class ObliqueForest : MonoBehaviour {
         UpdateNatureMotions(dt);TickSandboxSave();FollowPlayerCamera(dt);UpdateForestPresentation(dt);UpdateNatureUI();UpdateSandboxPhoto();
     }
     void RestartRun(){
+        ShownToShu=0;
         ResetNatureEditing();ResetCharacterTurns();ResetLivingWeather();ResetAnimalSweat();
         ResetInterfaceRun();ResetSandboxPhotoState();
         ResetForestDetails();ClearCareLimit();interactionTarget=null;ecologyPreviewWalking=false;tonePreviewFreezeAnimals=false;

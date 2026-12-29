@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace DongbaPrototype {
 [Serializable] public sealed class DongbaStoryCheckpoint {
-    public int node;
+    public int node,shownToShu;
     public string forestJson;
     public float reelProgress,exitZ;
     public bool hasForestExit,returningWithSoul;

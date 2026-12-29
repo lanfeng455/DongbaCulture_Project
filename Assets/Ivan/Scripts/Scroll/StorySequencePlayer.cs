@@ -172,6 +172,8 @@ namespace Ivan.Scroll
 
             try
             {
+                if (gameObject.scene.name == DongbaPrototype.NativeBeatExit.ShuScene && name == "Beat 7 Puzzle Appears")
+                    await DongbaPrototype.MemoryScroll.ShowToShu(this);
                 foreach (StoryStep step in m_steps)
                 {
                     // 组件被销毁/禁用就中断，防止场景切换后继续跑

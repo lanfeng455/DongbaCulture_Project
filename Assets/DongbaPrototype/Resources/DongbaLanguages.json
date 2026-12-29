@@ -1251,6 +1251,21 @@
       "zh": "阿爹？"
     },
     {
+      "id": "memory.hearth",
+      "en": "I showed Shu what I did in the hills. I left this part out.",
+      "zh": "我把山路上做的事都给署看了。可家门口这些……我没画进去。"
+    },
+    {
+      "id": "memory.feed",
+      "en": "Half for you. I saved the other half for your little ones.",
+      "zh": "一半给你，还有一半，留给你家小崽。"
+    },
+    {
+      "id": "memory.sow",
+      "en": "I used to pick these up for the squirrel. This one stays in the ground.",
+      "zh": "上回拾的松子给了松鼠。这一颗，就留在土里吧。"
+    },
+    {
       "id": "restoration.monologue.wind",
       "en": "The wind... it won't stop.",
       "zh": "这风……一直不停。"

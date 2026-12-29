@@ -101,6 +101,47 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     // 修复进度 0..1（与 RestorationObjective 屏幕百分比同一条曲线）；污染浓度 = 1 - 进度
     float PollutionSeverity => Mathf.Clamp01(1f - Mathf.InverseLerp(restorationStartingBalance, FlourishThreshold, Balance));
 
+    // Snapshot of the scroll actually opened in this journey, separate from lifetime collection.
+    internal int ShownToShu {get;set;}
+    readonly Sprite[] homeSigns=new Sprite[5];
+    bool Witnessed(MemoryScroll.Sign sign)=>(ShownToShu&(1<<(int)sign))!=0;
+
+    void RecallSign(int i,Vector3 point,float hold){
+        if(homeSigns[i]==null){
+            var texture=MemoryScroll.LoadInk(i);
+            if(texture==null)return;
+            homeSigns[i]=Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f),100);
+        }
+        var sprite=homeSigns[i];
+        SpawnPollutionPhantom(point,900+i,sprite,hold,1.3f,false,null);
+        var echo=pollutionPhantoms[pollutionPhantoms.Count-1];
+        echo.image.flipX=false; // Preserve the reading direction of the dictionary crop.
+        echo.image.transform.localScale=Vector3.one*(1.42f/Mathf.Max(sprite.bounds.size.x,sprite.bounds.size.y));
+        echo.image.gameObject.name="Journey memory "+(MemoryScroll.Sign)i;
+    }
+    void ReleaseHomeSigns(){
+        for(int i=0;i<homeSigns.Length;i++){
+            if(homeSigns[i]==null)continue;
+            Destroy(homeSigns[i].texture);
+            Destroy(homeSigns[i]);
+            homeSigns[i]=null;
+        }
+    }
+    string[] RecallJourneyAtHearth(){
+        if(ShownToShu==0)return RestorationAxeMonologueLines;
+        int count=0;
+        for(int i=0;i<5;i++)if((ShownToShu&(1<<i))!=0)count++;
+        int index=0;
+        for(int i=0;i<5;i++){
+            if((ShownToShu&(1<<i))==0)continue;
+            float x=index++-(count-1)*.5f;
+            RecallSign(i,Feet+Vector3.right*(x*1.82f)+Vector3.up*(5.7f-.17f*x*x),4f+.22f*index);
+        }
+        var lines=(string[])RestorationAxeMonologueLines.Clone();
+        lines[1]="Gaolequ: I showed Shu what I did in the hills. I left this part out.";
+        return lines;
+    }
+
     void BeginRestorationPollution(){
         ResetRestorationPollution();
 
@@ -211,14 +252,20 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     void OnRestorationFed(){
         if(restorationFirstFeedSpoken||!IsRestorationEnding||journeyStage!=JourneyStage.RestorationPlay)return;
         restorationFirstFeedSpoken=true;
-        QueueRestorationComment(RestorationFirstFeedLines,.85f);
+        if(Witnessed(MemoryScroll.Sign.Divide)){
+            RecallSign((int)MemoryScroll.Sign.Divide,Feet+Vector3.left*1.3f+Vector3.up*1.8f,2.8f);
+            QueueRestorationComment(new[]{"Gaolequ: Half for you. I saved the other half for your little ones."},.85f);
+        }else QueueRestorationComment(RestorationFirstFeedLines,.85f);
     }
 
     // 归家补种后：移除同位置的「砍林」幻影，并在树旁留下一枚「撒种」幻影（停留数秒后渐渐消失）
     void OnRestorationReplanted(Being tree){
         if(!restorationFirstTreeSpoken&&IsRestorationEnding&&journeyStage==JourneyStage.RestorationPlay){
             restorationFirstTreeSpoken=true;
-            QueueRestorationComment(RestorationFirstTreeLines,.85f);
+            if(Witnessed(MemoryScroll.Sign.Pick)){
+                RecallSign((int)MemoryScroll.Sign.Pick,tree.home+Vector3.left*.86f+Vector3.up*PollutionPhantomHeight,2.8f);
+                QueueRestorationComment(new[]{"Gaolequ: I used to pick these up for the squirrel. This one stays in the ground.",RestorationFirstTreeLines[1]},.85f);
+            }else QueueRestorationComment(RestorationFirstTreeLines,.85f);
         }
         if(pollutionSky==null&&pollutionPhantoms.Count==0)return;
         for(int i=pollutionPhantoms.Count-1;i>=0;i--){
@@ -397,6 +444,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         pollutionSmoke.Clear();pollutionSmokeOrigins.Clear();
         foreach(var phantom in pollutionPhantoms)if(phantom.image!=null)Destroy(phantom.image.gameObject);
         pollutionPhantoms.Clear();
+        ReleaseHomeSigns();
         if(pollutionLightningBolt!=null){Destroy(pollutionLightningBolt.gameObject);pollutionLightningBolt=null;}
         if(pollutionLightningFlash!=null){Destroy(pollutionLightningFlash.gameObject);pollutionLightningFlash=null;}
         for(int i=0;i<k_MaxPhantomLights;i++)pollutionLightBuffer[i]=Vector4.zero;

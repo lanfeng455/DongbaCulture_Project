@@ -6,7 +6,7 @@ using static DongbaPrototype.DongbaUIStyle;
 
 namespace DongbaPrototype {
 // Collection belongs to the player, independent of the selected story checkpoint.
-public sealed class MemoryScroll : MonoBehaviour {
+public sealed partial class MemoryScroll : MonoBehaviour {
     public enum Sign { Separate, Hear, Divide, Pick, See }
     static readonly int[] Chapter = {1,2,3,5,5};
     // Original dictionary crops. Suffix is the PDF page, not a new translation.
@@ -55,7 +55,9 @@ public sealed class MemoryScroll : MonoBehaviour {
 
     // Preserve the scan's soft ink edges but let the game's paper show through.
     Texture2D Glyph(int i) {
-        if (ink[i]!=null) return ink[i];
+        return ink[i]!=null?ink[i]:ink[i]=LoadInk(i);
+    }
+    internal static Texture2D LoadInk(int i) {
         var data=Resources.Load<TextAsset>("MemoryGlyphs/"+Art[i]);
         if (data==null) { Debug.LogError("Missing memory glyph "+Art[i]); return null; }
         var t=new Texture2D(2,2,TextureFormat.RGBA32,false);
@@ -68,7 +70,7 @@ public sealed class MemoryScroll : MonoBehaviour {
         t.SetPixels32(pixels);
         t.wrapMode=TextureWrapMode.Clamp;
         t.Apply(false,true);
-        return ink[i]=t;
+        return t;
     }
     void OnDestroy() {
         foreach (var t in ink) if (t!=null) Destroy(t);
@@ -87,6 +89,7 @@ public sealed class MemoryScroll : MonoBehaviour {
     }
 
     public RectTransform Build(Transform parent) {
+        scrollCanvas=(RectTransform)parent;
         record=DongbaLocalSave.Load<Record>(Slot)??new Record();
         tab=Rect("Memory scroll",parent,Corner,Corner,new Vector2(32,-181),new Vector2(246,48));
         var paper=Plate(tab,Paper,true);
@@ -99,8 +102,11 @@ public sealed class MemoryScroll : MonoBehaviour {
         heading.alignment=TextAnchor.MiddleLeft;
         heading.color=Accent;
 
-        sheet=Rect("Collected signs",tab,Corner,Corner,new Vector2(0,-47),new Vector2(494,132));
+        sheet=Rect("Collected signs",tab,Corner,Corner,new Vector2(0,-47),new Vector2(494,166));
         Plate(sheet,Paper);
+        destination=Label("Destination",sheet,"",new Vector2(12,-119),new Vector2(470,32),17);
+        destination.alignment=TextAnchor.MiddleCenter;
+        destination.color=Accent;
         sheetFade=sheet.gameObject.AddComponent<CanvasGroup>();
         for(int i=0;i<5;i++) {
             float x=55+i*96;
@@ -127,6 +133,7 @@ public sealed class MemoryScroll : MonoBehaviour {
     }
 
     public void Tick(bool visible) {
+        if(Presenting){ReadOfferingInput();return;}
         tab.gameObject.SetActive(visible);
         if (!visible) return;
         float dt=Time.unscaledDeltaTime;
@@ -135,6 +142,8 @@ public sealed class MemoryScroll : MonoBehaviour {
             !DialogueAdvanceInput.GameplayInputBlocked && !DialogueAdvanceInput.DialogueActive) Toggle();
         bool zh=DongbaLanguage.Chinese;
         var words=zh?Chinese:English;
+        destination.text=offered?(zh?"署已看过经卷。带着它回家。":"Shu has seen the scroll. Carry it home."):
+            (zh?"山路上留下的字，到了第五座山，展开给署看。":"On the fifth hill, show Shu what happened along the way.");
         int count=0;
         for(int i=0;i<5;i++) {
             bool known=(record.mask&(1<<i))!=0;

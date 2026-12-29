@@ -135,7 +135,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                        (portal != null && portal.PresentationTransitionActive) ||
                        (beat5Cutscene != null && beat5Cutscene.AnyBlackoutActive) ||
                        RescueFatherCutscene.IsPlaying;
-        bool visible = activeScene && !blocked;
+        bool visible = activeScene && !blocked && !memories.Presenting;
         if (!heardFox && beat3Clue != null && beat3Clue.HasLearnedRule) {
             heardFox = true;
             MemoryScroll.Mark(this, MemoryScroll.Sign.Hear);
@@ -173,6 +173,8 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                 if (beat2.AwaitingPickup) {
                     title = zh ? "双蛇赠礼" : "A gift from the snakes";
                     detail = zh ? "走近白石，收下信物。" : "Walk up to the white stone to collect it.";
+                    if (!MRPuzzleInput.Active && memories.HasSigns)
+                        detail = zh ? "收下白石，把经卷上的字也带给署看。" : "Take the stone. Show Shu the signs in your scroll.";
                 } else if (beat2.ExitReady) {
                     title = zh ? "前路已开" : "The path is open";
                     detail = zh ? "走到道路尽头，继续向东。" : "Follow the open path east.";
@@ -272,6 +274,8 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
             }else if(!gifts.IsCompleted){
                 title=(zh?"献上信物":"Offer the gifts")+"  "+gifts.Count+"/2";
                 detail=zh?"将白石和金粮推到署的身边。":"Push the white stone and golden grain to Shu.";
+                if(memories.HasSigns && !MRPuzzleInput.Active)
+                    detail=zh?"把白石、金粮推给署，再向他展开经卷。":"Push both gifts to Shu, then unroll your scroll.";
             }else if(nativeExit.Reunion!=null&&!nativeExit.Reunion.HasFired){
                 title=zh?"迎接父亲":"Go to Father";
                 detail=zh?"向右走到父亲身边。":"Walk right to meet Father.";
