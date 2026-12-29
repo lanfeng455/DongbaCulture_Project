@@ -39,8 +39,8 @@ public sealed partial class MemoryScroll {
         return lane==0?(axe!=0?axe:care):(axe!=0?care:0);
     }
     internal static string Reply(int group,bool zh){
-        if((group&20)==20)return zh?"神鸟借你眼睛之前，你就看见了两家的难处。那把斧头，这回分的是板栗。":"Even before the bird lent you its eyes, you saw two hungry families. This time your axe split a chestnut.";
-        if((group&11)==11)return zh?"双蛇各自归了洞，松鼠也拿回了松子。白狐说，你肯停下来听了。":"The snakes went home. The squirrel got its nuts back. The fox told me you stopped to listen.";
+        if((group&20)==20)return zh?"还是那把斧头……这一次，你却用它分开了一颗板栗。":"The very same axe… This time you used it to split a chestnut.";
+        if((group&11)==11)return zh?"两条蛇都回了洞，松鼠也拿回了松子。难怪它们愿意帮你。":"The snakes went home. The squirrel got its nuts back. No wonder they helped you.";
         if((group&4)!=0)return zh?"还是那把斧头。这回，你把一颗板栗分给了黑熊和白猪。":"The same axe. This time you split a chestnut for the bear and the boar.";
         if((group&1)!=0)return zh?"两条蛇都回了洞。你肯停下来，替它们解开那个结。":"Both snakes made it home. You stopped to untangle them.";
         if((group&8)!=0)return zh?"松鼠跟我说，你把散落的松子都拾了回来。":"The squirrel told me you gathered the fallen nuts.";
@@ -91,7 +91,7 @@ public sealed partial class MemoryScroll {
             image.color=Color.clear;
         }
         if((Mask&31)==0){
-            if((Mask&96)!=0)await Speak("Shu","那天我就在林子里。这些印子，我记得。","I was there in the forest. I remember these marks.");
+            if((Mask&96)!=0)await Speak("Shu","那天，我就在林子里。你们做过的事，我都记得。","I was there in the forest. I remember what you did.");
             if(!this || !receiver)return;
             dissolving=true;
             receiver.AcceptShuGift(stone);
@@ -109,14 +109,14 @@ public sealed partial class MemoryScroll {
         }
         receiver.SetShuGroupCount(groups[1]==0?1:2);
         receiver.ReceivedItem+=Received;
-        await Speak("Shu",(Mask&96)!=0?"那天我就在林子里。你们留下的印子，还在。":"那天我就在林子里。一路走来，你又看见了什么？",
-            (Mask&96)!=0?"I was there in the forest. Your marks are still there.":"I was there in the forest. What else did you see on the way here?");
+        await Speak("Shu",(Mask&96)!=0?"那天，我就在林子里。你们做过的事，我都记得。":"那天我就在林子里。一路走来，你又看见了什么？",
+            (Mask&96)!=0?"I was there in the forest. I remember what you did.":"I was there in the forest. What else did you see on the way here?");
         if(!this || !receiver)return;
         await Speak("Shu","白石，还有我给它们的金粮……它们怎么舍得给你？","A white stone, and the grain I gave them… Why would they part with it?");
         if(!this || !receiver)return;
         lossReveal=1;
         appear=.01f;
-        await Speak("Gao","它们送我来的。你看，这是一路上留下的字。","They sent me here. Look at the signs I gathered along the way.");
+        await Speak("Gao","来这里的路上，我也遇见了它们。","I met them on my way here, too.");
         if(!this || !receiver)return;
         foreach(var b in stones)if(b.gameObject.activeSelf){b.constraints|=RigidbodyConstraints.FreezePositionZ;b.isKinematic=false;b.detectCollisions=true;}
         Presenting=false;
@@ -144,9 +144,9 @@ public sealed partial class MemoryScroll {
         Presenting=true;
         await Speak("Shu",Reply(lastGroup,true),Reply(lastGroup,false));
         if(!this)return;
-        await Speak("Shu","可倒下的树呢？那些回不了家的生灵呢？","And the fallen trees? What of the animals that never made it home?");
+        await Speak("Shu","可那些倒下的树呢？那些再也回不了家的生灵呢？","And the fallen trees? What of the animals that never made it home?");
         if(!this)return;
-        await Speak("Gao","这些字抹不掉以前的事。等回了家，我会一棵一棵地种回来。","These signs cannot undo what happened. Back home, I will plant the trees again, one by one.");
+        await Speak("Gao","我没有忘。等回了家，我会一棵一棵地种回来。","I haven't forgotten. When I get home, I'll plant the trees again, one by one.");
         if(!this)return;
         dissolving=true;
         Presenting=false;

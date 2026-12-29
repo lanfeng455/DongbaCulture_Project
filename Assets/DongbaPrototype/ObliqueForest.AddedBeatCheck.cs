@@ -26,9 +26,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     panel.CompleteCurrentLine();
                     yield return new WaitForSecondsRealtime(.16f);
                     var line=panel.SubtitleText.text;
-                    if(line.Contains("就在林子里") || line.Contains("留下的字") || line.Contains("抹不掉")){
+                    if(line.Contains("就在林子里") || line.Contains("来这里的路上") || line.Contains("我没有忘")){
                         yield return new WaitForSecondsRealtime(.8f);
-                        yield return SecondShot(line.Contains("就在林子里")?"shu-accuses":line.Contains("抹不掉")?"shu-vow":"shu-answer");
+                        yield return SecondShot(line.Contains("就在林子里")?"shu-accuses":line.Contains("我没有忘")?"shu-vow":"shu-answer");
                     }
                     yield return PressStoryKey(Key.Enter);
                 }

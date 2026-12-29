@@ -138,7 +138,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             RecallSign(i,Feet+Vector3.right*(x*1.82f)+Vector3.up*(5.7f-.17f*x*x),4f+.22f*index);
         }
         var lines=(string[])RestorationAxeMonologueLines.Clone();
-        lines[1]="Gaolequ: I showed Shu what I did in the hills. I left this part out.";
+        lines[1]="Gaolequ: Now I see what Shu meant when he asked about the fallen trees.";
         return lines;
     }
 
