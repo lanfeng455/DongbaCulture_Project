@@ -159,7 +159,17 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         // Real input only. Cross the same river using the existing jump, then approach
         // the hearth. No fixture teleport, direct stage completion or collision bypass.
         var liveTree=plants.FirstOrDefault(p=>p.tree&&p.health>0&&Mathf.Abs(p.home.x)<29);
-        check(liveTree!=null&&!Free(liveTree.home)&&!Free(new Vector3(RiverX(Feet.z),0,Feet.z)),"Returned forest restores its tree and river collision rules");
+        // A direct chapter start can have only stumps. Probe both states at a clear site.
+        if(liveTree==null){
+            var stump=plants.FirstOrDefault(p=>p.tree && p.health<=0 && Mathf.Abs(p.home.x)<29 && Free(p.home));
+            check(stump!=null,"A fallen tree leaves a traversable stump");
+            if(stump!=null){
+                int oldHealth=stump.health;
+                try{stump.health=1;check(!Free(stump.home),"Standing tree blocks the same site");}
+                finally{stump.health=oldHealth;}
+            }
+        }else check(!Free(liveTree.home),"Returned forest blocks standing trees");
+        check(!Free(new Vector3(RiverX(Feet.z),0,Feet.z)),"Returned forest blocks the river before jumping");
         var start=Feet;float until=Time.realtimeSinceStartup+35;bool jumpedAcross=false;bool crossing=true;
         while(HomewardForestWalk&&Time.realtimeSinceStartup<until){
             var target=crossing?new Vector3(-4,0,forestReelExit.z):ForestSpawn;

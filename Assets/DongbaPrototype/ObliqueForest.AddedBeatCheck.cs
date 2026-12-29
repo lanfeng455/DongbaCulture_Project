@@ -127,8 +127,13 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             check(gifts.Count==(name=="白石"?1:2),"Collector received "+name);
         }
         var scroll=FindFirstObjectByType<MemoryScroll>();
+        if(MemoryRouteCheck)check(scroll!=null && scroll.Presenting,"Both gifts unlock the scroll");
         if(scroll!=null && scroll.Presenting){
             yield return PressStoryKey(Key.G);
+            if(MemoryRouteCheck){
+                yield return new WaitForSecondsRealtime(1.55f);
+                yield return shot("memory-shu");
+            }
             float waitUntil=Time.realtimeSinceStartup+5f;
             while(scroll.Presenting && Time.realtimeSinceStartup<waitUntil) yield return null;
             check(!scroll.Presenting && ShownToShu!=0,"Presented the collected signs to Shu");

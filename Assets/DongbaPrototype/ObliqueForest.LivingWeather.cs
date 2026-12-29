@@ -91,7 +91,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
 
     // 污染明显时狂风吹动玩家（沿当前风向）；放晴后不再吹
     Vector3 StormPlayerPush(){
-        if(!IsRestorationEnding)return Vector3.zero;
+        // Keep the hearth interaction stable until the player has put down the axe.
+        if(!IsRestorationEnding || RestorationArrivalLocked || RestorationOfferingActive)return Vector3.zero;
         float severity=PollutionSeverity;
         float strength=Mathf.Clamp01((severity-StormWindPushThreshold)/Mathf.Max(.001f,1f-StormWindPushThreshold));
         if(strength<=0f||weatherStorm<=.02f)return Vector3.zero;

@@ -14,6 +14,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     static bool SecondResetCheck=>Array.IndexOf(Environment.GetCommandLineArgs(),"--second-puzzle-reset-check")>=0;
     static string SecondCheckFolder=>"Verification/second-puzzle-20261123/"+(SecondResetCheck?"reset-runtime":"runtime");
     bool secondChecksPassed=true;
+    [Serializable] sealed class MemoryFixture { public int mask; }
+    static bool MemoryRouteCheck=>Array.IndexOf(Environment.GetCommandLineArgs(),"--memory-route-check")>=0;
     static object SecondField(object target,string name)=>target.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)?.GetValue(target);
     void SecondAssert(bool ok,string message){secondChecksPassed&=ok;File.AppendAllText(SecondCheckFolder+"/checks.txt",(ok?"PASS ":"FAIL ")+message+"\n");Debug.Log((ok?"PASS ":"FAIL ")+message);}
     IEnumerator SecondShot(string name){yield return new WaitForEndOfFrame();var image=ScreenCapture.CaptureScreenshotAsTexture();File.WriteAllBytes(SecondCheckFolder+"/"+name+".png",image.EncodeToPNG());Destroy(image);}
@@ -67,6 +69,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return new WaitForSeconds(1);Screen.SetResolution(1598,898,false);yield return new WaitForSeconds(.2f);Screen.SetResolution(1600,900,false);
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"--shu-route-check")>=0){
             DongbaLanguage.Set(DongbaLocale.Chinese,false);
+            using var scope=DongbaLocalSave.BeginVerificationScope(Path.GetFullPath(Path.Combine(SecondCheckFolder,"saves-"+Guid.NewGuid().ToString("N"))));
+            if(MemoryRouteCheck)
+                SecondAssert(DongbaLocalSave.Save("memories",new MemoryFixture{mask=31}),"Seed five signs in isolated storage");
             Debug.Log("Checking bird chapter jump");
             yield return ResumeStoryChapter(5);
             SecondAssert(string.IsNullOrEmpty(StoryLoadError),"Chapter load: "+StoryLoadError);
@@ -104,6 +109,19 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     yield return AdvanceHomewardDialoguePC(.5f);
                     yield return new WaitForSecondsRealtime(.35f);
                     yield return CheckRestorationOffering(false,SecondAssert);
+                    if(MemoryRouteCheck){
+                        yield return new WaitForSecondsRealtime(1.1f);
+                        yield return SecondShot("memory-home");
+                        int echoes=0;
+                        foreach(var phantom in pollutionPhantoms)
+                            if(phantom.image!=null && phantom.image.enabled && phantom.image.gameObject.activeInHierarchy && phantom.image.name.StartsWith("Journey memory "))echoes++;
+                        SecondAssert(ShownToShu==31 && echoes==5,"All five offered signs return at the hearth");
+                        DongbaStorySave.Invalidate();
+                        SecondAssert(DongbaStorySave.Read()?.Find(DongbaStorySave.RestorationNode)?.shownToShu==31,"Automatic home checkpoint records all five signs");
+                        ShownToShu=0;
+                        yield return ResumeStoryChapter(DongbaStorySave.RestorationNode);
+                        SecondAssert(ShownToShu==31 && string.IsNullOrEmpty(StoryLoadError),"Resume restores the five signs from disk");
+                    }
                 }
             }
             InputSystem.RemoveDevice(keyboard);Application.Quit(secondChecksPassed?0:1);yield break;
