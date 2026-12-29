@@ -50,6 +50,24 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     string RestorationClosingLine(){
         return RestorationAnimalInShot()?"Gaolequ: You're back.":"Gaolequ: I'll come back tomorrow.";
     }
+    // 归家修复阶段：放下斧头后的独白，以及首次补种/喂养/闪电后的评价
+    static readonly string[] RestorationAxeMonologueLines={
+        "Gaolequ: The wind... it won't stop.",
+        "Gaolequ: The sky's gone dark, and the whole forest feels wrong.",
+        "Gaolequ: I cut those trees. I took those beasts. This is my doing.",
+        "Gaolequ: Father said to plant where we cut... Then that's where I'll start."
+    };
+    static readonly string[] RestorationFirstTreeLines={
+        "Gaolequ: There... One tree back in the ground.",
+        "Gaolequ: Grow. I'll bring the rest of the forest back, one by one."
+    };
+    static readonly string[] RestorationFirstFeedLines={
+        "Gaolequ: Here... Eat up. There's still a place for you here."
+    };
+    static readonly string[] RestorationFirstLightningLines={
+        "Gaolequ: That lightning... The storm's getting worse.",
+        "Gaolequ: I can't let it go on like this. I'd better hurry."
+    };
     bool RestorationAnimalInShot(){
         // Let the line address what is actually in the shot. Wildlife returns gradually;
         // completing restoration must not claim that an animal has arrived off camera.

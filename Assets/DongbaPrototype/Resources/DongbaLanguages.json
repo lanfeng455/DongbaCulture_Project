@@ -1251,6 +1251,51 @@
       "zh": "阿爹？"
     },
     {
+      "id": "restoration.monologue.wind",
+      "en": "The wind... it won't stop.",
+      "zh": "这风……一直不停。"
+    },
+    {
+      "id": "restoration.monologue.sky",
+      "en": "The sky's gone dark, and the whole forest feels wrong.",
+      "zh": "天也暗下来了，整片林子都不对劲。"
+    },
+    {
+      "id": "restoration.monologue.doing",
+      "en": "I cut those trees. I took those beasts. This is my doing.",
+      "zh": "树是我砍的，兽是我打的……这都是我做的。"
+    },
+    {
+      "id": "restoration.monologue.start",
+      "en": "Father said to plant where we cut... Then that's where I'll start.",
+      "zh": "阿爹说，砍过树的地方要补种……那就从那儿开始吧。"
+    },
+    {
+      "id": "restoration.firsttree.one",
+      "en": "There... One tree back in the ground.",
+      "zh": "好了……第一棵树，种回去了。"
+    },
+    {
+      "id": "restoration.firsttree.grow",
+      "en": "Grow. I'll bring the rest of the forest back, one by one.",
+      "zh": "快些长吧。剩下的，我一棵一棵补回来。"
+    },
+    {
+      "id": "restoration.firstfeed.eat",
+      "en": "Here... Eat up. There's still a place for you here.",
+      "zh": "来，吃吧。这片林子，还有你的地方。"
+    },
+    {
+      "id": "restoration.firstlightning.storm",
+      "en": "That lightning... The storm's getting worse.",
+      "zh": "打雷了……风暴越来越凶了。"
+    },
+    {
+      "id": "restoration.firstlightning.hurry",
+      "en": "I can't let it go on like this. I'd better hurry.",
+      "zh": "不能再这样下去了。得快点才行。"
+    },
+    {
       "id": "title.main",
       "en": "<size=76%>FOREST OF\nGLYPHS</size>\n<size=42%>象形之森</size>",
       "zh": "象形之森\n<size=34%>FOREST OF GLYPHS</size>",

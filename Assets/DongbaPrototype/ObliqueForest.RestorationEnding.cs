@@ -16,7 +16,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     bool IsRestorationEnding=>StoryModeEnabled&&(journeyStage==JourneyStage.RestorationArrival||journeyStage==JourneyStage.RestorationOffering||journeyStage==JourneyStage.RestorationPlay||journeyStage==JourneyStage.RestorationComplete);
     bool RestorationArrivalLocked=>StoryModeEnabled&&journeyStage==JourneyStage.RestorationArrival;
     public event Action ForestRestorationCompleted;
-    void ResetRestorationEnding(){ResetRestorationOffering();restorationSeamlessArrival=false;ResetRestorationWildlife();restorationPreviewRun=false;restorationStartingBalance=0;restorationStumps.Clear();restorationReplanted.Clear();restorationAge=0;restorationSeeded=0;restorationHomeHold=false;restorationSurveySpoken=false;restorationSurveyAge=0;}
+    void ResetRestorationEnding(){ResetRestorationOffering();ResetRestorationPollution();restorationSeamlessArrival=false;ResetRestorationWildlife();restorationPreviewRun=false;restorationStartingBalance=0;restorationStumps.Clear();restorationReplanted.Clear();restorationAge=0;restorationSeeded=0;restorationHomeHold=false;restorationSurveySpoken=false;restorationSurveyAge=0;}
     // Call after the final rescue sequence has returned control to the forest scene.
     // This deliberately does not reset the player's earlier ecological damage.
     public void BeginRestorationEnding(bool showArrivalNarration=true,bool seamlessArrival=false){
@@ -43,10 +43,18 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             EnsureForestSubtitles();forestSubtitleAdvance.transform.SetAsLastSibling();
             if(showArrivalNarration)BeginManualStoryDialogue(new[]{RestorationArrivalLines[0]});
         }
+        BeginRestorationPollution();
         if(!storySaveLoading&&!restorationPreviewRun)SaveStoryCheckpoint(DongbaStorySave.RestorationNode);
     }
     bool UpdateRestorationEnding(float dt){
         if(!IsRestorationEnding)return false;
+        TickRestorationPollution(dt);
+        // 延迟排队的锁玩家评论（放下斧头后的独白 / 首次补种、喂养、闪电后的评价）
+        if(restorationCommentAt>=0f&&clock>=restorationCommentAt){
+            var commentLines=restorationCommentLines;
+            restorationCommentAt=-1f;restorationCommentLines=null;
+            if(commentLines!=null&&journeyStage==JourneyStage.RestorationPlay&&narrativeBeat==NarrativeBeat.None)BeginManualStoryDialogue(commentLines);
+        }
         if(RestorationOfferingActive){UpdateRestorationOffering(dt);return true;}
         if(journeyStage==JourneyStage.RestorationArrival){
             if(!restorationSeamlessArrival&&storyCurtain>0){
@@ -83,7 +91,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         if(NeedsSoulBurial)return N("At the hearth, lay Father's soul to rest inside the house","在火塘旁将父亲的魂魄安放进屋");
         if(RestorationOfferingActive)return N("Lay the axe beside the hearth","把斧头放在火塘旁");
         if(journeyStage==JourneyStage.RestorationArrival)return N("Back to the clearing","重返林地");
-        if(narrativeBeat==NarrativeBeat.AwaitWildlife&&Vector3.Distance(Feet,ForestSpawn)>6f)return N("Return to the hearth\nFather is waiting for you.","回到火塘旁\n阿爹还在等你。");
+        if(narrativeBeat==NarrativeBeat.AwaitWildlife)return N("Return to the hearth\nFather is waiting for you.","回到火塘旁\n阿爹还在等你。");
         if(journeyStage==JourneyStage.RestorationComplete)return N("Life is returning\nStay a while. The forest is still growing.","生命归来\n再停一会儿，林子还在生长。");
         if(RestorationReadyToClose)return N("Return to the hearth\nShow Father how the forest has grown.","回到火塘旁\n让阿爹看看，林子又绿了。");
         string key=XRTrackingControlsCamera?N("R trigger","右扳机"):"E";

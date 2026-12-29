@@ -10,6 +10,15 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     [Range(5,14)] public float StormBreakRadius=12f;
     [Range(6,18)] public float StormBreakInterval=10f;
     [Range(.5f,5f)] public float StormTreeLean=3.5f;
+    [Header("Storm wind variation")]
+    [Tooltip("狂风换向/换力度的间隔范围（秒，随机取中间值）")]
+    public Vector2 StormWindShiftInterval=new Vector2(6f,12f);
+    [Tooltip("狂风力度范围（0~1，随机取中间值；越大风越快越浓）")]
+    public Vector2 StormWindStrength=new Vector2(.55f,1f);
+    [Tooltip("污染明显时狂风吹动玩家的速度（世界单位/秒；玩家行走速度 4）")]
+    public float StormWindPushSpeed=1.2f;
+    [Tooltip("吹动玩家的污染阈值（0~1，越大越晚被吹动）")]
+    [Range(0f,1f)] public float StormWindPushThreshold=.15f;
 
     sealed class FruitMark { public Transform root;public SpriteRenderer image;public Vector3 origin,landing;public float age,size;public Being source;public Vector3 branch;public bool released; }
     sealed class WindMark { public Transform root;public SpriteRenderer image;public Vector3 from,to;public float age,duration; }
@@ -22,6 +31,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     Sprite fruitMarkSprite,stormMarkSprite;
     float ecologyWindPhase,weatherLife,weatherStorm,weatherGust,fruitAt,windAt,breakAt;
     int fruitSequence,windSequence,stormBrokenCount,weatherFruitCount,weatherWindCount;
+    float windShiftAt,windStrength=1f;
+    int windDirection=1,windShiftSequence;
     bool WeatherAllowed=>!InScrollWorld&&eastPaperProgress<=0&&(!StoryModeEnabled||journeyStage==JourneyStage.Hunting||journeyStage==JourneyStage.Boar||IsRestorationEnding);
     float LivingWindPeriod=>Mathf.Lerp(2.2f,FlourishingWindPeriod,weatherLife);
 
@@ -56,6 +67,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         ResetStormBending();
         ecologyWindPhase=weatherLife=weatherStorm=weatherGust=0;
         fruitAt=1.4f;windAt=.25f;breakAt=2;fruitSequence=windSequence=stormBrokenCount=weatherFruitCount=weatherWindCount=0;
+        windShiftAt=0;windStrength=1f;windDirection=1;windShiftSequence=0;
         foreach(var mark in fruitMarks)mark.root.gameObject.SetActive(false);
         foreach(var mark in stormMarks)mark.root.gameObject.SetActive(false);
         foreach(var crown in brokenCrowns)crown.root.gameObject.SetActive(false);
@@ -68,6 +80,22 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         // Integrate frequency. Multiplying absolute time by a changing frequency would jump phase.
         ecologyWindPhase+=dt*Mathf.PI*2/LivingWindPeriod;
         weatherGust=Mathf.Pow(Mathf.Max(0,Mathf.Sin(clock*Mathf.PI*2/6.3f-.65f)),2);
+        // 狂风每隔一段时间随机方向与力度
+        if(clock>=windShiftAt){
+            windShiftSequence++;
+            windShiftAt=clock+Mathf.Lerp(StormWindShiftInterval.x,StormWindShiftInterval.y,FlowerScatter(windShiftSequence,53));
+            windDirection=FlowerScatter(windShiftSequence,59)<.5f?-1:1;
+            windStrength=Mathf.Lerp(StormWindStrength.x,StormWindStrength.y,FlowerScatter(windShiftSequence,61));
+        }
+    }
+
+    // 污染明显时狂风吹动玩家（沿当前风向）；放晴后不再吹
+    Vector3 StormPlayerPush(){
+        if(!IsRestorationEnding)return Vector3.zero;
+        float severity=PollutionSeverity;
+        float strength=Mathf.Clamp01((severity-StormWindPushThreshold)/Mathf.Max(.001f,1f-StormWindPushThreshold));
+        if(strength<=0f||weatherStorm<=.02f)return Vector3.zero;
+        return Vector3.right*(windDirection*StormWindPushSpeed*strength*windStrength*Mathf.Clamp01(weatherStorm));
     }
 
     float LivingPlantAngle(Being plant){
@@ -163,11 +191,12 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         float width=cam.orthographic?cam.orthographicSize*cam.aspect+3:19;
         float depth=(FlowerScatter(sequence,5)-.5f)*(cam.orthographic?13:24);
         centre.z=Mathf.Clamp(Feet.z+depth,-ForestHalfDepth+2,ForestHalfDepth-2);
-        mark.from=centre+Vector3.left*width;mark.to=centre+Vector3.right*width;
-        mark.age=0;mark.duration=Mathf.Lerp(8.4f,6.0f,weatherStorm);
+        mark.from=centre+Vector3.left*width*windDirection;mark.to=centre+Vector3.right*width*windDirection;
+        mark.age=0;mark.duration=Mathf.Lerp(8.4f,6.0f,Mathf.Clamp01(weatherStorm*windStrength));
         mark.root.SetPositionAndRotation(mark.from,billboard);
         mark.root.localScale=Vector3.one*((2.6f+FlowerScatter(sequence,7)*1.2f)/stormMarkSprite.bounds.size.x);
         mark.image.sortingOrder=DepthOrder(centre.z)-8;mark.image.color=new Color(1,1,1,0);
+        mark.image.flipX=windDirection<0;
         mark.root.gameObject.SetActive(true);weatherWindCount++;
     }
 
@@ -176,7 +205,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         float u=mark.age/mark.duration;if(u>=1||weatherStorm<.015f){mark.root.gameObject.SetActive(false);return;}
         mark.root.position=Vector3.Lerp(mark.from,mark.to,u);mark.root.rotation=billboard;
         float envelope=Mathf.SmoothStep(0,1,u/.18f)*(1-Mathf.SmoothStep(0,1,(u-.78f)/.22f));
-        mark.image.color=new Color(1,1,1,StormGlyphOpacity*weatherStorm*envelope);
+        mark.image.color=new Color(1,1,1,StormGlyphOpacity*weatherStorm*envelope*Mathf.Lerp(.55f,1f,windStrength));
     }
 
     bool BreakTreeInStorm(Being tree){
