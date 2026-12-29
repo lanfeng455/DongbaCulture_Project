@@ -19,6 +19,8 @@ public sealed partial class MemoryScroll {
     readonly Rigidbody[] stones=new Rigidbody[2];
     readonly int[] groups=new int[2];
     readonly RawImage[] marks=new RawImage[7];
+    // Back to front: cast shadow, carved edge, light on the upper lip.
+    readonly RawImage[,] relief=new RawImage[5,7];
     readonly Vector3[] lanes=new Vector3[2];
     Camera stage;
     int delivered;
@@ -84,6 +86,14 @@ public sealed partial class MemoryScroll {
         lossReveal=0;
         for(int i=0;i<7;i++){
             if((Mask&(1<<i))==0)continue;
+            if(i<5){
+                for(int layer=0;layer<7;layer++){
+                    var part=relief[i,layer]=Brush(scrollCanvas,0,0);
+                    part.rectTransform.anchorMin=part.rectTransform.anchorMax=Vector2.zero;
+                    Fit(part,Glyph(i),66,62);
+                    part.color=Color.clear;
+                }
+            }
             var image=marks[i]=Brush(scrollCanvas,0,0);
             image.name="Witness "+Chinese[i];
             image.rectTransform.anchorMin=image.rectTransform.anchorMax=Vector2.zero;
@@ -182,15 +192,48 @@ public sealed partial class MemoryScroll {
             if(received){
                 arrival[lane]=Mathf.Min(1,arrival[lane]+dt*2);
                 float t=Mathf.SmoothStep(0,1,arrival[lane]);
-                pos=Vector3.Lerp(contact[lane],target+new Vector3(-3.35f,lane==0?1.65f:-.3f,0),t)+Vector3.up*(Mathf.Sin(t*Mathf.PI)*2);
+                pos=Vector3.Lerp(contact[lane],target+new Vector3(-3.48f,lane==0?1.68f:-.49f,0),t)+Vector3.up*(Mathf.Sin(t*Mathf.PI)*2);
             }
             else pos=Vector3.Lerp(author,pos,Mathf.SmoothStep(0,1,appear))+Vector3.up*(1.48f+.07f*Mathf.Sin(Time.time*3));
             int count=0;
             for(int i=0;i<5;i++)if((bits&(1<<i))!=0)count++;
             int n=0;
             for(int i=0;i<5;i++)if((bits&(1<<i))!=0 && marks[i]){
-                Place(i,pos,(n++-(count-1)*.5f)*72,appear,received?new Color(.14f,.32f,.24f):Ink,scale);
+                float lift=received?Mathf.SmoothStep(0,1,arrival[lane]):0;
+                float spacing=Mathf.Lerp(72,88,lift);
+                float offset=(n++-(count-1)*.5f)*spacing;
+                Place(i,pos,offset,appear,Color.Lerp(Ink,new Color(.105f,.42f,.30f),lift),scale);
+                if(received)RaiseInk(i,lift);
             }
+        }
+    }
+    void RaiseInk(int i,float lift){
+        var face=marks[i];
+        var rect=face.rectTransform;
+        float pulse=Mathf.Sin(Time.time*1.65f+i*.42f);
+        float depth=lift*(1-disperse);
+        rect.anchoredPosition+=Vector2.up*(depth*2.3f*pulse);
+        rect.localScale*=1+lift*.23f;
+        var edge=new Vector2(2.6f,-4.1f)*depth;
+        for(int layer=0;layer<7;layer++){
+            var part=relief[i,layer];
+            var r=part.rectTransform;
+            r.localScale=rect.localScale;
+            Vector2 delta;
+            Color tint;
+            if(layer<2){
+                delta=new Vector2(6+layer,-10-layer*2-pulse*1.6f)*depth;
+                tint=new Color(.13f,.10f,.055f,layer==0?.21f:.11f);
+            }else if(layer==6){
+                delta=-edge*.23f;
+                tint=new Color(.76f,.9f,.62f,.94f);
+            }else{
+                delta=edge*((6-layer)*.25f);
+                tint=Color.Lerp(new Color(.025f,.105f,.085f),new Color(.05f,.27f,.20f),(layer-2)/3f);
+            }
+            r.anchoredPosition=rect.anchoredPosition+delta;
+            tint.a*=depth;
+            part.color=tint;
         }
     }
     void Place(int i,Vector3 position,float offset,float t,Color c,float scale){
