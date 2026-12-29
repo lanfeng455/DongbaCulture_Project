@@ -326,7 +326,7 @@ public partial class ObliqueForest : MonoBehaviour {
     RectTransform openingTab;
     void UpdateOpeningScroll(bool visible){
         if(visible && openingScroll==null){
-            openingScroll=uiObjectivePanel.AddComponent<MemoryScroll>();
+            openingScroll=forestCanvas.gameObject.AddComponent<MemoryScroll>();
             openingTab=openingScroll.Build(forestCanvas.transform);
         }
         if(openingScroll==null)return;

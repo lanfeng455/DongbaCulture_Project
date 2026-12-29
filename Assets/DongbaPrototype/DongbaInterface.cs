@@ -12,7 +12,7 @@ namespace DongbaPrototype {
 public sealed partial class DongbaInterface : MonoBehaviour {
     public enum Page {None,Pause,Help,Settings,Restart,ReturnTitle,Quit,Ending,Loading,Chapters}
     public static DongbaInterface Instance {get;private set;}
-    public static bool GameplayBlocked=>Instance!=null&&(Instance.page!=Page.None||Instance.onTitle||Time.frameCount<=Instance.consumeThroughFrame);
+    public static bool GameplayBlocked=>MemoryScroll.Reading||Instance!=null&&(Instance.page!=Page.None||Instance.onTitle||Time.frameCount<=Instance.consumeThroughFrame);
     public static bool EndingModalOpen=>Instance!=null&&Instance.page==Page.Ending;
     bool SpatialEnding=>page==Page.Ending&&forest!=null&&forest.XRTrackingControlsCamera;
     bool endingInputArmed;
@@ -99,6 +99,7 @@ public sealed partial class DongbaInterface : MonoBehaviour {
         if(DesktopDisplayControl&&(kb.f11Key.wasPressedThisFrame||((kb.leftAltKey.isPressed||kb.rightAltKey.isPressed)&&kb.enterKey.wasPressedThisFrame))){
             ApplyDisplayMode(!borderlessFullscreen,true);return;
         }
+        if(MemoryScroll.Reading){consumeThroughFrame=Time.frameCount+1;return;}
         // Browsers can consume Escape to leave fullscreen. M is the in-game fallback.
         if(kb.escapeKey.wasPressedThisFrame||(BrowserPlayer&&kb.mKey.wasPressedThisFrame)){
             if(page==Page.None&&forest!=null&&(forest.DismissNatureWelcome()||forest.CancelNatureEditor()))return;

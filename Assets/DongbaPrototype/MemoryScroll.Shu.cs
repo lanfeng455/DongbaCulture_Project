@@ -6,8 +6,6 @@ using static DongbaPrototype.DongbaUIStyle;
 
 namespace DongbaPrototype {
 public sealed partial class MemoryScroll {
-    static readonly string[] WitnessZh={"解开双蛇","听白狐说话","分板栗","拾松子","看清山路","砍倒树木","猎取走兽"};
-    static readonly string[] WitnessEn={"Free the snakes","Hear the fox","Share the nut","Gather nuts","See the path","Fell trees","Hunt animals"};
     public bool Presenting {get; private set;}
     public bool HasSigns => Mask!=0;
     RectTransform scrollCanvas;
@@ -17,7 +15,7 @@ public sealed partial class MemoryScroll {
         if(!offered && kb!=null && !DongbaInterface.GameplayBlocked && !DialogueAdvanceInput.GameplayInputBlocked &&
            (kb.gKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) offered=true;
     }
-    Text destination;
+
 
     // Called inside the authored sequence's movement lock, after both physical gifts.
     public static async Awaitable ShowToShu(StorySequencePlayer sequence) {
@@ -51,11 +49,13 @@ public sealed partial class MemoryScroll {
     async Awaitable Present(StorySequencePlayer sequence) {
         Presenting=true;
         offered=false;
-        open=false;
+        CloseBook();
         tab.gameObject.SetActive(false);
-        int mask=Mask, count=0;
-        for(int i=0;i<Order.Length;i++) if((mask&(1<<i))!=0) count++;
-        float width=Mathf.Max(720,132*count+72);
+        int mask=Mask;
+        int focus=mask&96;
+        if(focus==0)focus=mask&-mask;
+        int count=focus==96?2:1;
+        const float width=920;
         var anchor=new Vector2(.5f,0);
         var page=Rect("Witnesses before Shu",scrollCanvas,anchor,anchor,new Vector2(0,84),new Vector2(width,98));
         var fade=page.gameObject.AddComponent<CanvasGroup>();
@@ -75,22 +75,17 @@ public sealed partial class MemoryScroll {
         line.color=Accent;
         EdgeShadow(paper,.1f);
         Stroke(page,new Vector2(20,-15),new Vector2(4,62),Accent);
-        var signs=new CanvasGroup[7];
-        var labels=new Text[7];
+        var signs=Rect("Ink beside the testimony",page,Corner,Corner,new Vector2(32,0),new Vector2(90*count,114));
+        var signsFade=signs.gameObject.AddComponent<CanvasGroup>();
+        signsFade.alpha=0;
         int index=0;
-        foreach(int i in Order) {
-            if((mask&(1<<i))==0)continue;
-            float x=width*.5f+(index++-(count-1)*.5f)*132;
-            var cell=Rect("Witness "+i,page,Corner,Corner,new Vector2(x-66,-79),new Vector2(132,124));
-            signs[i]=cell.gameObject.AddComponent<CanvasGroup>();
-            signs[i].alpha=0;
-            var glyph=Brush(cell,66,-43);
+        foreach(int i in Order){
+            if((focus&(1<<i))==0)continue;
+            var glyph=Brush(signs,45+90*index++, -58);
             glyph.color=i>=5?Accent:Ink;
-            Fit(glyph,Glyph(i),94,70);
-            labels[i]=Label("Deed",cell,"",new Vector2(0,-85),new Vector2(132,35),18);
-            labels[i].alignment=TextAnchor.MiddleCenter;
-            labels[i].color=i>=5?Accent:Ink;
+            Fit(glyph,Glyph(i),80,69);
         }
+        Stroke(signs,new Vector2(count*90+14,-22),new Vector2(1,72),new Color(.39f,.21f,.09f,.4f));
         float age=0;
         try {
             while(this!=null && sequence!=null && sequence.isActiveAndEnabled && isActiveAndEnabled) {
@@ -106,15 +101,15 @@ public sealed partial class MemoryScroll {
                     } else {
                         age+=Time.unscaledDeltaTime;
                         float t=Mathf.SmoothStep(0,1,age/.34f);
-                        page.sizeDelta=new Vector2(width,98+122*t);
+                        page.sizeDelta=new Vector2(width,98+20*t);
+                        signsFade.alpha=t;
+                        float left=70+count*90;
+                        line.rectTransform.anchoredPosition=new Vector2(left,-8);
+                        line.rectTransform.sizeDelta=new Vector2(width-left-30,100);
+                        line.alignment=TextAnchor.MiddleLeft;
                         bool reply=age>=3.8f;
                         line.color=reply?Ink:Accent;
                         line.text=Testimony(mask,reply,zh);
-                        index=0;
-                        foreach(int i in Order) if(signs[i]!=null) {
-                            labels[i].text=zh?WitnessZh[i]:WitnessEn[i];
-                            signs[i].alpha=Mathf.SmoothStep(0,1,(age-.28f-index++*.19f)/.32f);
-                        }
                         if(age>=7.8f) break;
                         bool advance=tapped || (kb!=null && kb.gKey.wasPressedThisFrame);
                         tapped=false;

@@ -16,24 +16,20 @@ public sealed partial class MemoryScroll : MonoBehaviour {
     // Original dictionary crops. Suffix is the PDF page, not a new translation.
     static readonly string[] Art = {"01-277","02-190","03-329","04-194","06-189"};
     static readonly string[] Chinese = {"分离","听见","刀分物","拾","见","砍林","狩猎"};
-    static readonly string[] English = {"Part","Hear","Cut apart","Pick up","See","Fell","Hunt"};
+    static readonly string[] English = {"Part","Hear","Cut apart","Pick up","See","Fell a tree","Hunt"};
     [Serializable] sealed class Record { public int mask; }
     const string Slot = "memories";
     Record record;
     bool open, dirty, first;
-    float age = 10, fold, retry;
+    float age = 10, retry;
     int current;
     RectTransform tab, sheet, trace;
     Text heading, caption;
     int lastTick=-1;
     internal bool IsOpen=>open && sheet.gameObject.activeInHierarchy;
-    readonly RawImage[] small=new RawImage[7];
-    readonly Image[] rests=new Image[7];
-    readonly Text[] names = new Text[7];
-    readonly RawImage[] marks = new RawImage[7];
     readonly Texture2D[] ink = new Texture2D[7];
     RawImage writing, underprint;
-    CanvasGroup sheetFade, traceFade;
+    CanvasGroup traceFade;
     static readonly Vector2 Corner = new Vector2(0,1);
 
     public static void Mark(Component sender, Sign sign) {
@@ -48,7 +44,7 @@ public sealed partial class MemoryScroll : MonoBehaviour {
 
     void Collect(int i) {
         if(i>=5 && (record.mask&(1<<i))!=0)return;
-        current=i;
+        current=i;selected=i;
         first=(record.mask & (1<<i))==0;
         age=0;
         if (!first) return;
@@ -83,6 +79,8 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         return t;
     }
     void OnDestroy() {
+        CloseBook();
+        if(sheet!=null)Destroy(sheet.gameObject);
         for(int i=0;i<5;i++)if(ink[i]!=null)Destroy(ink[i]);
     }
 
@@ -100,18 +98,18 @@ public sealed partial class MemoryScroll : MonoBehaviour {
 
     public void ResetOpening(){
         if(!dirty)record=DongbaLocalSave.Load<Record>(Slot)??new Record();
-        open=false;age=10;fold=0;
+        CloseBook();selected=-1;age=10;
         tab.gameObject.SetActive(false);
     }
     public RectTransform Build(Transform parent) {
         scrollCanvas=(RectTransform)parent;
         record=DongbaLocalSave.Load<Record>(Slot)??new Record();
-        tab=Rect("Memory scroll",parent,Corner,Corner,new Vector2(32,-181),new Vector2(436,51));
+        tab=Rect("Memory scroll",parent,Corner,Corner,new Vector2(32,-181),new Vector2(160,51));
         var paper=Plate(tab,Paper,true);
         var button=tab.gameObject.AddComponent<Button>();
         button.targetGraphic=paper;
         button.navigation=new Navigation{mode=Navigation.Mode.None};
-        button.onClick.AddListener(Toggle);
+        button.onClick.AddListener(OpenBook);
         EdgeShadow(paper,.08f);
         var seal=Rect("Seal",tab,Corner,Corner,new Vector2(12,-8),new Vector2(35,35));
         Plate(seal,Accent);
@@ -122,25 +120,6 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         heading.alignment=TextAnchor.MiddleLeft;
         Serif(heading);heading.color=Ink;
 
-        sheet=Rect("Collected signs",tab,Corner,Corner,new Vector2(0,-50),new Vector2(612,170));
-        EdgeShadow(Plate(sheet,Paper),.12f);
-        Stroke(sheet,new Vector2(24,-113),new Vector2(564,1),new Color(.4f,.25f,.12f,.28f));
-        destination=Label("Destination",sheet,"",new Vector2(12,-119),new Vector2(588,32),17);
-        destination.alignment=TextAnchor.MiddleCenter;
-        destination.color=Accent;
-        sheetFade=sheet.gameObject.AddComponent<CanvasGroup>();
-        for(int j=0;j<Order.Length;j++) {
-            int i=Order[j];
-            float x=60+j*82;
-            float pos=159+j*41;
-            small[i]=Brush(tab,pos,-25);
-            rests[i]=Stroke(tab,new Vector2(pos-6,-25),new Vector2(12,3),Muted);
-            marks[i]=Brush(sheet,x,-50);
-            names[i]=Label("Meaning",sheet,"",new Vector2(x-40,-77),new Vector2(80,32),18);
-            names[i].alignment=TextAnchor.MiddleCenter;
-            Serif(names[i]);
-            if(j==2) Stroke(sheet,new Vector2(x-41,-25),new Vector2(1,76),new Color(.5f,.19f,.08f,.4f));
-        }
         trace=Rect("Writing",tab,Corner,new Vector2(.5f,.5f),Vector2.zero,new Vector2(176,144));
         Plate(trace,Paper);
         traceFade=trace.gameObject.AddComponent<CanvasGroup>();
@@ -153,11 +132,6 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         return tab;
     }
 
-    void Toggle() {
-        open=!open;
-        if (dirty) Save();
-    }
-
     public void Tick(bool visible) {
         if(Presenting){ReadOfferingInput();return;}
         tab.gameObject.SetActive(visible);
@@ -166,31 +140,11 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         float dt=Time.unscaledDeltaTime;
         if (dirty && (retry-=dt)<=0) Save();
         if (Keyboard.current!=null && Keyboard.current.gKey.wasPressedThisFrame &&
-            !DialogueAdvanceInput.GameplayInputBlocked && !DialogueAdvanceInput.DialogueActive) Toggle();
+            !DialogueAdvanceInput.GameplayInputBlocked && !DialogueAdvanceInput.DialogueActive) OpenBook();
         bool zh=DongbaLanguage.Chinese;
         var words=zh?Chinese:English;
-        destination.text=offered?(zh?"署已看过经卷。带着它回家。":"Shu has seen the scroll. Carry it home."):
-            (zh?"从入林那天起，做过的事都留在了纸上。到第五座山，给署看。":"On the fifth hill, show Shu what happened along the way.");
-
-        for(int i=0;i<Order.Length;i++) {
-            bool known=(record.mask&(1<<i))!=0;
-
-            if (known && marks[i].texture==null) Fit(marks[i],Glyph(i),75,61);
-            marks[i].enabled=known;
-            rests[i].enabled=!known;
-            small[i].enabled=known;
-            small[i].color=i>=5?Accent:Ink;
-            if(known && small[i].texture==null)Fit(small[i],Glyph(i),33,28);
-            marks[i].color=i>=5?Accent:Ink;
-            names[i].text=known?words[i]:"·";
-            names[i].color=known?(i>=5?Accent:Ink):Muted;
-        }
         string title=dirty?(zh?"重试":"Retry save"):(zh?"经卷":"Scroll");
         heading.text=title;
-        fold=Mathf.MoveTowards(fold,open?1:0,dt*6);
-        sheet.gameObject.SetActive(fold>0);
-        sheetFade.alpha=fold;
-        sheet.anchoredPosition=new Vector2(0,-33-17*fold);
         age+=dt;
         bool active=!open && age<(first?2.15f:.48f);
         trace.gameObject.SetActive(active);
@@ -198,7 +152,7 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         float fade=first?Mathf.SmoothStep(0,1,(age-1.58f)/.57f):age/.48f;
         float reveal=first?Mathf.SmoothStep(0,1,age/.52f):1;
         traceFade.alpha=(1-fade)*Mathf.Clamp01(age*12);
-        trace.anchoredPosition=Vector2.Lerp(new Vector2(Mathf.Lerp(528,716,fold),-65),new Vector2(150,-24),fade);
+        trace.anchoredPosition=Vector2.Lerp(new Vector2(261,-68),new Vector2(80,-24),fade);
         trace.localScale=Vector3.one*(first?1-.74f*fade:.55f);
         var glyph=Glyph(current);
         Fit(underprint,glyph,128,79);

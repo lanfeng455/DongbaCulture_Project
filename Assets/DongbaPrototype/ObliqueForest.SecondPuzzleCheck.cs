@@ -11,6 +11,19 @@ using Ivan.Diorama;
 using Ivan.Scroll;
 
 namespace DongbaPrototype { public partial class ObliqueForest {
+    static bool ClickMemoryArea(string name){
+        var target=GameObject.Find("Memory manuscript/Journey/"+name);
+        var system=UnityEngine.EventSystems.EventSystem.current;
+        if(target==null||system==null)return false;
+        var box=(RectTransform)target.transform;
+        var data=new UnityEngine.EventSystems.PointerEventData(system){
+            position=RectTransformUtility.WorldToScreenPoint(null,box.TransformPoint(box.rect.center))
+        };
+        var hits=new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+        system.RaycastAll(data,hits);
+        return hits.Count>0 && hits[0].gameObject==target &&
+            UnityEngine.EventSystems.ExecuteEvents.Execute(target,data,UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
+    }
     static bool SecondResetCheck=>Array.IndexOf(Environment.GetCommandLineArgs(),"--second-puzzle-reset-check")>=0;
     static string SecondCheckFolder=>"Verification/second-puzzle-20261123/"+(SecondResetCheck?"reset-runtime":"runtime");
     bool secondChecksPassed=true;
@@ -102,8 +115,12 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 yield return new WaitForSeconds(.85f);
                 yield return SecondShot("memory-hunt");
                 yield return PressStoryKey(Key.G);
-                yield return new WaitForSeconds(.35f);
+                yield return new WaitForSecondsRealtime(.35f);
                 yield return SecondShot("memory-open");
+                SecondAssert(Time.timeScale==0 && DongbaInterface.GameplayBlocked,"Reading pauses the world");
+                yield return PressStoryKey(Key.LeftArrow);
+                yield return new WaitForSecondsRealtime(.32f);
+                yield return SecondShot("memory-previous");
                 DongbaLanguage.Set(DongbaLocale.English,false);
                 yield return new WaitForSecondsRealtime(.35f);
                 yield return SecondShot("memory-english");
@@ -111,7 +128,20 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 SecondAssert(openingScroll!=null && openingScroll.IsOpen,"G opens the scroll once");
                 yield return PressStoryKey(Key.G);
                 yield return new WaitForSecondsRealtime(.3f);
-                SecondAssert(openingScroll!=null && !openingScroll.IsOpen,"G closes the scroll");
+                SecondAssert(openingScroll!=null && !openingScroll.IsOpen && Time.timeScale>0,"G closes and resumes");
+                yield return PressStoryKey(Key.G);
+                yield return PressStoryKey(Key.Escape);
+                yield return new WaitForSecondsRealtime(.15f);
+                SecondAssert(!openingScroll.IsOpen && Time.timeScale>0 && !DongbaInterface.GameplayBlocked,"Escape returns to gameplay");
+                yield return PressStoryKey(Key.G);
+                yield return new WaitForSecondsRealtime(.3f);
+                SecondAssert(ClickMemoryArea("Read 0"),"Pointer selects directory entry");
+                yield return new WaitForSecondsRealtime(.3f);
+                yield return SecondShot("memory-empty");
+                SecondAssert(ClickMemoryArea("Close"),"Pointer returns from manuscript");
+                if(openingScroll.IsOpen)yield return PressStoryKey(Key.G);
+                yield return new WaitForSecondsRealtime(.25f);
+                SecondAssert(!openingScroll.IsOpen && Time.timeScale>0,"Pointer exit restores time");
                 SecondAssert(openingDeeds==96,"Current hunt remembers both actions");
                 var saved=DongbaLocalSave.Load<MemoryFixture>("memories");
                 SecondAssert(saved!=null && saved.mask==96,"Opening pair persisted");
