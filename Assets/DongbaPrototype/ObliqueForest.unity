@@ -342,8 +342,8 @@ MonoBehaviour:
   PollutionSpotlightOuter: 4
   PollutionSpotlightHeight: 0.8
   PollutionSpotlightFlicker: 0.02
-  PollutionPhantomLightInner: 0.6
-  PollutionPhantomLightOuter: 1.2
+  PollutionPhantomLightInner: 0
+  PollutionPhantomLightOuter: 0
   PollutionPhantomColor: {r: 0.24, g: 0.19, b: 0.14, a: 0.5019608}
   PollutionHarmPhantomColor: {r: 0.62, g: 0.18, b: 0.42, a: 0.5019608}
   PollutionLightningInterval: {x: 4, y: 9}
