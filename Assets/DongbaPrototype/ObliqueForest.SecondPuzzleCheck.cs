@@ -70,8 +70,53 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"--shu-route-check")>=0){
             DongbaLanguage.Set(DongbaLocale.Chinese,false);
             using var scope=DongbaLocalSave.BeginVerificationScope(Path.GetFullPath(Path.Combine(SecondCheckFolder,"saves-"+Guid.NewGuid().ToString("N"))));
-            if(MemoryRouteCheck)
-                SecondAssert(DongbaLocalSave.Save("memories",new MemoryFixture{mask=31}),"Seed five signs in isolated storage");
+            if(MemoryRouteCheck){
+                SetStoryModeEnabled(true);RestartRun();SkipOpeningForVerification();fatherNextSwing=9999;
+                yield return new WaitForSeconds(.35f);
+                var witnesses=new[]{"两条蛇","白狐","黑熊","松鼠","神鸟"};
+                for(int i=0;i<witnesses.Length;i++){
+                    string reply=MemoryScroll.Testimony(1<<i,true,true);
+                    SecondAssert(reply.Contains(witnesses[i]) && !reply.Contains("记得。记得。") &&
+                        !string.IsNullOrWhiteSpace(MemoryScroll.Testimony(1<<i,true,false)),"Single witness "+witnesses[i]);
+                }
+                var accusation=new ForestDialogueGraph.Node{id="shu_accusation",speaker="Shu",zh="original"};
+                foreach(int deeds in new[]{0,32,64,96}){
+                    var question=HuntAccusation(accusation,deeds);
+                    SecondAssert(deeds==0?question==accusation:question!=accusation && !string.IsNullOrEmpty(question.en) && !string.IsNullOrEmpty(question.zh),"Capture variant "+deeds+": "+question.zh);
+                    SecondAssert(!string.IsNullOrEmpty(MemoryScroll.Testimony(deeds|31,true,false)),"Shu variant "+deeds+": "+MemoryScroll.Testimony(deeds|31,false,true)+" / "+MemoryScroll.Testimony(deeds|31,true,true));
+                }
+                var tree=plants.Find(a=>a.tree&&a.health>0);
+                var prey=animals.Find(a=>a.health>0);
+                var fatherPrey=animals.Find(a=>a!=prey && a.health>0);
+                fatherPrey.health=1;
+                for(int n=0;n<2;n++)ApplyFatherLightHit(fatherPrey);
+                SecondAssert(fatherPrey.health==0 && openingDeeds==0 && openingScroll!=null && openingScroll.Mask==0,"Father's hunt adds supplies only");
+                tree.health=2;prey.health=1;
+                ApplyEcologyHit(tree,true);
+                SecondAssert(openingScroll!=null && openingScroll.Mask==0,"First blow leaves the scroll blank");
+                ApplyEcologyHit(tree,true);
+                yield return new WaitForSeconds(.8f);
+                yield return SecondShot("memory-fell");
+                SecondAssert(openingScroll!=null && openingScroll.Mask==32,"Felled tree writes one sign");
+                ApplyEcologyHit(prey,true);
+                yield return new WaitForSeconds(.85f);
+                yield return SecondShot("memory-hunt");
+                yield return PressStoryKey(Key.G);
+                yield return new WaitForSeconds(.35f);
+                yield return SecondShot("memory-open");
+                DongbaLanguage.Set(DongbaLocale.English,false);
+                yield return new WaitForSecondsRealtime(.35f);
+                yield return SecondShot("memory-english");
+                DongbaLanguage.Set(DongbaLocale.Chinese,false);
+                SecondAssert(openingScroll!=null && openingScroll.IsOpen,"G opens the scroll once");
+                yield return PressStoryKey(Key.G);
+                yield return new WaitForSecondsRealtime(.3f);
+                SecondAssert(openingScroll!=null && !openingScroll.IsOpen,"G closes the scroll");
+                SecondAssert(openingDeeds==96,"Current hunt remembers both actions");
+                var saved=DongbaLocalSave.Load<MemoryFixture>("memories");
+                SecondAssert(saved!=null && saved.mask==96,"Opening pair persisted");
+                SecondAssert(DongbaLocalSave.Save("memories",new MemoryFixture{mask=96|31}),"Add five journey signs in isolated storage");
+            }
             Debug.Log("Checking bird chapter jump");
             yield return ResumeStoryChapter(5);
             SecondAssert(string.IsNullOrEmpty(StoryLoadError),"Chapter load: "+StoryLoadError);

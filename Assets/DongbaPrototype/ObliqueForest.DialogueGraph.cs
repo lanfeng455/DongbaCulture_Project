@@ -18,9 +18,27 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         forestDialogueRunner=new ForestDialogueRunner(forestDialogueGraph,()=>NarrativePreview,EnterForestDialogueNode);
         forestDialogueRunner.Start(start.id);return true;
     }
+    // The first confrontation concerns this hunt, not earlier playthroughs in the album.
+    int openingDeeds;
+    static ForestDialogueGraph.Node HuntAccusation(ForestDialogueGraph.Node node,int deeds){
+        if(node.id!="shu_accusation" || deeds==0)return node;
+        var line=new ForestDialogueGraph.Node{id=node.id,speaker=node.speaker,kind=node.kind};
+        if(deeds==96){
+            line.zh="树倒了，兽也没了。连这头野猪，你们也不肯放过？";
+            line.en="Trees felled, animals taken. Could you not spare even this boar?";
+        }else if(deeds==32){
+            line.zh="我听见树倒了。等我赶来，这头野猪也倒了。";
+            line.en="I heard the trees fall. By the time I came, the boar had fallen too.";
+        }else{
+            line.zh="你们一路追猎，追到这里，连这头野猪也杀了。";
+            line.en="You hunted all the way here. Now this boar lies dead too.";
+        }
+        return line;
+    }
     void EnterForestDialogueNode(ForestDialogueGraph.Node node) {
         forestGraphLine=null;narrativeBeat=NarrativeBeat.None;narrativeBeatAge=0;
         if(node.kind==ForestDialogueGraph.Kind.Dialogue) {
+            node=HuntAccusation(node,openingDeeds);
             forestGraphLine=node;
             // Manual control and input locking remain shared with the existing subtitles.
             BeginManualStoryDialogue(new[]{node.speaker+": "+node.en},()=>{

@@ -322,12 +322,33 @@ public partial class ObliqueForest : MonoBehaviour {
         PlayForestClip("naxi_"+key,clip,source.root.position,NaxiWordVoiceVolume,ForestSoundGroup.Word);
     }
     void RegisterDamage(){damageCount++;QueueSandboxSave();}
-    void ApplyEcologyHit(Being target){
+    MemoryScroll openingScroll;
+    RectTransform openingTab;
+    void UpdateOpeningScroll(bool visible){
+        if(visible && openingScroll==null){
+            openingScroll=uiObjectivePanel.AddComponent<MemoryScroll>();
+            openingTab=openingScroll.Build(forestCanvas.transform);
+        }
+        if(openingScroll==null)return;
+        var health=(RectTransform)hudHealth.transform.parent;
+        openingTab.anchoredPosition=health.anchoredPosition+Vector2.down*(health.gameObject.activeSelf?52:0);
+        openingScroll.Tick(visible);
+    }
+    void ApplyEcologyHit(Being target,bool playerHit=false){
         if(!ForestDamageAvailable||target.health<=0||target.editBusy)return;
         if(target.animal){EndAnimalVisit(target);target.migrationState=0;target.fleeing=false;target.socialReadyAt=clock+30;}
         target.health--;QueueSandboxSave();PlayForestHit(target);
         // One ecological loss per felled tree / killed animal, never per axe hit.
-        if(target.health==0){RegisterDamage();if(target.animal)RegisterDamage();}
+        if(target.health==0){
+            if(playerHit && StoryModeEnabled && journeyStage==JourneyStage.Hunting && (target.tree||target.animal)){
+                if(openingScroll==null){
+                    UpdateOpeningScroll(true);
+                    if(XRTrackingControlsCamera)openingScroll.Tick(false);
+                }
+                openingDeeds|=target.animal?64:32;
+                openingScroll.RecordOpening(target.animal);
+            }
+            RegisterDamage();if(target.animal)RegisterDamage();}
     }
     IEnumerator CheckEcologyLossEvents(){
         yield return null;

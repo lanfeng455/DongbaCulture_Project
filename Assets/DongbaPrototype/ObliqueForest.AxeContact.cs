@@ -55,7 +55,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             bladeLocal[i]=new Vector2(b.renderer.flipX?-p.x:p.x,b.renderer.flipY?-p.y:p.y);
         }
         if(!BladeTouchesMesh(mesh))return;
-        swingContacts.Add(b);hit=true;ApplyEcologyHit(b);
+        swingContacts.Add(b);hit=true;ApplyEcologyHit(b,true);
         if(b.tree)b.shake=.45f;
         else {b.angry=true;var p=b.root.position+swingDirection*.35f;if(ClearAnimalStep(p,b))b.root.position=p;if(b.health<=0)b.root.gameObject.SetActive(false);}
     }
