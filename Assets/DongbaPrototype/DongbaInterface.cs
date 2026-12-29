@@ -54,6 +54,9 @@ public sealed partial class DongbaInterface : MonoBehaviour {
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Boot(){if(Instance==null)new GameObject("Dongba interface / menus and input owner").AddComponent<DongbaInterface>();}
     void Awake(){
         if(Instance!=null){Destroy(gameObject);return;}Instance=this;DontDestroyOnLoad(gameObject);
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        foreground=Application.isFocused || verificationLaunch;
+#endif
         masterVolume=Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey,1));muted=PlayerPrefs.GetInt(MuteKey,0)!=0;ApplyVolume();
         borderlessFullscreen=PlayerPrefs.GetInt(DisplayModeKey,1)!=0;
         if(DesktopDisplayControl&&!Application.isEditor&&!HasCommandLineDisplayOverride())ApplyDisplayMode(borderlessFullscreen,false);
@@ -282,7 +285,14 @@ public sealed partial class DongbaInterface : MonoBehaviour {
         volumeSlider.handleRect=handle;volumeSlider.targetGraphic=image;volumeSlider.minValue=0;volumeSlider.maxValue=1;volumeSlider.SetValueWithoutNotify(masterVolume);
         volumeSlider.onValueChanged.AddListener(value=>{masterVolume=value;ApplyVolume();RefreshVolume();});
     }
-    void ApplyVolume(){AudioListener.volume=muted?0:masterVolume;PlayerPrefs.SetFloat(VolumeKey,masterVolume);PlayerPrefs.SetInt(MuteKey,muted?1:0);}
+    // Losing focus is temporary. Never save that silence as a player preference.
+    static bool HasFlag(string flag)=>System.Array.IndexOf(System.Environment.GetCommandLineArgs(),flag)>=0;
+    static readonly bool silentRun=HasFlag("--silent-check");
+    internal static float OutputLevel(bool focused,bool mute,float level,bool silent)=>
+        !focused || mute || silent ? 0f : level;
+    bool foreground=true;
+    void RefreshOutput(){AudioListener.volume=OutputLevel(foreground,muted,masterVolume,silentRun);}
+    void ApplyVolume(){RefreshOutput();PlayerPrefs.SetFloat(VolumeKey,masterVolume);PlayerPrefs.SetInt(MuteKey,muted?1:0);}
     void RefreshVolume(){if(volumeReadout!=null)volumeReadout.text=muted||masterVolume<=0?Choose("Muted","已静音"):Mathf.RoundToInt(masterVolume*100)+"%";if(muteButton!=null)muteButton.GetComponentInChildren<Text>().text=muted?"Unmute":"Mute";}
     void RefreshLanguage(){
         string selected=EventSystem.current!=null&&EventSystem.current.currentSelectedGameObject!=null?EventSystem.current.currentSelectedGameObject.name:null;
@@ -313,7 +323,16 @@ public sealed partial class DongbaInterface : MonoBehaviour {
         if(ownedEventSystem!=null)ownedEventSystem.gameObject.SetActive(false);
         var operation=SceneManager.LoadSceneAsync(name);while(operation!=null&&!operation.isDone)yield return null;
     }
-#if UNITY_WEBGL && !UNITY_EDITOR
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+    void OnApplicationFocus(bool focused){
+        if(Instance!=this)return;
+        foreground=focused || verificationLaunch;
+        RefreshOutput();
+    }
+    // Only explicit sound and volume-control checks need an active mix without focus.
+    static readonly bool verificationLaunch=HasFlag("--score-check") || HasFlag("--forest-audio-check") ||
+        HasFlag("--forest-audio-preview") || HasFlag("--interface-check") || HasFlag("--interface-title-test");
+#elif UNITY_WEBGL && !UNITY_EDITOR
     void OnApplicationFocus(bool focused){
         if(focused)return;
         forest?.SaveSandboxNow();

@@ -84,6 +84,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             DongbaLanguage.Set(DongbaLocale.Chinese,false);
             using var scope=DongbaLocalSave.BeginVerificationScope(Path.GetFullPath(Path.Combine(SecondCheckFolder,"saves-"+Guid.NewGuid().ToString("N"))));
             if(MemoryRouteCheck){
+                SecondAssert(DongbaInterface.OutputLevel(false,false,.42f,false)==0,"Unfocused player silences output");
+                SecondAssert(DongbaInterface.OutputLevel(true,false,.42f,false)==.42f,"Focus restores chosen level");
+                SecondAssert(DongbaInterface.OutputLevel(true,true,.42f,false)==0,"Focus respects mute");
+                if(Array.IndexOf(Environment.GetCommandLineArgs(),"--silent-check")>=0)
+                    SecondAssert(AudioListener.volume==0,"Silent test starts with zero listener volume");
                 SetStoryModeEnabled(true);RestartRun();SkipOpeningForVerification();fatherNextSwing=9999;
                 yield return new WaitForSeconds(.35f);
                 var witnesses=new[]{"两条蛇","白狐","黑熊","松鼠","神鸟"};

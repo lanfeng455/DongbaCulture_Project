@@ -62,7 +62,12 @@ public partial class ObliqueForest : MonoBehaviour {
     Sprite goldenInk,fallingInk;
     Vector3 Feet { get { return player.position; } }
     void Start(){
-        Application.runInBackground=true; Application.targetFrameRate=60; QualitySettings.vSyncCount=0;
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        Application.runInBackground=DongbaLocalSave.IsVerificationRun;
+#else
+        Application.runInBackground=true;
+#endif
+        Application.targetFrameRate=60; QualitySettings.vSyncCount=0;
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"--narrative-capture-preview")>=0)StartCoroutine(PreviewNarrativeCapture());
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"--narrative-check")>=0)StartCoroutine(CheckNarrativePreview());
         if(NarrativePreview||Array.IndexOf(Environment.GetCommandLineArgs(),"--story-mode-preview")>=0)StoryModeEnabled=true;

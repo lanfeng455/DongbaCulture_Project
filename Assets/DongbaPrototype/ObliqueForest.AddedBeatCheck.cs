@@ -227,6 +227,24 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             check(arrival!=null&&arrival.HasStarted&&(DialogueDisplay.Instance.SubtitleText.text.Contains("第四座山")||DialogueDisplay.Instance.SubtitleText.text.ToLowerInvariant().Contains("fourth")),"Fourth-hill line begins on arrival without player walking");
             yield return shot("beat6-arrival"+(mr?"-mr":"-pc"));yield return FinishAuthoredDialogue();
             check(arrival.HasFinished&&Mathf.Abs(body.position.x-arrivalX)<.15f,"Arrival dialogue releases control without scripted travel");
+            if(MemoryRouteCheck && !mr){
+                yield return new WaitForSecondsRealtime(.32f);
+                yield return PressStoryKey(Key.G);
+                yield return new WaitForSecondsRealtime(.36f);
+                check(MemoryScroll.Reading && Time.timeScale==0,"Read full scroll inside a puzzle");
+                if(MemoryScroll.Reading){
+                    yield return shot("reader-full");
+                    for(int i=0;i<7;i++)yield return PressStoryKey(Key.RightArrow);
+                    yield return new WaitForSecondsRealtime(.35f);
+                    yield return shot("reader-wrap");
+                    check(ClickMemoryArea("Read 2"),"Choose the chestnut entry in a puzzle");
+                    yield return new WaitForSecondsRealtime(.35f);
+                    yield return shot("reader-chestnut");
+                    yield return PressStoryKey(Key.Escape);
+                    yield return new WaitForSecondsRealtime(.3f);
+                    check(!MemoryScroll.Reading && Time.timeScale>0 && !DongbaInterface.GameplayBlocked,"Resume puzzle after reading");
+                }
+            }
             var delivered=AddedSequence("Beat 6 Nuts Delivered");
             PutBody(body,new Vector3(77.5f,0,0));yield return new WaitForSeconds(.3f);
             check(!delivered.HasFired,"Walking past delivery area cannot bypass three pine nuts");
