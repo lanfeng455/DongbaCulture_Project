@@ -233,7 +233,10 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             }
             InputSystem.RemoveDevice(keyboard);Application.Quit(secondChecksPassed?0:1);yield break;
         }
+        // Exercise the real scroll store across scene unloads, never the player's folder.
+        using var journeyScope=DongbaLocalSave.BeginVerificationScope(Path.GetFullPath(Path.Combine(SecondCheckFolder,"journey-"+Guid.NewGuid().ToString("N"))));
         yield return VerifyOpeningResources();
+        SecondAssert(DongbaLocalSave.Load<MemoryFixture>("memories")?.mask==96,"Opening signs saved by two finishing hits");
         VerifyForestSegmentSkip(SecondAssert);
         DongbaLanguage.Set(DongbaLocale.Chinese,false);SetStoryModeEnabled(true);RestartRun();
         yield return null;yield return null;
@@ -267,6 +270,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         SecondAssert(GameObject.Find("InkCurtainFront")==null&&GameObject.Find("InkCurtainBody")==null,"Puzzle floor has no generated dark ink seam or duplicate paper rectangle");
         yield return SecondShot("unsolved-exit-continuous-paper");
         yield return VerifySnakeGaze();
+        SecondAssert(DongbaLocalSave.Load<MemoryFixture>("memories")?.mask==97,"Split triggers the first mountain sign");
         // Integration fixture emits solving; exit itself is still driven by actual keyboard walking.
         typeof(PuzzleDirectorBase).GetMethod("CompletePuzzle",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(firstDirector,null);
         var firstExit=firstDirector.GetComponent<Puzzle1ExitJourney>();
@@ -294,6 +298,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         SecondAssert(walkingSeconds>1&&walkingSeconds<6,"Short player-controlled interlude: "+walkingSeconds.ToString("F2")+" seconds");
         yield return SecondWait(()=>reelPortalHost.InLevel,35);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
         yield return VerifyAddedBeat(false,false,keyboard,SecondAssert,SecondShot);
+        SecondAssert(DongbaLocalSave.Load<MemoryFixture>("memories")?.mask==99,"Fox recollection survived the chapter transition");
         SecondAssert(JourneyReelNextDestinationIndex==2&&reelPortalHost.InLevel,"Fox and feeding share one chapter without reel return");
         InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return SecondWait(()=>reelPortalHost.InLevel,40);InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
         var puzzle=FindFirstObjectByType<Beat4Puzzle>();var controller=FindFirstObjectByType<DioramaPlayerController>();
@@ -422,6 +427,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return SecondWait(()=>reelPortalHost.InLevel&&!reelPortalHost.DirectContinuationActive&&SceneManager.GetActiveScene().name=="Beat_6 Bird God",30);
         SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_6 Bird God"&&!SceneManager.GetSceneByName("Beat_5 Walkthrough Hills").isLoaded,"Beat 5 smoothly continues directly into Beat 6 Bird God and unloads Beat 5");
         yield return VerifyAddedBeat(true,false,keyboard,SecondAssert,SecondShot);
+        SecondAssert(DongbaLocalSave.Load<MemoryFixture>("memories")?.mask==127 && ShownToShu==31,"Seven signs collected without preloading, five handed to Shu");
         SecondAssert(JourneyReelNextDestinationIndex==6&&JourneyReelNextScene==null,"All six beats complete in order and enter homeward restoration");
         RestartRun();yield return null;
         SecondAssert(JourneyReelNextDestinationIndex==0&&JourneyReelNextScene=="Beat_2_Cleansing_Impurity","Restart clears both checkpoint completions");

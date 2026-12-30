@@ -42,11 +42,29 @@ public sealed partial class MemoryScroll {
         return lane==0?(axe!=0?axe:care):(axe!=0?care:0);
     }
     internal static string Reply(int group,bool zh){
-        if((group&4)!=0)return zh?"还是那把斧头。这回，你把一颗板栗分给了黑熊和白猪。":"The same axe. This time you split a chestnut for the bear and the boar.";
-        if((group&1)!=0)return zh?"那两条蛇缠得那么紧，你还肯停下来，替它们解开。":"Those two snakes were tangled tight. You stopped to set them free.";
-        if((group&8)!=0)return zh?"松鼠跟我说，你把散落的松子都拾了回来。":"The squirrel told me you gathered the fallen nuts.";
-        if((group&2)!=0)return zh?"你听进了白狐的话。":"You listened to the white fox.";
-        return zh?"神鸟借你双眼，你才看见雾里的路。":"The sacred bird lent you its eyes. Then you saw the path.";
+        switch(group){
+            case 1:return zh?"两条蛇缠在一起，挡了你的路。你怎么没动斧头？":"Two snakes blocked your path. Why didn't you reach for your axe?";
+            case 2:return zh?"白狐问过你一句话。还记得吗？":"The white fox asked you a question. Do you remember it?";
+            case 4:return zh?"黑熊和白猪都说，那天它们听见了斧响。":"The bear and the boar both remember the sound of an axe.";
+            case 8:return zh?"松鼠说，你还停下来替它找松子。那时你不急着赶路了？":"The squirrel says you searched the grass for its nuts. Weren't you in a hurry?";
+            case 16:return zh?"神鸟把眼睛借给你，雾就散了？":"When the sacred bird lent you its eyes, did the mist lift?";
+            default:return string.Empty;
+        }
+    }
+    internal static string RecallAnswer(int group,bool zh){
+        switch(group){
+            case 1:return zh?"我只想过去。它们也想回家。":"I just wanted to get past. They wanted to get home.";
+            case 2:return zh?"“杀一条蛇，也能过去吧？”……爹教我认路，它教我给别人留路。":"“Wouldn't killing one snake have cleared your path?” Dad taught me to find my way. The fox taught me to make way.";
+            case 4:return zh?"嗯。这一斧下去，板栗分成了两半。两家的崽都有吃的了。":"Yes. One stroke split the chestnut in two. Both families could feed their young.";
+            case 8:return zh?"急啊。可它一冬天的口粮，都散在那儿了。":"I was. But its whole winter was scattered in that grass.";
+            case 16:return zh?"……松鼠说，它根本没看见雾。原来路一直都在。":"The squirrel said it saw no mist at all. The path had been there all along.";
+            default:return string.Empty;
+        }
+    }
+    async Awaitable Remember(int sign){
+        await Speak("Shu",Reply(sign,true),Reply(sign,false));
+        if(!this || !receiver || CurrentSceneSkip.Executing)return;
+        await Speak("Gao",RecallAnswer(sign,true),RecallAnswer(sign,false));
     }
     static async Awaitable Speak(string who,string zh,string en){
         var d=DialogueDisplay.Instance;
@@ -155,7 +173,7 @@ public sealed partial class MemoryScroll {
     async Awaitable Respond(int group,int lane){
         answering=Presenting=true;
         try{
-            await Speak("Shu",Reply(group,true),Reply(group,false));
+            await Remember(group);
             await Awaitable.NextFrameAsync();
             if(!this || !receiver || receiver.IsCompleted || (groups[lane]&~delivered)==0)return;
             var carrier=carriers[lane];
@@ -172,7 +190,7 @@ public sealed partial class MemoryScroll {
         while(this && answering)await Awaitable.NextFrameAsync();
         if(!this)return;
         Presenting=true;
-        await Speak("Shu",Reply(lastGroup,true),Reply(lastGroup,false));
+        await Remember(lastGroup);
         if(!this)return;
         await Speak("Shu","可那些倒下的树呢？那些再也回不了家的生灵呢？","And the fallen trees? What of the animals that never made it home?");
         if(!this)return;

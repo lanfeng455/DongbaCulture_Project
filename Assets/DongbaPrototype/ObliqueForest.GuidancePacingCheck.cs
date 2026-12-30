@@ -9,8 +9,8 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         SecondAssert(HuntingResourceGoal==10&&HuntingResourceProgress==0,"Opening resource target uses the existing ten-point threshold");
         var animal=animals.Find(a=>a.health>0);animal.health=2;ApplyEcologyHit(animal);
         SecondAssert(HuntingResourceProgress==0,"An injured animal does not count as supplies");
-        ApplyEcologyHit(animal);SecondAssert(HuntingResourceProgress==2,"A killed animal adds two supplies");
-        var tree=plants.Find(a=>a.tree&&a.health>0);while(tree.health>0)ApplyEcologyHit(tree);
+        ApplyEcologyHit(animal,true);SecondAssert(HuntingResourceProgress==2,"A killed animal adds two supplies");
+        var tree=plants.Find(a=>a.tree&&a.health>0);while(tree.health>0)ApplyEcologyHit(tree,true);
         ApplyEcologyHit(tree);SecondAssert(HuntingResourceProgress==3,"Felling adds one supply and repeated hits do not count twice");
         DongbaLanguage.Set(DongbaLocale.Chinese,false);yield return new WaitForSeconds(.5f);
         SecondAssert(journeyObjective.text.Contains("3/10")&&objectiveDetail.text.Contains("动物 +2"),"Chinese objective shows live progress and action weights");

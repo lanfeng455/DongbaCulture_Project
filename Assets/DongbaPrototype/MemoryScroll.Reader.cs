@@ -13,21 +13,21 @@ public sealed partial class MemoryScroll {
     static readonly string[] PlacesEn={"Hill I   /   The snakes","Hill II   /   The fox","Hill III   /   Bear and boar","Hill IV   /   The squirrel","Hill IV   /   The sacred bird","Into the forest   /   Father and son","Into the forest   /   Father and son"};
     static readonly string[] Recalled={
         "两条蛇缠得紧紧的。我把它们解开了，它们还望着对方。",
-        "白狐说，白归高处，黑归低处。我记住了。",
-        "一颗板栗分成两半，黑熊和白猪就都有了吃的。",
-        "草叶底下还藏着松子。我把它们送到了松鼠身边。",
+        "白狐说，它看见两条蛇各自回了洞。白归高处，黑归低处，爹也这样教过我。",
+        "板栗裂成了两半。正好，黑熊一半，白猪一半。",
+        "第一颗松子送到了。草叶底下，兴许还有。",
         "神鸟借我一双眼。雾里的路，一直都在。",
         "树倒下时，我只听见斧头的响声。",
-        "我把猎物带回家。那时候，我只想着自家的火塘。"
+        "猎物倒下时，我只想着自家的火塘。"
     };
     static readonly string[] RecalledEn={
         "I untangled the two snakes. They were still gazing at each other.",
-        "I heard the fox say, white above, black below.",
-        "I split a chestnut. The bear and the boar had a share each.",
-        "I found pine nuts under the grass and brought them to the squirrel.",
+        "The fox saw both snakes reach their dens. White high, black low. Dad taught me that.",
+        "The chestnut split in two. Half for the bear, half for the boar.",
+        "One nut back with the squirrel. There may be more under the grass.",
         "The bird lent me its eyes. The path had been there all along.",
         "When the tree fell, all I heard was my axe.",
-        "I took the animal home. All I could think of was our hearth."
+        "When the animal fell, all I thought of was our hearth."
     };
 
     int selected=-1, pageFrame;

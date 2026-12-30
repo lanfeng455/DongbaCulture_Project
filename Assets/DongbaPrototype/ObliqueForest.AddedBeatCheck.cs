@@ -15,6 +15,25 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(keyboard!=null)InputSystem.QueueStateEvent(keyboard,moving?new KeyboardState(Key.D):new KeyboardState());
     }
     IEnumerator AddedWait(Func<bool> condition,float timeout=30){float until=Time.realtimeSinceStartup+timeout;while(!condition()&&Time.realtimeSinceStartup<until)yield return null;}
+    int recalledAnswers,recallCount;
+    static string SpokenWords(string line){
+        // DialogueDisplay.FormatLine prefixes the localized speaker and markup.
+        int end=line.IndexOf("</size>\n",StringComparison.Ordinal);
+        return end<0?line:line.Substring(end+8);
+    }
+    IEnumerator InspectMemoryLine(int bit,bool question){
+        var panel=DialogueDisplay.Instance;
+        string file=(question?"ask-":"recall-")+bit;
+        var locale=DongbaLanguage.Current;
+        yield return SecondShot(file);
+        try{
+            DongbaLanguage.Set(DongbaLanguage.Chinese?DongbaLocale.English:DongbaLocale.Chinese,false);
+            yield return null;
+            string translated=question?MemoryScroll.Reply(bit,DongbaLanguage.Chinese):MemoryScroll.RecallAnswer(bit,DongbaLanguage.Chinese);
+            SecondAssert(SpokenWords(panel.SubtitleText.text)==translated && !panel.SubtitleText.isTextTruncated,"Alternate language fits "+file);
+            yield return SecondShot(file+"-translated");
+        }finally{DongbaLanguage.Set(locale,false);}
+    }
     IEnumerator FinishAuthoredDialogue(){
         float until=Time.realtimeSinceStartup+30;
         while(Time.realtimeSinceStartup<until){
@@ -25,7 +44,13 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 if(panel!=null && panel.AcceptsManualAdvance){
                     panel.CompleteCurrentLine();
                     yield return new WaitForSecondsRealtime(.16f);
-                    var line=panel.SubtitleText.text;
+                    var line=SpokenWords(panel.SubtitleText.text);
+                    for(int bit=1;bit<=16;bit<<=1){
+                        if(line==MemoryScroll.RecallAnswer(bit,DongbaLanguage.Chinese)){
+                            recallCount++;recalledAnswers|=bit;
+                            yield return InspectMemoryLine(bit,false);
+                        }
+                    }
                     string beat=line.Contains("这些年")?"years":line.Contains("只放一个人")?"choice":
                         line.Contains("谁去照看")?"release":line.Contains("脚底下轻飘飘")?"unsteady":
                         line.Contains("跟着你的脚印")?"footsteps":line.Contains("魂散在山里")?"soul":null;
@@ -147,6 +172,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(!scroll || !scroll.Exchanging)yield break;
         var actor=FindFirstObjectByType<DioramaPlayerController>().GetComponent<Rigidbody>();
         var keyboard=Keyboard.current??InputSystem.AddDevice<Keyboard>();
+        recallCount=recalledAnswers=0;
         int received=0;
         bool reverse=Array.IndexOf(Environment.GetCommandLineArgs(),"--reverse-ink")>=0;
         int expected=0;
@@ -199,8 +225,15 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             check(scroll.Delivered==expected && ShownToShu==expected,"Exact delivered mask "+expected+" actual "+scroll.Delivered);
             DialogueDisplay.Instance.CompleteCurrentLine();
             yield return new WaitForSeconds(.25f);
+            int pushed=pending & -pending;
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--exchange-dialogue-check")>=0){
+                check(SpokenWords(DialogueDisplay.Instance.SubtitleText.text)==MemoryScroll.Reply(pushed,DongbaLanguage.Chinese),"Shu asks about sign "+pushed);
+                yield return InspectMemoryLine(pushed,true);
+            }
             yield return shot(gifts.IsCompleted?"memory-reply":"memory-step-"+received);
             yield return FinishAuthoredDialogue();
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--exchange-dialogue-check")>=0)
+                check(recalledAnswers==expected && recallCount==received,"Only delivered memories answered through "+expected);
         }
         check(gifts.RequiredCount==received && gifts.IsCompleted && ShownToShu==(scroll.Mask&31),"Only delivered journey signs return home");
         yield return FinishAuthoredDialogue();
