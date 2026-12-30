@@ -317,6 +317,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             check(!gameObject.activeInHierarchy,"Forest/reel source stays inactive through the internal scene change");
             yield return shot("fox-direct-feeding"+(mr?"-mr":"-pc"));yield break;
         }else{
+            int arrivalSigns=FindFirstObjectByType<MemoryScroll>().Mask&24;
             var arrival=FindFirstObjectByType<Beat6Arrival>();float arrivalX=body.position.x;
             yield return AddedWait(()=>arrival!=null&&arrival.HasStarted,8);
             DialogueDisplay.Instance.CompleteCurrentLine();yield return new WaitForSecondsRealtime(.65f);
@@ -367,6 +368,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             yield return EnterAddedSequence("Beat 6 Bird Meeting",check);
             yield return EnterAddedSequence("Beat 6 Bird Approach",check);
             yield return shot("beat6-bird-eye"+(mr?"-mr":"-pc"));
+            check((FindFirstObjectByType<MemoryScroll>().Mask&24)==arrivalSigns,"No new squirrel or bird sign before final fog scene");
             yield return EnterAddedSequence("Beat 6 Fog Cleared",check);yield return AddedWait(()=>gate.Ready,15);
             var fog=FindFirstObjectByType<FadeOutGroup>();check(fog.HasFinished,"Exit waits until actual fog sprites finish fading");
         }

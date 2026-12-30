@@ -114,7 +114,6 @@ namespace Ivan.Puzzle
         public void OnSnakePairSplit()
         {
             m_hasSplit = true;
-            DongbaPrototype.MemoryScroll.Mark(this, DongbaPrototype.MemoryScroll.Sign.Separate);
 
             // 分开瞬间先保持可推动，等玩家退开再进入「可见/不可见」判定
             if (m_whiteSnake != null) m_whiteSnake.EnterFree();

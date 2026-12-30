@@ -25,7 +25,7 @@ public sealed partial class MemoryScroll : MonoBehaviour {
     float age = 10, retry;
     int current;
     RectTransform tab, sheet, trace;
-    Text heading, caption;
+    Text heading;
     int lastTick=-1;
     internal bool IsOpen=>open && sheet.gameObject.activeInHierarchy;
     readonly Texture2D[] ink = new Texture2D[7];
@@ -33,20 +33,34 @@ public sealed partial class MemoryScroll : MonoBehaviour {
     CanvasGroup traceFade;
     static readonly Vector2 Corner = new Vector2(0,1);
 
-    public static void Mark(Component sender, Sign sign,Vector3? origin=null) {
-        var scene = sender.gameObject.scene;
-        if (scene.name != DongbaStorySave.Scenes[Chapter[(int)sign]]) return;
-        foreach (var root in scene.GetRootGameObjects()) {
-            if (!root.TryGetComponent<MemoryScroll>(out var scroll)) continue;
-            var actor=scene.name==NativeBeatExit.ShuScene?null:FindFirstObjectByType<Ivan.Diorama.DioramaPlayerController>();
-            scroll.Collect((int)sign,origin??(actor?actor.transform.position:sender.transform.position),Camera.main);
-            return;
+    int pendingSign=-1;
+    internal static bool FinishChapter(Component sender,Sign sign){
+        var scene=sender.gameObject.scene;
+        if(scene.name!=DongbaStorySave.Scenes[Chapter[(int)sign]])return true;
+        foreach(var root in scene.GetRootGameObjects()){
+            if(!root.TryGetComponent<MemoryScroll>(out var journal))continue;
+            if(journal.record==null || journal.IsOpen)return false;
+            int id=(int)sign;
+            if((journal.Mask&(1<<id))!=0)return true;
+            if(MRPuzzleInput.Active){
+                journal.record.mask|=1<<id;
+                journal.Save();
+                return true;
+            }
+            if(journal.pendingSign<0){
+                journal.pendingSign=journal.current=id;
+                journal.first=true;
+                journal.age=0;
+            }
+            return false;
         }
+        return true;
     }
 
     void Collect(int i,Vector3 point,Camera camera) {
+        if(i>=5 && (record.mask & (1<<i))!=0)return;
         source=camera?(Vector2)camera.WorldToScreenPoint(point):new Vector2(Screen.width*.5f,Screen.height*.5f);
-        if(i>=5 && (record.mask&(1<<i))!=0)return;
+
         current=i;selected=i;
         first=(record.mask & (1<<i))==0;
         age=0;
@@ -136,14 +150,10 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         heading.alignment=TextAnchor.MiddleLeft;
         Serif(heading);heading.color=Ink;
 
-        trace=Rect("Writing",tab,Corner,new Vector2(.5f,.5f),Vector2.zero,new Vector2(176,144));
-        var wash=Plate(trace,new Color(1,1,1,.83f));wash.raycastTarget=false;
+        trace=Rect("Writing",tab,Corner,new Vector2(.5f,.5f),Vector2.zero,Vector2.zero);
         traceFade=trace.gameObject.AddComponent<CanvasGroup>();
-        underprint=Brush(trace,88,-55);
-        writing=Brush(trace,88,-55);
-        caption=Label("New sign",trace,"",new Vector2(3,-98),new Vector2(170,31),21);
-        caption.alignment=TextAnchor.MiddleCenter;
-        caption.raycastTarget=false;caption.color=Accent;
+        underprint=Brush(trace,0,0);
+        writing=Brush(trace,0,0);
         tab.gameObject.SetActive(false);
         return tab;
     }
@@ -158,34 +168,48 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         if (Keyboard.current!=null && Keyboard.current.gKey.wasPressedThisFrame &&
             !DialogueAdvanceInput.GameplayInputBlocked && !DialogueAdvanceInput.DialogueActive) OpenBook();
         bool zh=DongbaLanguage.Chinese;
-        var words=zh?Chinese:English;
-        string title=dirty?(zh?"重试":"Retry save"):(zh?"经卷":"Scroll");
+        string title=dirty?(zh?"重试":"Retry save"):(zh?"行记":"Journal");
         heading.text=title;
         age+=dt;
-        bool active=!open && age<(first?2.15f:.48f);
+        if(pendingSign>=0 && age>=1.42f){
+            selected=pendingSign;
+            record.mask|=1<<pendingSign;
+            pendingSign=-1;
+            Save();
+        }
+        bool active=!open && age<(first?1.42f:.48f);
         trace.gameObject.SetActive(active);
         if (!active) return;
-        float fade=first?Mathf.SmoothStep(0,1,(age-1.58f)/.57f):age/.48f;
-        float reveal=first?Mathf.SmoothStep(0,1,age/.52f):1;
-        traceFade.alpha=(1-fade)*Mathf.Clamp01(age*12);
+        float fade=first?Mathf.SmoothStep(0,1,(age-.76f)/.66f):age/.48f;
+        float reveal=first?Mathf.SmoothStep(0,1,age/.34f):1;
+        traceFade.alpha=(1-Mathf.SmoothStep(0,1,(fade-.72f)/.28f))*Mathf.Clamp01(age*12);
         var canvas=tab.GetComponentInParent<Canvas>();
         var camera=canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera;
         float scale=canvas.scaleFactor;
         var screen=new Vector2(Mathf.Clamp(source.x,112*scale,Screen.width-112*scale),Mathf.Clamp(source.y+142*scale,200*scale,Screen.height-105*scale));
         RectTransformUtility.ScreenPointToLocalPointInRectangle(tab,screen,camera,out var start);
-        if(start.x<480 && start.y>-143)start.y=-156;
-        trace.anchoredPosition=Vector2.Lerp(start,new Vector2(80,-24),fade)+Vector2.up*(Mathf.Sin(fade*Mathf.PI)*45);
+        if(pendingSign>=0){
+            // Keep the closing signs in the gaps between the painted ridges.
+            var origin=new Vector2(.5f,.72f);
+            if(current==(int)Sign.Separate)origin.y=.59f;
+            if(current==(int)Sign.Pick || current==(int)Sign.See)origin=new Vector2(.61f,.67f);
+            var position=Vector2.Scale(origin,new Vector2(Screen.width,Screen.height));
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(tab,position,camera,out start);
+        }else if(start.x<480 && start.y>-143){
+            start.y=-78;
+            start.x=Mathf.Max(start.x,205);
+        }
+        trace.anchoredPosition=Vector2.Lerp(start,new Vector2(29.5f,-25.5f),fade)+Vector2.up*(Mathf.Sin(fade*Mathf.PI)*45);
         trace.localScale=Vector3.one*(first?1-.74f*fade:.55f);
         var glyph=Glyph(current);
         Fit(underprint,glyph,128,79);
         underprint.color=new Color(Accent.r,Accent.g,Accent.b,.23f*(1-reveal));
         Fit(writing,glyph,128,79);
-        writing.color=Color.Lerp(Accent,current>=5?Accent:Ink,reveal);
+        writing.color=Accent;
         var size=writing.rectTransform.sizeDelta;
         writing.uvRect=new Rect(0,0,reveal,1);
         writing.rectTransform.sizeDelta=new Vector2(size.x*reveal,size.y);
-        writing.rectTransform.anchoredPosition=new Vector2(88-size.x*(1-reveal)*.5f,-55);
-        caption.text=words[current];
+        writing.rectTransform.anchoredPosition=new Vector2(-size.x*(1-reveal)*.5f,0);
     }
 }
 }

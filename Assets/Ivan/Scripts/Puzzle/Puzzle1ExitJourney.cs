@@ -285,6 +285,7 @@ namespace Ivan.Puzzle
         {
             if (!CanLeave || HasExited || player == null || !director.IsCompleted || movementOwned ||
                 (DialogueDisplay.Instance != null && DialogueDisplay.Instance.IsPlaying)) return;
+            if (!DongbaPrototype.MemoryScroll.FinishChapter(this, DongbaPrototype.MemoryScroll.Sign.Separate)) return;
             Vector3 feet = player.transform.position;
             if (feet.x < m_exitX) crossedFromInside = true;
             // Do not auto-leave on solve, from a debug teleport outside, or by skirting the road.

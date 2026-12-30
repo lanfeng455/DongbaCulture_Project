@@ -102,8 +102,6 @@ namespace Ivan.Puzzle
             }
 
             m_collected.Add(id);
-            if (m_count == 0 && string.Equals(m_acceptsKind, "Nut", StringComparison.OrdinalIgnoreCase))
-                DongbaPrototype.MemoryScroll.Mark(this, DongbaPrototype.MemoryScroll.Sign.Pick);
             m_count++;
 
             ReceivedItem?.Invoke(collectibleGO);

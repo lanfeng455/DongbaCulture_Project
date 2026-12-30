@@ -68,6 +68,24 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         while(exit!=null&&!exit.HasExited&&Time.time<deadline){keyboard.MakeCurrent();InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));yield return null;}
         InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
     }
+    int capturedJournalEntries;
+    IEnumerator CaptureJournalEntries(){
+        capturedJournalEntries=0;
+        MemoryScroll book=null;
+        for(int id=0;id<5;){
+            yield return null;
+            if(!book || book.gameObject.scene!=SceneManager.GetActiveScene()){
+                book=FindFirstObjectByType<MemoryScroll>();
+                if(!book)continue;
+            }
+            if((int)SecondField(book,"pendingSign")!=id || (float)SecondField(book,"age")<.52f)continue;
+            var trace=(RectTransform)SecondField(book,"trace");
+            SecondAssert(trace.gameObject.activeInHierarchy && book.Mask==96+(1<<id)-1,
+                "Visible before journal entry "+(MemoryScroll.Sign)id);
+            yield return SecondShot("journal-"+(MemoryScroll.Sign)id);
+            capturedJournalEntries=++id;
+        }
+    }
     IEnumerator CaptureSoulShot(string tag){
         yield return new WaitForEndOfFrame();
         SecondAssert(playerImage.enabled&&playerImage.isVisible&&!playerImage.forceRenderingOff&&playerImage.sortingOrder==k_reelActorSortingOrder&&playerImage.color.a>.95f,"Gaolequ drawn in front of backdrop at "+tag);
@@ -131,8 +149,16 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 yield return SecondShot("memory-fell");
                 SecondAssert(openingScroll!=null && openingScroll.Mask==32,"Felled tree writes one sign");
                 ApplyEcologyHit(prey,true);
-                yield return new WaitForSeconds(.85f);
+                yield return new WaitForSeconds(.5f);
                 yield return SecondShot("memory-hunt");
+                var flight=(RectTransform)SecondField(openingScroll,"trace");
+                SecondAssert(flight.gameObject.activeInHierarchy && Array.TrueForAll(flight.GetComponentsInChildren<UnityEngine.UI.Graphic>(true),g=>g is UnityEngine.UI.RawImage) && flight.childCount==2,"Only ink is drawn during collection");
+                float distance=Vector2.Distance(flight.anchoredPosition,new Vector2(29.5f,-25.5f));
+                yield return new WaitForSeconds(.55f);
+                yield return SecondShot("memory-flight");
+                SecondAssert(Vector2.Distance(flight.anchoredPosition,new Vector2(29.5f,-25.5f))<distance,"Ink moves toward scroll");
+                yield return new WaitForSeconds(.48f);
+                SecondAssert(!flight.gameObject.activeSelf,"Ink clears after reaching scroll");
                 yield return PressStoryKey(Key.G);
                 yield return new WaitForSecondsRealtime(.35f);
                 yield return SecondShot("memory-open");
@@ -270,10 +296,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         SecondAssert(GameObject.Find("InkCurtainFront")==null&&GameObject.Find("InkCurtainBody")==null,"Puzzle floor has no generated dark ink seam or duplicate paper rectangle");
         yield return SecondShot("unsolved-exit-continuous-paper");
         yield return VerifySnakeGaze();
-        SecondAssert(DongbaLocalSave.Load<MemoryFixture>("memories")?.mask==97,"Split triggers the first mountain sign");
+        SecondAssert(DongbaLocalSave.Load<MemoryFixture>("memories")?.mask==96,"Splitting alone does not record the snakes");
         // Integration fixture emits solving; exit itself is still driven by actual keyboard walking.
         typeof(PuzzleDirectorBase).GetMethod("CompletePuzzle",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(firstDirector,null);
         var firstExit=firstDirector.GetComponent<Puzzle1ExitJourney>();
+        FindFirstObjectByType<SecondPuzzleCheckRunner>().StartCoroutine(CaptureJournalEntries());
         yield return new WaitForSeconds(.4f);
         SecondAssert(reelPortalHost.InLevel&&firstExit!=null&&!firstExit.HasExited&&!firstExit.ExitReady,"Solving snakes keeps player in level and starts exit reveal");
         yield return SecondWait(()=>firstExit!=null&&firstExit.ExitReady,12);
@@ -284,6 +311,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         SecondAssert(reelPortalHost.InLevel&&!firstExit.HasExited&&Mathf.Abs(firstPlayer.transform.position.x-stillX)<.1f,"Standing after solve does not trigger auto-walk or return");
         yield return SecondAdvance(keyboard,.65f);
         yield return WalkSolvedPuzzleExitForVerification(firstDirector,keyboard);
+        SecondAssert(DongbaLocalSave.Load<MemoryFixture>("memories")?.mask==97,"Snake farewell records one sign");
         yield return SecondWait(()=>!reelPortalHost.IsBusy,25);
         SecondAssert(!reelPortalHost.InLevel&&JourneyReelNextDestinationIndex==1&&Mathf.Abs(JourneyReelProgress-firstProgress)<1,"Return preserves original reel position and advances route once");
         SecondAssert(journeyReelIndices[0]>=3,"Return shows continued original page, not page one");
@@ -335,6 +363,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         axeBody.position=zone.transform.TransformPoint(nutSphere.center);axeBody.linearVelocity=Vector3.zero;Physics.SyncTransforms();
         yield return SecondAdvance(keyboard,3);
         var halves=(IList)SecondField(puzzle,"m_halves");
+        SecondAssert(DongbaLocalSave.Load<MemoryFixture>("memories")?.mask==99,"Splitting fruit does not record a solved hill");
         SecondAssert(halves.Count==2,"Real axe/nut trigger splits fruit into two pushable halves");
         SecondAssert(puzzle.NutSplitFeedbackCount==1&&puzzle.NutSplitSoundReady,"Actual SplitNut plays one preloaded shell contact, after the halves appear");
         if(halves.Count!=2){yield return SecondShot("failed-fruit-split");Application.Quit(1);yield break;}
@@ -375,6 +404,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         float secondProgress=JourneyReelProgress;yield return SecondAdvance(keyboard,3);
         var feedingExit=controller.GetComponent<NativeBeatExit>();yield return SecondWait(()=>feedingExit.Ready,10);
         yield return new WaitForSeconds(.8f);
+        SecondAssert(DongbaLocalSave.Load<MemoryFixture>("memories")?.mask==103,"Grain farewell records the chestnut");
         SecondAssert(puzzle.IsJourneyCompleted&&feedingExit.Ready&&reelPortalHost.InLevel&&!feedingExit.HasExited,"Collected grain and farewell open the path but never auto-return");
         yield return SecondShot("feeding-exit-ready");
         // Follow the open side of the central rock, using normal keyboard movement throughout.
@@ -427,6 +457,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return SecondWait(()=>reelPortalHost.InLevel&&!reelPortalHost.DirectContinuationActive&&SceneManager.GetActiveScene().name=="Beat_6 Bird God",30);
         SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_6 Bird God"&&!SceneManager.GetSceneByName("Beat_5 Walkthrough Hills").isLoaded,"Beat 5 smoothly continues directly into Beat 6 Bird God and unloads Beat 5");
         yield return VerifyAddedBeat(true,false,keyboard,SecondAssert,SecondShot);
+        SecondAssert(capturedJournalEntries==5,"Captured all five chapter entries");
         SecondAssert(DongbaLocalSave.Load<MemoryFixture>("memories")?.mask==127 && ShownToShu==31,"Seven signs collected without preloading, five handed to Shu");
         SecondAssert(JourneyReelNextDestinationIndex==6&&JourneyReelNextScene==null,"All six beats complete in order and enter homeward restoration");
         RestartRun();yield return null;

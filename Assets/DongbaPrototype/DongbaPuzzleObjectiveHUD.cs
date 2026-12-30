@@ -12,7 +12,7 @@ namespace DongbaPrototype {
 public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
     Canvas canvas;
     MemoryScroll memories;
-    bool heardFox, sawRoad;
+
     DongbaObjectiveCard card;
     GameObject riverHintPanel;
     Text riverHintText;
@@ -136,14 +136,6 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                        (beat5Cutscene != null && beat5Cutscene.AnyBlackoutActive) ||
                        RescueFatherCutscene.IsPlaying;
         bool visible = activeScene && !blocked && !memories.Presenting;
-        if (!heardFox && beat3Clue != null && beat3Clue.HasLearnedRule) {
-            heardFox = true;
-            MemoryScroll.Mark(this, MemoryScroll.Sign.Hear);
-        }
-        if (!sawRoad && beat6Fog != null && beat6Fog.HasFinished) {
-            sawRoad = true;
-            MemoryScroll.Mark(this, MemoryScroll.Sign.See);
-        }
         bool dialoguePaper=DialogueDisplay.Instance!=null && DialogueDisplay.Instance.PaperOnScreen;
         memories.Tick(visible && !dialoguePaper && !MRPuzzleInput.Active);
 

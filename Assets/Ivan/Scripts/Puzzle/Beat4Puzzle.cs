@@ -640,7 +640,6 @@ namespace Ivan.Puzzle
             // 原板栗（连同它的影子、触发球）退场
             m_nutRoot.gameObject.SetActive(false);
             PlayNutSplitFeedback();
-            DongbaPrototype.MemoryScroll.Mark(this, DongbaPrototype.MemoryScroll.Sign.Divide,m_nutRoot.position);
             m_onNutSplit?.Invoke();
             Debug.Log("[Beat4Puzzle] 果实裂成两瓣。", this);
         }

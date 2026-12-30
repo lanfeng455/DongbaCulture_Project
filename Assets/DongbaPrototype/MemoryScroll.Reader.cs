@@ -12,19 +12,19 @@ public sealed partial class MemoryScroll {
     static readonly string[] Places={"第一山 · 双蛇","第二山 · 白狐","第三山 · 熊与白猪","第四山 · 松鼠","第四山 · 神鸟","入林 · 父子","入林 · 父子"};
     static readonly string[] PlacesEn={"Hill I   /   The snakes","Hill II   /   The fox","Hill III   /   Bear and boar","Hill IV   /   The squirrel","Hill IV   /   The sacred bird","Into the forest   /   Father and son","Into the forest   /   Father and son"};
     static readonly string[] Recalled={
-        "两条蛇缠得紧紧的。我把它们解开了，它们还望着对方。",
+        "两条蛇缠得紧紧的。我把它们解开了，又把它们各自送回了洞。",
         "白狐说，它看见两条蛇各自回了洞。白归高处，黑归低处，爹也这样教过我。",
         "板栗裂成了两半。正好，黑熊一半，白猪一半。",
-        "第一颗松子送到了。草叶底下，兴许还有。",
+        "草叶底下的松子都找回来了。松鼠有了过冬的口粮。",
         "神鸟借我一双眼。雾里的路，一直都在。",
         "树倒下时，我只听见斧头的响声。",
         "猎物倒下时，我只想着自家的火塘。"
     };
     static readonly string[] RecalledEn={
-        "I untangled the two snakes. They were still gazing at each other.",
+        "I untangled the two snakes. I helped each one find its way home.",
         "The fox saw both snakes reach their dens. White high, black low. Dad taught me that.",
         "The chestnut split in two. Half for the bear, half for the boar.",
-        "One nut back with the squirrel. There may be more under the grass.",
+        "I found the lost pine nuts in the grass. The squirrel has food for winter.",
         "The bird lent me its eyes. The path had been there all along.",
         "When the tree fell, all I heard was my axe.",
         "When the animal fell, all I thought of was our hearth."
@@ -122,7 +122,7 @@ public sealed partial class MemoryScroll {
             numbers[id].color=id==i?Accent:Muted;
         }
         bool found=(Mask&(1<<i))!=0;
-        bookTitle.text=zh?"记忆经卷":"Memory scroll";
+        bookTitle.text=zh?"山林行记":"Forest journal";
         back.text=zh?"返回游戏   Esc":"Back to game   Esc";
         progress.text=zh?$"已收录   {count} / 7":$"Recorded   {count} / 7";
         folio.text=(System.Array.IndexOf(Order,i)+1).ToString("00")+"   /   07";
@@ -144,7 +144,7 @@ public sealed partial class MemoryScroll {
         specimen.rectTransform.anchoredPosition=new Vector2(862,-369-10*(1-t));
     }
     void OpenBook(){
-        if(Reading || Presenting || DongbaInterface.GameplayBlocked || DialogueAdvanceInput.GameplayInputBlocked)return;
+        if(pendingSign>=0 || Reading || Presenting || DongbaInterface.GameplayBlocked || DialogueAdvanceInput.GameplayInputBlocked)return;
         if(dirty)Save();
         if(sheet==null)BuildReader();
         sheet.gameObject.SetActive(true);
