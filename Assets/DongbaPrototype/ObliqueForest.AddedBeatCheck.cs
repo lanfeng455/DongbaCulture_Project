@@ -179,6 +179,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.A));
             yield return AddedWait(()=>gifts.Count>received,5);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+            yield return shot("shu-contact-"+received);
             yield return new WaitForSeconds(.4f);
             Debug.Log($"Push end {actor.position} sign {rb.position}");
             check(gifts.Count==++received,"Walking left delivers memory group "+received);

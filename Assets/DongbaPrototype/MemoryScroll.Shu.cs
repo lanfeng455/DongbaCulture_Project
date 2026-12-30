@@ -14,7 +14,8 @@ public sealed partial class MemoryScroll {
     bool answering;
     readonly float[] arrival=new float[5];
     const float InkHeight=1.88f;
-    readonly Vector3[] contact=new Vector3[5];
+    // Both push lanes meet at the visible figure, above the original offering trigger.
+    static Vector3 ShuHands(Vector3 target)=>target+new Vector3(.82f,-.16f,0);
     internal int Delivered=>delivered;
     readonly Rigidbody[] stones=new Rigidbody[2];
     readonly int[] groups=new int[2];
@@ -79,7 +80,6 @@ public sealed partial class MemoryScroll {
             if(!this || !receiver) return;
         }
         lossReveal=0;
-        for(int lane=0;lane<2;lane++)MakeGuide(lane);
         for(int i=0;i<7;i++){
             if((Mask&(1<<i))==0)continue;
             var image=marks[i]=Brush(scrollCanvas,0,0);
@@ -137,7 +137,7 @@ public sealed partial class MemoryScroll {
         int group=remaining & -remaining;
         int sign=0;
         while((1<<sign)!=group)sign++;
-        contact[sign]=stones[lane].position+Vector3.up*InkHeight;
+        arrival[sign]=-.32f;
         delivered|=group;
         var forest=FindFirstObjectByType<ObliqueForest>(FindObjectsInactive.Include);
         if(forest!=null)forest.ShownToShu=delivered;
@@ -176,43 +176,6 @@ public sealed partial class MemoryScroll {
         dissolving=true;
         Presenting=false;
     }
-    const float PrintX=1.82f;
-    readonly RawImage[] prints=new RawImage[2];
-    readonly RawImage[,] pointers=new RawImage[2,3];
-    void MakeGuide(int lane){
-        var print=prints[lane]=Brush(scrollCanvas,0,0);
-        print.name="Shu receiving mark";
-        print.rectTransform.anchorMin=print.rectTransform.anchorMax=Vector2.zero;
-        print.gameObject.SetActive(false);
-        for(int k=0;k<3;k++){
-            var stroke=pointers[lane,k]=Brush(print.transform,0,0);
-            stroke.rectTransform.anchorMin=stroke.rectTransform.anchorMax=new Vector2(.5f,.5f);
-            stroke.rectTransform.localRotation=Quaternion.Euler(0,0,k==0?0:k==1?35:-35);
-        }
-    }
-    void Guide(int lane,RawImage source,Vector3 target,float scale){
-        var print=prints[lane];
-        var end=lanes[lane]+Vector3.up*InkHeight;
-        end.x=target.x+PrintX;
-        var p=(Vector2)stage.WorldToScreenPoint(end)/scale;
-        float width=source.rectTransform.sizeDelta.x;
-        float distance=source.rectTransform.anchoredPosition.x-p.x;
-        float pulse=.5f+.5f*Mathf.Sin(Time.unscaledTime*3);
-        print.texture=source.texture;
-        print.uvRect=source.uvRect;
-        print.rectTransform.sizeDelta=source.rectTransform.sizeDelta;
-        print.rectTransform.anchoredPosition=p;
-        print.color=new Color(.04f,.40f,.27f,.42f+.13f*pulse);
-        float gap=distance-width-5;
-        float length=Mathf.Min(32,gap);
-        float tip=(distance-length)*.5f+1-2*pulse;
-        for(int k=0;k<3;k++){
-            var stroke=pointers[lane,k];
-            stroke.color=new Color(.04f,.34f,.22f,Mathf.Clamp01((gap-7)/7)*.9f);
-            stroke.rectTransform.sizeDelta=new Vector2(k==0?Mathf.Max(0,length):13,3);
-            stroke.rectTransform.anchoredPosition=new Vector2(tip+(k==0?length*.5f:5),k==0?0:k==1?3.5f:-3.5f);
-        }
-    }
     void LateUpdate(){
         if(!receiver || !stage || disperse>=1)return;
         float dt=Time.deltaTime;
@@ -233,19 +196,11 @@ public sealed partial class MemoryScroll {
             int active=pending & -pending;
             var body=stones[lane];
             bool ready=active!=0 && carriers[lane].activeInHierarchy;
-            bool guiding=ready && !Presenting && !IsOpen && !dissolving && !body.isKinematic;
-            if(prints[lane].gameObject.activeSelf!=guiding)prints[lane].gameObject.SetActive(guiding);
             if(ready && !body.isKinematic){
                 var pos=body.position;
                 pos.z=lanes[lane].z;
                 pos.x=Mathf.Clamp(pos.x,target.x,lanes[lane].x+.45f);
                 body.position=pos;
-                // The visible print is the finish line, ahead of the original NPC trigger.
-                if(guiding && pos.x<=target.x+PrintX){
-                    receiver.AcceptShuGift(carriers[lane]);
-                    prints[lane].gameObject.SetActive(false);
-                    ready=false;
-                }
             }
             int count=0;
             for(int b=bits;b!=0;b&=b-1)count++;
@@ -258,10 +213,13 @@ public sealed partial class MemoryScroll {
                     arrival[i]=Mathf.Min(1,arrival[i]+dt*2);
                     float t=Mathf.SmoothStep(0,1,arrival[i]);
                     var end=target+new Vector3(-4.1f,lane==0?1.68f:-.49f,0);
-                    Place(i,Vector3.Lerp(contact[i],end,t),offset*t,appear,Color.Lerp(Ink,new Color(.105f,.42f,.30f),t),scale);
+                    Place(i,Vector3.Lerp(ShuHands(target),end,t),offset*t,appear,Color.Lerp(Ink,new Color(.105f,.42f,.30f),Mathf.Clamp01(1+arrival[i]*3)),scale);
                 }else if(ready && bit==active){
-                    Place(i,body.position+Vector3.up*InkHeight,0,appear,Ink,scale);
-                    if(guiding)Guide(lane,marks[i],target,scale);
+                    var home=lanes[lane];
+                    float push=Mathf.InverseLerp(home.x,target.x+1.35f,body.position.x);
+                    var position=Vector3.Lerp(home+Vector3.up*InkHeight,ShuHands(target),push);
+                    position.x+=Mathf.Max(0,body.position.x-home.x);
+                    Place(i,position,0,appear,Ink,scale);
                 }
             }
         }

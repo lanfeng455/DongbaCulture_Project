@@ -277,7 +277,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                 detail=zh?"将白石和金粮推到署的身边。":"Push the white stone and golden grain to Shu.";
                 if(memories.Exchanging){
                     title=(zh?"向署展示记忆":"Show Shu your memories")+"  "+gifts.Count+"/"+gifts.RequiredCount;
-                    detail=zh?"站在黑字右侧，向左推到淡绿字印上。":"Push each black sign left onto its pale green match beside Shu.";
+                    detail=zh?"站在黑字右侧，向左把字推给署。":"Stand to the right of a black sign and push it left to Shu.";
                 }
             }else if(nativeExit.Reunion!=null&&!nativeExit.Reunion.HasFired){
                 title=zh?"迎接父亲":"Go to Father";
