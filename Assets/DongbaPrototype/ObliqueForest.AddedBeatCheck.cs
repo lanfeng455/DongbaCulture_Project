@@ -175,6 +175,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 check((goal-actor.position).magnitude<.4f,"Walk from scene to group "+name+" at "+actor.position);
             }else PutBody(actor,rb.position+Vector3.right*2);
             yield return new WaitForSeconds(.25f);
+            yield return shot("aim-"+received);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.A));
             yield return AddedWait(()=>gifts.Count>received,5);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState());

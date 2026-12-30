@@ -79,6 +79,7 @@ public sealed partial class MemoryScroll {
             if(!this || !receiver) return;
         }
         lossReveal=0;
+        for(int lane=0;lane<2;lane++)MakeGuide(lane);
         for(int i=0;i<7;i++){
             if((Mask&(1<<i))==0)continue;
             var image=marks[i]=Brush(scrollCanvas,0,0);
@@ -175,6 +176,43 @@ public sealed partial class MemoryScroll {
         dissolving=true;
         Presenting=false;
     }
+    const float PrintX=1.82f;
+    readonly RawImage[] prints=new RawImage[2];
+    readonly RawImage[,] pointers=new RawImage[2,3];
+    void MakeGuide(int lane){
+        var print=prints[lane]=Brush(scrollCanvas,0,0);
+        print.name="Shu receiving mark";
+        print.rectTransform.anchorMin=print.rectTransform.anchorMax=Vector2.zero;
+        print.gameObject.SetActive(false);
+        for(int k=0;k<3;k++){
+            var stroke=pointers[lane,k]=Brush(print.transform,0,0);
+            stroke.rectTransform.anchorMin=stroke.rectTransform.anchorMax=new Vector2(.5f,.5f);
+            stroke.rectTransform.localRotation=Quaternion.Euler(0,0,k==0?0:k==1?35:-35);
+        }
+    }
+    void Guide(int lane,RawImage source,Vector3 target,float scale){
+        var print=prints[lane];
+        var end=lanes[lane]+Vector3.up*InkHeight;
+        end.x=target.x+PrintX;
+        var p=(Vector2)stage.WorldToScreenPoint(end)/scale;
+        float width=source.rectTransform.sizeDelta.x;
+        float distance=source.rectTransform.anchoredPosition.x-p.x;
+        float pulse=.5f+.5f*Mathf.Sin(Time.unscaledTime*3);
+        print.texture=source.texture;
+        print.uvRect=source.uvRect;
+        print.rectTransform.sizeDelta=source.rectTransform.sizeDelta;
+        print.rectTransform.anchoredPosition=p;
+        print.color=new Color(.04f,.40f,.27f,.42f+.13f*pulse);
+        float gap=distance-width-5;
+        float length=Mathf.Min(32,gap);
+        float tip=(distance-length)*.5f+1-2*pulse;
+        for(int k=0;k<3;k++){
+            var stroke=pointers[lane,k];
+            stroke.color=new Color(.04f,.34f,.22f,Mathf.Clamp01((gap-7)/7)*.9f);
+            stroke.rectTransform.sizeDelta=new Vector2(k==0?Mathf.Max(0,length):13,3);
+            stroke.rectTransform.anchoredPosition=new Vector2(tip+(k==0?length*.5f:5),k==0?0:k==1?3.5f:-3.5f);
+        }
+    }
     void LateUpdate(){
         if(!receiver || !stage || disperse>=1)return;
         float dt=Time.deltaTime;
@@ -184,7 +222,7 @@ public sealed partial class MemoryScroll {
         var target=receiver.transform.position;
         float scale=scrollCanvas.GetComponent<Canvas>().scaleFactor;
         for(int i=5;i<7;i++)if(marks[i]){
-            var tip=target+Vector3.up*3.35f;
+            var tip=target+Vector3.up*4.15f;
             Place(i,tip,(i-5.5f)*112,lossReveal,Accent,scale);
         }
         for(int lane=0;lane<2;lane++){
@@ -195,11 +233,19 @@ public sealed partial class MemoryScroll {
             int active=pending & -pending;
             var body=stones[lane];
             bool ready=active!=0 && carriers[lane].activeInHierarchy;
+            bool guiding=ready && !Presenting && !IsOpen && !dissolving && !body.isKinematic;
+            if(prints[lane].gameObject.activeSelf!=guiding)prints[lane].gameObject.SetActive(guiding);
             if(ready && !body.isKinematic){
                 var pos=body.position;
                 pos.z=lanes[lane].z;
                 pos.x=Mathf.Clamp(pos.x,target.x,lanes[lane].x+.45f);
                 body.position=pos;
+                // The visible print is the finish line, ahead of the original NPC trigger.
+                if(guiding && pos.x<=target.x+PrintX){
+                    receiver.AcceptShuGift(carriers[lane]);
+                    prints[lane].gameObject.SetActive(false);
+                    ready=false;
+                }
             }
             int count=0;
             for(int b=bits;b!=0;b&=b-1)count++;
@@ -215,6 +261,7 @@ public sealed partial class MemoryScroll {
                     Place(i,Vector3.Lerp(contact[i],end,t),offset*t,appear,Color.Lerp(Ink,new Color(.105f,.42f,.30f),t),scale);
                 }else if(ready && bit==active){
                     Place(i,body.position+Vector3.up*InkHeight,0,appear,Ink,scale);
+                    if(guiding)Guide(lane,marks[i],target,scale);
                 }
             }
         }
