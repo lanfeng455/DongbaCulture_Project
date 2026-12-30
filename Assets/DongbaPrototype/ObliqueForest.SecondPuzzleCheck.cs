@@ -72,17 +72,42 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     IEnumerator CaptureJournalEntries(){
         capturedJournalEntries=0;
         MemoryScroll book=null;
+        int stage=0;
         for(int id=0;id<5;){
             yield return null;
             if(!book || book.gameObject.scene!=SceneManager.GetActiveScene()){
                 book=FindFirstObjectByType<MemoryScroll>();
                 if(!book)continue;
             }
-            if((int)SecondField(book,"pendingSign")!=id || (float)SecondField(book,"age")<.52f)continue;
+            if((int)SecondField(book,"pendingSign")!=id)continue;
+            float elapsed=(float)SecondField(book,"age");
+            var ink=(CanvasGroup)SecondField(book,"traceFade");
+            var wash=(UnityEngine.UI.Image)SecondField(book,"wash");
+            float pause=id==4 ? .08f : .45f;
+            if(id==1 && stage==0 && elapsed>=.24f){
+                SecondAssert(ink.alpha<.02f,"Quiet beat before fox ink");
+                stage++;
+                yield return SecondShot("fox-quiet");
+                continue;
+            }
+            if(id==1 && stage==1 && elapsed>=.68f){
+                SecondAssert(ink.alpha>.05f && ink.alpha<.95f,"Fox ink develops gradually");
+                stage++;
+                yield return SecondShot("fox-rising");
+                continue;
+            }
+            if(elapsed<pause+.58f)continue;
+            SecondAssert(ink.alpha>.98f && wash && wash.enabled && !wash.raycastTarget &&
+                wash.color.a>.18f && wash.color.a<.25f,"Full ink against softened scene "+(MemoryScroll.Sign)id);
             var trace=(RectTransform)SecondField(book,"trace");
             SecondAssert(trace.gameObject.activeInHierarchy && book.Mask==96+(1<<id)-1,
                 "Visible before journal entry "+(MemoryScroll.Sign)id);
             yield return SecondShot("journal-"+(MemoryScroll.Sign)id);
+            if(id==1){
+                while(book && (int)SecondField(book,"pendingSign")==id && (float)SecondField(book,"age")<1.63f)yield return null;
+                SecondAssert(book && wash && wash.color.a<.15f && ink.alpha>0,"Fox scene returns during flight");
+                yield return SecondShot("fox-return");
+            }
             capturedJournalEntries=++id;
         }
     }
@@ -190,7 +215,10 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 SecondAssert(openingDeeds==96,"Current hunt remembers both actions");
                 var saved=DongbaLocalSave.Load<MemoryFixture>("memories");
                 SecondAssert(saved!=null && saved.mask==96,"Opening pair persisted");
-                SecondAssert(DongbaLocalSave.Save("memories",new MemoryFixture{mask=96|31}),"Add five journey signs in isolated storage");
+                bool missingPick=Array.IndexOf(Environment.GetCommandLineArgs(),"--missing-pick-check")>=0;
+                int fixtureMask=missingPick ? 127 & ~(1<<(int)MemoryScroll.Sign.Pick) : 127;
+                SecondAssert(DongbaLocalSave.Save("memories",new MemoryFixture{mask=fixtureMask}),
+                    missingPick?"Legacy journal missing only Pick":"Add five journey signs in isolated storage");
                 openingScroll.ResetOpening();
                 yield return new WaitForSecondsRealtime(.25f);
                 yield return PressStoryKey(Key.G);

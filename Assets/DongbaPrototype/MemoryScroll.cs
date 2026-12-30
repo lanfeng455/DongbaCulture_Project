@@ -34,6 +34,27 @@ public sealed partial class MemoryScroll : MonoBehaviour {
     static readonly Vector2 Corner = new Vector2(0,1);
 
     int pendingSign=-1;
+    Image wash;
+    bool pairedEntry;
+    const float ChapterPause=.45f, InkRise=.52f, InkHold=.29f, JourneyFlight=.69f;
+    void SetWash(float strength){
+        if(strength<=0){
+            if(wash)wash.enabled=false;
+            return;
+        }
+        if(!wash){
+            var rect=new GameObject("Fading landscape",typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(tab.parent,false);
+            rect.SetAsFirstSibling();
+            rect.anchorMin=Vector2.zero;
+            rect.anchorMax=Vector2.one;
+            rect.offsetMin=rect.offsetMax=Vector2.zero;
+            wash=rect.gameObject.AddComponent<Image>();
+            wash.raycastTarget=false;
+        }
+        wash.enabled=true;
+        wash.color=new Color(.964f,.925f,.831f,.21f*strength);
+    }
     internal static bool FinishChapter(Component sender,Sign sign){
         var scene=sender.gameObject.scene;
         if(scene.name!=DongbaStorySave.Scenes[Chapter[(int)sign]])return true;
@@ -161,7 +182,8 @@ public sealed partial class MemoryScroll : MonoBehaviour {
     public void Tick(bool visible) {
         visible &= !Presenting && !DialogueAdvanceInput.DialogueActive;
         tab.gameObject.SetActive(visible);
-        if (!visible || lastTick==Time.frameCount) return;
+        if(!visible){SetWash(0);return;}
+        if(lastTick==Time.frameCount)return;
         lastTick=Time.frameCount;
         float dt=Time.unscaledDeltaTime;
         if (dirty && (retry-=dt)<=0) Save();
@@ -171,24 +193,39 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         string title=dirty?(zh?"重试":"Retry save"):(zh?"行记":"Journal");
         heading.text=title;
         age+=dt;
-        if(pendingSign>=0 && age>=1.42f){
-            selected=pendingSign;
-            record.mask|=1<<pendingSign;
-            pendingSign=-1;
-            Save();
-        }
-        bool active=!open && age<(first?1.42f:.48f);
+        bool chapter=pendingSign>=0;
+        // Pick and See share one quiet interval and one wash of the landscape.
+        bool follow=chapter && current==(int)Sign.See && pairedEntry;
+        float pause=follow ? .08f : ChapterPause;
+        float launch=pause+InkRise+InkHold;
+        float duration=chapter?launch+JourneyFlight:(first?1.42f:.48f);
+        if(chapter){
+            float dim=follow?1:Mathf.SmoothStep(0,1,(age-.16f)/.60f);
+            bool waitsForSee=current==(int)Sign.Pick && (Mask&(1<<(int)Sign.See))==0;
+            if(!waitsForSee)dim*=1-Mathf.SmoothStep(0,1,(age-launch)/JourneyFlight);
+            SetWash(dim);
+            if(age>=duration){
+                selected=pendingSign;
+                record.mask|=1<<pendingSign;
+                pairedEntry=waitsForSee;
+                pendingSign=-1;
+                Save();
+            }
+        }else if(!pairedEntry)SetWash(0);
+        bool active=!open && age<duration;
         trace.gameObject.SetActive(active);
         if (!active) return;
-        float fade=first?Mathf.SmoothStep(0,1,(age-.76f)/.66f):age/.48f;
-        float reveal=first?Mathf.SmoothStep(0,1,age/.34f):1;
-        traceFade.alpha=(1-Mathf.SmoothStep(0,1,(fade-.72f)/.28f))*Mathf.Clamp01(age*12);
+        float fade=chapter?Mathf.SmoothStep(0,1,(age-launch)/JourneyFlight):
+            first?Mathf.SmoothStep(0,1,(age-.76f)/.66f):age/.48f;
+        float reveal=chapter?1:first?Mathf.SmoothStep(0,1,age/.34f):1;
+        float density=chapter?Mathf.SmoothStep(0,1,(age-pause)/InkRise):Mathf.Clamp01(age*12);
+        traceFade.alpha=(1-Mathf.SmoothStep(0,1,(fade-.72f)/.28f))*density;
         var canvas=tab.GetComponentInParent<Canvas>();
         var camera=canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera;
         float scale=canvas.scaleFactor;
         var screen=new Vector2(Mathf.Clamp(source.x,112*scale,Screen.width-112*scale),Mathf.Clamp(source.y+142*scale,200*scale,Screen.height-105*scale));
         RectTransformUtility.ScreenPointToLocalPointInRectangle(tab,screen,camera,out var start);
-        if(pendingSign>=0){
+        if(chapter){
             // Keep the closing signs in the gaps between the painted ridges.
             var origin=new Vector2(.5f,.72f);
             if(current==(int)Sign.Separate)origin.y=.59f;

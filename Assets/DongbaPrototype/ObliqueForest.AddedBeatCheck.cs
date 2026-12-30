@@ -370,6 +370,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             yield return shot("beat6-bird-eye"+(mr?"-mr":"-pc"));
             check((FindFirstObjectByType<MemoryScroll>().Mask&24)==arrivalSigns,"No new squirrel or bird sign before final fog scene");
             yield return EnterAddedSequence("Beat 6 Fog Cleared",check);yield return AddedWait(()=>gate.Ready,15);
+            var journal=FindFirstObjectByType<MemoryScroll>();
+            var landscape=(UnityEngine.UI.Image)SecondField(journal,"wash");
+            check((journal.Mask&24)==24 && (!landscape || !landscape.enabled),"Both signs recorded and landscape restored before exit");
             var fog=FindFirstObjectByType<FadeOutGroup>();check(fog.HasFinished,"Exit waits until actual fog sprites finish fading");
         }
         check(gate.Ready&&reelPortalHost.InLevel&&!gate.HasExited,"Completed ending restores control and waits for eastward walking");
