@@ -27,6 +27,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     yield return new WaitForSecondsRealtime(.16f);
                     var line=panel.SubtitleText.text;
                     if(line.Contains("就在林子里") || line.Contains("来这里的路上") || line.Contains("等爹的时候") || line.Contains("那些小崽")){
+                        if(line.Contains("就在林子里")){
+                            yield return SecondShot("shu-ink-source");
+                            yield return new WaitForSecondsRealtime(.38f);
+                            yield return SecondShot("shu-ink-flight");
+                        }
                         yield return new WaitForSecondsRealtime(.8f);
                         yield return SecondShot(line.Contains("就在林子里")?"shu-accuses":line.Contains("等爹的时候")?"shu-hearth":line.Contains("那些小崽")?"shu-vow":"shu-answer");
                     }
@@ -180,7 +185,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             yield return AddedWait(()=>gifts.Count>received,5);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState());
             yield return shot("shu-contact-"+received);
-            yield return new WaitForSeconds(.4f);
+            yield return new WaitForSeconds(.18f);
+            yield return shot("shu-absorb-"+received);
+            yield return new WaitForSeconds(.46f);
             Debug.Log($"Push end {actor.position} sign {rb.position}");
             check(gifts.Count==++received,"Walking left delivers memory group "+received);
             if(gifts.Count!=received)yield break;

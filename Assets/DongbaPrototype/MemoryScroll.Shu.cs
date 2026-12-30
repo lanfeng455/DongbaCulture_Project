@@ -35,8 +35,10 @@ public sealed partial class MemoryScroll {
     }
 
     // Keep the stone and grain colliders, their push sounds and the scene's original completion event.
+    const int ForestSigns=(1<<(int)Sign.Divide)|(1<<(int)Sign.See);
+    const int AnimalSigns=(1<<(int)Sign.Separate)|(1<<(int)Sign.Hear)|(1<<(int)Sign.Pick);
     internal static int Group(int mask,int lane){
-        int axe=mask&20,care=mask&11;
+        int axe=mask&ForestSigns,care=mask&AnimalSigns;
         return lane==0?(axe!=0?axe:care):(axe!=0?care:0);
     }
     internal static string Reply(int group,bool zh){
@@ -117,12 +119,17 @@ public sealed partial class MemoryScroll {
         for(int bits=Mask&31;bits!=0;bits&=bits-1)required++;
         receiver.SetShuGroupCount(required);
         receiver.ReceivedItem+=Received;
-        await Speak("Shu",(Mask&96)!=0?"那天，我就在林子里。你们做过的事，我都记得。":"那天我就在林子里。一路走来，你又看见了什么？",
-            (Mask&96)!=0?"I was there in the forest. I remember what you did.":"I was there in the forest. What else did you see on the way here?");
+        if((Mask&96)==96)
+            await Speak("Shu","那天，我就在林子里。树倒下的声音，猎物逃跑的脚步声……我都记得。","I was there in the forest. I remember the trees falling, the sound of animals running away…");
+        else if((Mask&32)!=0)
+            await Speak("Shu","那天，我就在林子里。那一声声斧响，我都记得。","I was there in the forest. I remember every blow of the axe.");
+        else if((Mask&64)!=0)
+            await Speak("Shu","那天，我就在林子里。我听见它们拼命逃跑的脚步声。","I was there in the forest. I heard the animals running for their lives.");
+        else await Speak("Shu","那天我就在林子里。一路走来，你又看见了什么？","I was there in the forest. What else did you see on the way here?");
         if(!this || !receiver)return;
         await Speak("Shu","白石，还有我给它们的金粮……它们怎么舍得给你？","A white stone, and the grain I gave them… Why would they part with it?");
         if(!this || !receiver)return;
-        lossReveal=1;
+        lossReveal=Mathf.Max(lossReveal,1.83f);
         appear=.01f;
         await Speak("Gao","来这里的路上，我也遇见了它们。","I met them on my way here, too.");
         if(!this || !receiver)return;
@@ -179,14 +186,20 @@ public sealed partial class MemoryScroll {
     void LateUpdate(){
         if(!receiver || !stage || disperse>=1)return;
         float dt=Time.deltaTime;
-        lossReveal=Mathf.Min(1,lossReveal+dt*1.45f);
+        lossReveal=Mathf.Min(3f,lossReveal+dt);
         if(appear>0)appear=Mathf.Min(1,appear+dt*1.5f);
         if(dissolving)disperse=Mathf.Min(1,disperse+dt*2);
         var target=receiver.transform.position;
         float scale=scrollCanvas.GetComponent<Canvas>().scaleFactor;
+        // Both accusations start at the same point where Shu receives the answers.
+        var hands=ShuHands(target);
         for(int i=5;i<7;i++)if(marks[i]){
-            var tip=target+Vector3.up*4.15f;
-            Place(i,tip,(i-5.5f)*112,lossReveal,Accent,scale);
+            float delay=i==6 && marks[5] ? .38f : 0;
+            float age=Mathf.Max(0,lossReveal-delay);
+            float travel=Mathf.SmoothStep(0,1,(age-.08f)/1.2f);
+            float fade=Mathf.SmoothStep(1,0,(age-1.45f)/.58f);
+            float drift=(i==5?-85f:45f)*travel;
+            Place(i,hands,drift,Mathf.Clamp01(age/.14f)*fade,Accent,scale,168f*travel+26f*(1-fade));
         }
         for(int lane=0;lane<2;lane++){
             int bits=groups[lane];
@@ -202,18 +215,14 @@ public sealed partial class MemoryScroll {
                 pos.x=Mathf.Clamp(pos.x,target.x,lanes[lane].x+.45f);
                 body.position=pos;
             }
-            int count=0;
-            for(int b=bits;b!=0;b&=b-1)count++;
-            int slot=0;
             for(int i=0;i<5;i++){
                 int bit=1<<i;
                 if((bits&bit)==0)continue;
-                float offset=(slot++-(count-1)*.5f)*92f;
                 if((delivered&bit)!=0){
                     arrival[i]=Mathf.Min(1,arrival[i]+dt*2);
                     float t=Mathf.SmoothStep(0,1,arrival[i]);
-                    var end=target+new Vector3(-4.1f,lane==0?1.68f:-.49f,0);
-                    Place(i,Vector3.Lerp(ShuHands(target),end,t),offset*t,appear,Color.Lerp(Ink,new Color(.105f,.42f,.30f),Mathf.Clamp01(1+arrival[i]*3)),scale);
+                    var inkColor=Color.Lerp(Ink,new Color(.105f,.42f,.30f),Mathf.Clamp01(1+arrival[i]*3));
+                    Place(i,hands,0,appear*(1-t),inkColor,scale);
                 }else if(ready && bit==active){
                     var home=lanes[lane];
                     float push=Mathf.InverseLerp(home.x,target.x+1.35f,body.position.x);
@@ -224,10 +233,10 @@ public sealed partial class MemoryScroll {
             }
         }
     }
-    void Place(int i,Vector3 position,float offset,float t,Color c,float scale){
+    void Place(int i,Vector3 position,float offset,float t,Color c,float scale,float rise=0){
         var p=(Vector2)stage.WorldToScreenPoint(position)/scale;
         var m=marks[i];
-        m.rectTransform.anchoredPosition=p+Vector2.right*offset;
+        m.rectTransform.anchoredPosition=p+new Vector2(offset,rise);
         // Only the row anchor follows the scene. Ink fades at its native UI size.
         c.a=t*(1-disperse);
         m.color=c;
