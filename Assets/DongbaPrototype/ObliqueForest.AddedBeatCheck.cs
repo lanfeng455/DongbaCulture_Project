@@ -141,14 +141,27 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         int received=0;
         bool reverse=Array.IndexOf(Environment.GetCommandLineArgs(),"--reverse-ink")>=0;
         int expected=0;
+        for(int round=0;round<5;round++)
         foreach(var name in reverse?new[]{"金粮","白石"}:new[]{"白石","金粮"}){
+            int pending=MemoryScroll.Group(scroll.Mask,name=="白石"?0:1)&~expected;
+            if(pending==0)continue;
+            yield return new WaitForSeconds(.15f);
             var gift=GameObject.Find(name);
-            if(!gift && gifts.RequiredCount==1)continue;
             var rb=gift==null?null:gift.GetComponentInChildren<Rigidbody>();
             check(rb!=null&&!rb.isKinematic,"Physical ink group "+name);
             if(rb==null)yield break;
             Debug.Log($"Push start {actor.position} sign {rb.position} receiver {gifts.transform.position}");
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--walk-to-ink-check")>=0){
+                if(received>0){
+                    float mid=gifts.transform.position.z;
+                    float untilMid=Time.realtimeSinceStartup+2;
+                    while(Mathf.Abs(actor.position.z-mid)>.14f && Time.realtimeSinceStartup<untilMid){
+                        InputSystem.QueueStateEvent(keyboard,new KeyboardState(actor.position.z<mid?Key.W:Key.S));
+                        yield return null;
+                    }
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                    yield return new WaitForSeconds(.15f);
+                }
                 var goal=rb.position+Vector3.right*2;
                 float end=Time.realtimeSinceStartup+5;
                 while(Time.realtimeSinceStartup<end){
@@ -169,14 +182,14 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             Debug.Log($"Push end {actor.position} sign {rb.position}");
             check(gifts.Count==++received,"Walking left delivers memory group "+received);
             if(gifts.Count!=received)yield break;
-            expected|=MemoryScroll.Group(scroll.Mask,name=="白石"?0:1);
+            expected|=pending & -pending;
             check(scroll.Delivered==expected && ShownToShu==expected,"Exact delivered mask "+expected+" actual "+scroll.Delivered);
             DialogueDisplay.Instance.CompleteCurrentLine();
             yield return new WaitForSeconds(.25f);
-            yield return shot(received==1?"memory-shu":"memory-reply");
+            yield return shot(gifts.IsCompleted?"memory-reply":"memory-step-"+received);
             yield return FinishAuthoredDialogue();
         }
-        check(gifts.IsCompleted && ShownToShu==(scroll.Mask&31),"Only delivered journey signs return home");
+        check(gifts.RequiredCount==received && gifts.IsCompleted && ShownToShu==(scroll.Mask&31),"Only delivered journey signs return home");
         yield return FinishAuthoredDialogue();
         yield return new WaitForSeconds(3.3f);
         yield return shot("shu-reunion");

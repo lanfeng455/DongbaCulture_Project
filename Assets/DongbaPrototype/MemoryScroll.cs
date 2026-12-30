@@ -62,20 +62,33 @@ public sealed partial class MemoryScroll : MonoBehaviour {
     }
 
     // Preserve the scan's soft ink edges but let the game's paper show through.
+    readonly RectInt[] inkBounds=new RectInt[7];
     Texture2D Glyph(int i) {
-        return ink[i]!=null?ink[i]:ink[i]=LoadInk(i);
+        return ink[i]!=null?ink[i]:ink[i]=LoadInk(i,out inkBounds[i]);
     }
-    internal static Texture2D LoadInk(int i) {
+    internal static Texture2D LoadInk(int i) => LoadInk(i,out _);
+    static Texture2D LoadInk(int i,out RectInt bounds) {
+        bounds=default;
         if(i>=5)return Resources.Load<Texture2D>("ApprovedArt/"+(i==5?"cut_forest_glyph":"hunt_glyph"));
         var data=Resources.Load<TextAsset>("MemoryGlyphs/"+Art[i]);
         if (data==null) { Debug.LogError("Missing memory glyph "+Art[i]); return null; }
         var t=new Texture2D(2,2,TextureFormat.RGBA32,false);
         t.LoadImage(data.bytes);
         var pixels=t.GetPixels32();
+        int w=t.width,h=t.height,left=w,right=-1,bottom=h,top=-1;
         for (int j=0;j<pixels.Length;j++) {
             var p=pixels[j];
             pixels[j]=new Color32(255,255,255,(byte)((255-p.r)*p.a/255));
+            if(pixels[j].a<64)continue;
+            int x=j%w,y=j/w;
+            left=Mathf.Min(left,x);right=Mathf.Max(right,x);
+            bottom=Mathf.Min(bottom,y);top=Mathf.Max(top,y);
         }
+        if(right>=left){
+            // Leave two texels around the strokes for antialiased edges.
+            left=Mathf.Max(0,left-2); bottom=Mathf.Max(0,bottom-2);
+            bounds=new RectInt(left,bottom,Mathf.Min(w,right+3)-left,Mathf.Min(h,top+3)-bottom);
+        }else bounds=new RectInt(0,0,w,h);
         t.SetPixels32(pixels);
         t.wrapMode=TextureWrapMode.Clamp;
         t.Apply(false,true);

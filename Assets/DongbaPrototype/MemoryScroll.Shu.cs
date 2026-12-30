@@ -10,11 +10,11 @@ public sealed partial class MemoryScroll {
     public bool HasSigns => Mask!=0;
     RectTransform scrollCanvas;
     PushCollector receiver;
-    GameObject whiteStone;
+    readonly GameObject[] carriers=new GameObject[2];
     bool answering;
-    readonly float[] arrival=new float[2];
-    const float InkHeight=1.48f;
-    readonly Vector3[] contact=new Vector3[2];
+    readonly float[] arrival=new float[5];
+    const float InkHeight=1.88f;
+    readonly Vector3[] contact=new Vector3[5];
     internal int Delivered=>delivered;
     readonly Rigidbody[] stones=new Rigidbody[2];
     readonly int[] groups=new int[2];
@@ -39,8 +39,6 @@ public sealed partial class MemoryScroll {
         return lane==0?(axe!=0?axe:care):(axe!=0?care:0);
     }
     internal static string Reply(int group,bool zh){
-        if((group&20)==20)return zh?"还是那把斧头……这一次，你却用它分开了一颗板栗。":"The very same axe… This time you used it to split a chestnut.";
-        if((group&11)==11)return zh?"你解开了两条蛇，又帮松鼠拾了松子。难怪它们愿意帮你。":"You freed the snakes and gathered nuts for the squirrel. No wonder they helped you.";
         if((group&4)!=0)return zh?"还是那把斧头。这回，你把一颗板栗分给了黑熊和白猪。":"The same axe. This time you split a chestnut for the bear and the boar.";
         if((group&1)!=0)return zh?"那两条蛇缠得那么紧，你还肯停下来，替它们解开。":"Those two snakes were tangled tight. You stopped to set them free.";
         if((group&8)!=0)return zh?"松鼠跟我说，你把散落的松子都拾了回来。":"The squirrel told me you gathered the fallen nuts.";
@@ -65,7 +63,7 @@ public sealed partial class MemoryScroll {
         stage=Camera.main;
         if(!stones[0] || !stones[1] || !stage || !gate.Offerings)return;
         receiver=gate.Offerings;
-        whiteStone=stone;
+        carriers[0]=stone;carriers[1]=grain;
         DialogueDisplay.Instance?.HideDialogue();
         Presenting=true;
         var target=receiver.transform.position;
@@ -86,7 +84,15 @@ public sealed partial class MemoryScroll {
             var image=marks[i]=Brush(scrollCanvas,0,0);
             image.name="Witness "+Chinese[i];
             image.rectTransform.anchorMin=image.rectTransform.anchorMax=Vector2.zero;
-            Fit(image,Glyph(i),i>=5?95:66,i>=5?83:62);
+            var glyph=Glyph(i);
+            if(i>=5)Fit(image,glyph,95,83);
+            else if(glyph){
+                var b=inkBounds[i];
+                image.texture=glyph;
+                image.uvRect=new UnityEngine.Rect((float)b.x/glyph.width,(float)b.y/glyph.height,
+                    (float)b.width/glyph.width,(float)b.height/glyph.height);
+                image.rectTransform.sizeDelta=new Vector2(Mathf.Min(76f,56f*b.width/b.height),56f);
+            }
             image.color=Color.clear;
         }
         if((Mask&31)==0){
@@ -106,7 +112,9 @@ public sealed partial class MemoryScroll {
             b.position=lanes[i];
             if(groups[i]==0)grain.SetActive(false);
         }
-        receiver.SetShuGroupCount(groups[1]==0?1:2);
+        int required=0;
+        for(int bits=Mask&31;bits!=0;bits&=bits-1)required++;
+        receiver.SetShuGroupCount(required);
         receiver.ReceivedItem+=Received;
         await Speak("Shu",(Mask&96)!=0?"那天，我就在林子里。你们做过的事，我都记得。":"那天我就在林子里。一路走来，你又看见了什么？",
             (Mask&96)!=0?"I was there in the forest. I remember what you did.":"I was there in the forest. What else did you see on the way here?");
@@ -122,19 +130,34 @@ public sealed partial class MemoryScroll {
     }
 
     void Received(GameObject item){
-        int lane=item==whiteStone?0:1;
-        int group=groups[lane];
-        contact[lane]=stones[lane].position+Vector3.up*InkHeight;
+        int lane=item==carriers[0]?0:1;
+        int remaining=groups[lane]&~delivered;
+        if(remaining==0)return;
+        int group=remaining & -remaining;
+        int sign=0;
+        while((1<<sign)!=group)sign++;
+        contact[sign]=stones[lane].position+Vector3.up*InkHeight;
         delivered|=group;
         var forest=FindFirstObjectByType<ObliqueForest>(FindObjectsInactive.Include);
         if(forest!=null)forest.ShownToShu=delivered;
-        if(!receiver.IsCompleted)_=Respond(group);
+        if(!receiver.IsCompleted)_=Respond(group,lane);
         else lastGroup=group;
     }
     int lastGroup;
-    async Awaitable Respond(int group){
+    async Awaitable Respond(int group,int lane){
         answering=Presenting=true;
-        try{await Speak("Shu",Reply(group,true),Reply(group,false));}
+        try{
+            await Speak("Shu",Reply(group,true),Reply(group,false));
+            await Awaitable.NextFrameAsync();
+            if(!this || !receiver || receiver.IsCompleted || (groups[lane]&~delivered)==0)return;
+            var carrier=carriers[lane];
+            var body=stones[lane];
+            receiver.RearmShuSign(carrier);
+            carrier.SetActive(true);
+            body.position=lanes[lane];
+            body.linearVelocity=Vector3.zero;
+            body.angularVelocity=Vector3.zero;
+        }
         finally{if(this)answering=Presenting=false;}
     }
     internal async Awaitable Conclude(){
@@ -167,31 +190,32 @@ public sealed partial class MemoryScroll {
         for(int lane=0;lane<2;lane++){
             int bits=groups[lane];
             if(bits==0)continue;
-            bool received=(delivered&bits)!=0;
+
+            int pending=bits&~delivered;
+            int active=pending & -pending;
             var body=stones[lane];
-            if(!body)continue;
-            var pos=body.position;
-            if(!received && !body.isKinematic){
-                // A shallow track keeps a sideways push from wedging a sign behind the fire.
-                var home=lanes[lane];
-                pos.z=home.z;
-                pos.x=Mathf.Clamp(pos.x,target.x,home.x+.45f);
+            bool ready=active!=0 && carriers[lane].activeInHierarchy;
+            if(ready && !body.isKinematic){
+                var pos=body.position;
+                pos.z=lanes[lane].z;
+                pos.x=Mathf.Clamp(pos.x,target.x,lanes[lane].x+.45f);
                 body.position=pos;
             }
-            if(received){
-                arrival[lane]=Mathf.Min(1,arrival[lane]+dt*2);
-                float t=Mathf.SmoothStep(0,1,arrival[lane]);
-                pos=Vector3.Lerp(contact[lane],target+new Vector3(-3.48f,lane==0?1.68f:-.49f,0),t);
-            }
-            else pos+=Vector3.up*InkHeight;
             int count=0;
-            for(int i=0;i<5;i++)if((bits&(1<<i))!=0)count++;
-            int n=0;
-            for(int i=0;i<5;i++)if((bits&(1<<i))!=0 && marks[i]){
-                float settled=received?Mathf.SmoothStep(0,1,arrival[lane]):0;
-                const float spacing=76f;
-                float offset=(n++-(count-1)*.5f)*spacing;
-                Place(i,pos,offset,appear,Color.Lerp(Ink,new Color(.105f,.42f,.30f),settled),scale);
+            for(int b=bits;b!=0;b&=b-1)count++;
+            int slot=0;
+            for(int i=0;i<5;i++){
+                int bit=1<<i;
+                if((bits&bit)==0)continue;
+                float offset=(slot++-(count-1)*.5f)*92f;
+                if((delivered&bit)!=0){
+                    arrival[i]=Mathf.Min(1,arrival[i]+dt*2);
+                    float t=Mathf.SmoothStep(0,1,arrival[i]);
+                    var end=target+new Vector3(-4.1f,lane==0?1.68f:-.49f,0);
+                    Place(i,Vector3.Lerp(contact[i],end,t),offset*t,appear,Color.Lerp(Ink,new Color(.105f,.42f,.30f),t),scale);
+                }else if(ready && bit==active){
+                    Place(i,body.position+Vector3.up*InkHeight,0,appear,Ink,scale);
+                }
             }
         }
     }
