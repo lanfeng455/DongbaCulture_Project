@@ -98,14 +98,19 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             }
             if(elapsed<pause+.58f)continue;
             SecondAssert(ink.alpha>.98f && wash && wash.enabled && !wash.raycastTarget &&
-                wash.color.a>.18f && wash.color.a<.25f,"Full ink against softened scene "+(MemoryScroll.Sign)id);
+                wash.color.a>.89f && wash.color.a<.94f,"Full ink against softened scene "+(MemoryScroll.Sign)id);
             var trace=(RectTransform)SecondField(book,"trace");
+            var center=RectTransformUtility.WorldToScreenPoint(null,trace.position);
+            var task=wash.transform.parent.Find("Current objective").GetComponent<CanvasGroup>();
+            SecondAssert(Vector2.Distance(center,new Vector2(Screen.width*.5f,Screen.height*.5f))<2 &&
+                Mathf.Abs(trace.localScale.x-1.6f)<.01f && (!task.gameObject.activeSelf || task.alpha<.01f),
+                "Centered full-size sign with quiet objective "+(MemoryScroll.Sign)id);
             SecondAssert(trace.gameObject.activeInHierarchy && book.Mask==96+(1<<id)-1,
                 "Visible before journal entry "+(MemoryScroll.Sign)id);
             yield return SecondShot("journal-"+(MemoryScroll.Sign)id);
             if(id==1){
-                while(book && (int)SecondField(book,"pendingSign")==id && (float)SecondField(book,"age")<1.63f)yield return null;
-                SecondAssert(book && wash && wash.color.a<.15f && ink.alpha>0,"Fox scene returns during flight");
+                while(book && (int)SecondField(book,"pendingSign")==id && (float)SecondField(book,"age")<1.94f)yield return null;
+                SecondAssert(book && wash && wash.color.a<.32f && ink.alpha>0 && trace.localScale.x<1f,"Fox scene returns during flight");
                 yield return SecondShot("fox-return");
             }
             capturedJournalEntries=++id;

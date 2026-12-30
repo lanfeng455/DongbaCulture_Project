@@ -141,6 +141,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
 
         ResolveObjective(out string numeral, out string chapterTag, out string title, out string detail);
         card.UpdateContent(visible && (!dialoguePaper || gameObject.scene.name!=NativeBeatExit.ShuScene) && !string.IsNullOrEmpty(title), numeral, chapterTag, title, detail, allowTabKey: !MRPuzzleInput.Active);
+        if(card.Panel.gameObject.activeSelf)card.Fade.alpha*=1f-memories.LandscapeFade;
 
         bool showRiverHint = visible && player != null && player.isActiveAndEnabled &&
                              !player.CinematicActive && !player.IsJumping && player.NearBlockingRiver &&

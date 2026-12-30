@@ -35,9 +35,28 @@ public sealed partial class MemoryScroll : MonoBehaviour {
 
     int pendingSign=-1;
     Image wash;
+    Sprite tint;
+    internal float LandscapeFade {get; private set;}
+    // Lift the ink most where the player and the central glyph overlap.
+    static Sprite LandscapeTint(){
+        const int n=128;
+        var tex=new Texture2D(n,n,TextureFormat.RGBA32,false);
+        tex.wrapMode=TextureWrapMode.Clamp;
+        var pixels=new Color32[n*n];
+        for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+            float dx=((x+.5f)/n-.5f)*1.78f, dy=(y+.5f)/n-.5f;
+            float r=Mathf.Sqrt(dx*dx+dy*dy);
+            float opacity=Mathf.SmoothStep(1,.49f,(r-.08f)/.37f);
+            pixels[y*n+x]=new Color32(255,255,255,(byte)(255*opacity));
+        }
+        tex.SetPixels32(pixels);
+        tex.Apply(false,true);
+        return Sprite.Create(tex,new UnityEngine.Rect(0,0,n,n),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+    }
     bool pairedEntry;
-    const float ChapterPause=.45f, InkRise=.52f, InkHold=.29f, JourneyFlight=.69f;
+    const float ChapterPause=.45f, InkRise=.52f, InkHold=.50f, JourneyFlight=.69f;
     void SetWash(float strength){
+        LandscapeFade=strength;
         if(strength<=0){
             if(wash)wash.enabled=false;
             return;
@@ -51,9 +70,10 @@ public sealed partial class MemoryScroll : MonoBehaviour {
             rect.offsetMin=rect.offsetMax=Vector2.zero;
             wash=rect.gameObject.AddComponent<Image>();
             wash.raycastTarget=false;
+            wash.sprite=tint=LandscapeTint();
         }
         wash.enabled=true;
-        wash.color=new Color(.964f,.925f,.831f,.21f*strength);
+        wash.color=new Color(.964f,.925f,.831f,.91f*strength);
     }
     internal static bool FinishChapter(Component sender,Sign sign){
         var scene=sender.gameObject.scene;
@@ -130,6 +150,7 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         return t;
     }
     void OnDestroy() {
+        if(tint){Destroy(tint.texture);Destroy(tint);}
         CloseBook();
         if(sheet!=null)Destroy(sheet.gameObject);
         for(int i=0;i<5;i++)if(ink[i]!=null)Destroy(ink[i]);
@@ -226,18 +247,15 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         var screen=new Vector2(Mathf.Clamp(source.x,112*scale,Screen.width-112*scale),Mathf.Clamp(source.y+142*scale,200*scale,Screen.height-105*scale));
         RectTransformUtility.ScreenPointToLocalPointInRectangle(tab,screen,camera,out var start);
         if(chapter){
-            // Keep the closing signs in the gaps between the painted ridges.
-            var origin=new Vector2(.5f,.72f);
-            if(current==(int)Sign.Separate)origin.y=.59f;
-            if(current==(int)Sign.Pick || current==(int)Sign.See)origin=new Vector2(.61f,.67f);
-            var position=Vector2.Scale(origin,new Vector2(Screen.width,Screen.height));
+            var position=new Vector2(Screen.width*.5f,Screen.height*.5f);
             RectTransformUtility.ScreenPointToLocalPointInRectangle(tab,position,camera,out start);
         }else if(start.x<480 && start.y>-143){
             start.y=-78;
             start.x=Mathf.Max(start.x,205);
         }
         trace.anchoredPosition=Vector2.Lerp(start,new Vector2(29.5f,-25.5f),fade)+Vector2.up*(Mathf.Sin(fade*Mathf.PI)*45);
-        trace.localScale=Vector3.one*(first?1-.74f*fade:.55f);
+        float scaleAtRest=chapter?Mathf.Lerp(1.12f,1.6f,density):1f;
+        trace.localScale=Vector3.one*(first?Mathf.Lerp(scaleAtRest,.26f,fade):.55f);
         var glyph=Glyph(current);
         Fit(underprint,glyph,128,79);
         underprint.color=new Color(Accent.r,Accent.g,Accent.b,.23f*(1-reveal));
