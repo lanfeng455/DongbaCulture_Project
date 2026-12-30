@@ -79,13 +79,13 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "You remember just the one? Ninety deer. Seventy bears and boars. And flock after flock of pheasants..."
-    chineseContent: "\u4F60\u53EA\u8BB0\u5F97\u90A3\u4E00\u5934\uFF1F\u4E5D\u5341\u53EA\u9E82\u5B50\u548C\u7350\u5B50\uFF0C\u4E03\u5341\u53EA\u718A\u548C\u91CE\u732A\u3002\u8FD8\u6709\u90A3\u4E00\u7FA4\u7FA4\u7684\u91CE\u9E21\u2026\u2026"
+    content: "Just that one? Over the years, you and your father have taken ninety deer and seventy bears and boars."
+    chineseContent: "\u5C31\u90A3\u4E00\u5934\uFF1F\u8FD9\u4E9B\u5E74\uFF0C\u4F60\u4EEC\u7236\u5B50\u730E\u4E86\u4E5D\u5341\u53EA\u9E82\u5B50\u548C\u7350\u5B50\uFF0C\u4E03\u5341\u53EA\u718A\u548C\u91CE\u732A\u3002"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "And your share will settle all that?"
-    chineseContent: "\u7B97\u4E0A\u4F60\uFF0C\u5C31\u8FD8\u5F97\u6E05\u4E86\uFF1F"
+    content: "And flock after flock of pheasants. All those trees you felled. Could the two of you ever repay that debt?"
+    chineseContent: "\u8FD8\u6709\u90A3\u4E00\u7FA4\u7FA4\u91CE\u9E21\uFF0C\u4E00\u68F5\u68F5\u5012\u4E0B\u7684\u6811\u3002\u7B97\u4E0A\u4F60\uFF0C\u5C31\u8FD8\u5F97\u6E05\u4E86\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Gao
@@ -99,13 +99,13 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "But when the bear and the boar heard I was coming to see you, they insisted I bring this golden grain."
-    chineseContent: "\u53EF\u5C71\u91CC\u7684\u9ED1\u718A\u548C\u767D\u732A\uFF0C\u542C\u8BF4\u6211\u8981\u6765\u627E\u4F60\uFF0C\u975E\u53EB\u6211\u5E26\u4E0A\u8FD9\u91D1\u7CAE\u3002"
+    content: "The white boar sent you this golden grain. He told me to be sure you knew it came from him."
+    chineseContent: "\u767D\u732A\u6258\u6211\u628A\u8FD9\u91D1\u7CAE\u5E26\u7ED9\u4F60\u3002\u5B83\u7279\u610F\u5631\u5490\u6211\uFF0C\u4E00\u5B9A\u8981\u8BF4\u662F\u5B83\u7ED9\u7684\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "And look. I brought this white stone too."
-    chineseContent: "\u8FD8\u6709\u8FD9\u5757\u767D\u77F3\u3002\u4F60\u770B\u770B\u3002"
+    content: "And this white stone… the two snakes gave it to me."
+    chineseContent: "\u8FD8\u6709\u8FD9\u5757\u767D\u77F3\u2026\u2026\u662F\u90A3\u4E24\u6761\u86C7\u7ED9\u6211\u7684\u3002"
     note: 
     manualContinue: 1
   - speaker: Shu
@@ -129,18 +129,18 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "Gaolequ, you offered to pay your share. Will you stay here in your father's place?"
-    chineseContent: "\u9AD8\u52D2\u8DA3\uFF0C\u4F60\u65B9\u624D\u8BF4\uFF0C\u7B97\u4E0A\u4F60\u3002\u90A3\u4F60\u7559\u4E0B\uFF0C\u8BA9\u4F60\u7239\u8D70\uFF0C\u6210\u5417\uFF1F"
+    content: "Gaolequ, you said you owed me your share. What if only one of you could go home?"
+    chineseContent: "\u9AD8\u52D2\u8DA3\uFF0C\u4F60\u65B9\u624D\u8BF4\uFF0C\u4E5F\u5F97\u7B97\u4E0A\u4F60\u3002\u8981\u662F\u6211\u53EA\u653E\u4E00\u4E2A\u4EBA\u56DE\u53BB\u5462\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "Yes. I'll stay. Just let him down first."
-    chineseContent: "\u6210\u3002\u6211\u7559\u4E0B\u3002\u4F60\u5148\u653E\u4ED6\u4E0B\u6765\u3002"
+    content: "Let Dad go. I'll stay. Please, let him down first."
+    chineseContent: "\u8BA9\u7239\u56DE\u53BB\u3002\u6211\u7559\u4E0B\u3002\u4F60\u5148\u653E\u4ED6\u4E0B\u6765\u3002"
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "...Untie him. It's a long way home. He'll need someone to walk with him."
-    chineseContent: "\u2026\u2026\u89E3\u5F00\u5427\u3002\u5C71\u8DEF\u90A3\u4E48\u8FDC\uFF0C\u603B\u5F97\u6709\u4EBA\u966A\u4ED6\u56DE\u53BB\u3002"
+    content: "…If you stay, who will look after those little ones? Untie your father. Take him home."
+    chineseContent: "\u2026\u2026\u4F60\u7559\u4E0B\u4E86\uFF0C\u8C01\u53BB\u7167\u770B\u90A3\u4E9B\u5C0F\u5D3D\uFF1F\u7ED9\u4F60\u7239\u677E\u7ED1\u5427\u3002\u5E26\u4ED6\u56DE\u5BB6\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao
@@ -154,8 +154,8 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Egaole
-    content: "I'm all right. How's home? Any new lambs?"
-    chineseContent: "\u7AD9\u5F97\u7A33\u3002\u5BB6\u91CC\u5462\uFF1F\u7F8A\u5708\u91CC\u6DFB\u5C0F\u7F8A\u4E86\u6CA1\uFF1F"
+    content: "Give me a moment… I can barely feel the ground. How's home? Any new lambs?"
+    chineseContent: "\u7B49\u7239\u7F13\u4E00\u7F13\u2026\u2026\u811A\u5E95\u4E0B\u8F7B\u98D8\u98D8\u7684\u3002\u5BB6\u91CC\u5462\uFF1F\u7F8A\u5708\u91CC\u6DFB\u5C0F\u7F8A\u4E86\u6CA1\uFF1F"
     note: 
     manualContinue: 1
   - speaker: Gao
@@ -174,8 +174,8 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Egaole
-    content: "I can walk, son. You go on ahead. I'll follow."
-    chineseContent: "\u4E0D\u7528\u6276\u3002\u4F60\u8D70\u524D\u5934\uFF0C\u7239\u8DDF\u7740\u4F60\u3002"
+    content: "Go on ahead, son. Slowly now. Let me follow in your footsteps."
+    chineseContent: "\u513F\u554A\uFF0C\u4F60\u8D70\u524D\u5934\u3002\u6162\u4E9B\uFF0C\u8BA9\u7239\u8DDF\u7740\u4F60\u7684\u811A\u5370\u8D70\u3002"
     note: 
     manualContinue: 1
   - speaker: Gao

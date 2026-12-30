@@ -26,6 +26,10 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     panel.CompleteCurrentLine();
                     yield return new WaitForSecondsRealtime(.16f);
                     var line=panel.SubtitleText.text;
+                    string beat=line.Contains("这些年")?"years":line.Contains("只放一个人")?"choice":
+                        line.Contains("谁去照看")?"release":line.Contains("脚底下轻飘飘")?"unsteady":
+                        line.Contains("跟着你的脚印")?"footsteps":line.Contains("魂散在山里")?"soul":null;
+                    if(beat!=null)yield return SecondShot("story-"+beat);
                     if(line.Contains("就在林子里") || line.Contains("来这里的路上") || line.Contains("等爹的时候") || line.Contains("那些小崽")){
                         if(line.Contains("就在林子里")){
                             yield return SecondShot("shu-ink-source");

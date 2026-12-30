@@ -12,26 +12,26 @@ Index,Speaker,Content,ChineseContent,Note,Manual
 10,Gao,@向左看,,,,,
 11,Gao,"You're Shu? My father and I hunted that boar together.",你就是署？那头野猪，是我跟爹一起猎的。,,1
 12,Gao,"If you mean to settle accounts, I owe you my share.",要算这笔账，也得算上我。,,1
-13,Shu,"You remember just the one? Ninety deer. Seventy bears and boars. And flock after flock of pheasants...",你只记得那一头？九十只麂子和獐子，七十只熊和野猪。还有那一群群的野鸡……,,1
-14,Shu,"And your share will settle all that?",算上你，就还得清了？,,1
+13,Shu,"Just that one? Over the years, you and your father have taken ninety deer and seventy bears and boars.",就那一头？这些年，你们父子猎了九十只麂子和獐子，七十只熊和野猪。,,1
+14,Shu,"And flock after flock of pheasants. All those trees you felled. Could the two of you ever repay that debt?",还有那一群群野鸡，一棵棵倒下的树。算上你，就还得清了？,,1
 15,Gao,@向右看,,,,,
 16,Gao,"...No.",……还不清。,,1
-17,Gao,"But when the bear and the boar heard I was coming to see you, they insisted I bring this golden grain.",可山里的黑熊和白猪，听说我要来找你，非叫我带上这金粮。,,1
-18,Gao,"And look. I brought this white stone too.",还有这块白石。你看看。,,1
+17,Gao,"The white boar sent you this golden grain. He told me to be sure you knew it came from him.",白猪托我把这金粮带给你。它特意嘱咐我，一定要说是它给的。,,1
+18,Gao,"And this white stone… the two snakes gave it to me.",还有这块白石……是那两条蛇给我的。,,1
 19,Shu,...,……,,1
 20,Shu,"A white stone... And the very grain I gave them. What made them part with it?",白石……这金粮，还是我亲手赐下的。它们怎么舍得给你？,,1
 21,Gao,"I just split a chestnut between them. They both had hungry little ones.",我就帮它们分了颗板栗。两家的崽都饿着呢。,,1
 22,Shu,"One chestnut... And here they are, pleading your case with my own grain.",一颗板栗……它们倒肯拿我的金粮来替你求情。,,1
-23,Shu,"Gaolequ, you offered to pay your share. Will you stay here in your father's place?",高勒趣，你方才说，算上你。那你留下，让你爹走，成吗？,,1
-24,Gao,"Yes. I'll stay. Just let him down first.",成。我留下。你先放他下来。,,1
-25,Shu,"...Untie him. It's a long way home. He'll need someone to walk with him.",……解开吧。山路那么远，总得有人陪他回去。,,1
+23,Shu,"Gaolequ, you said you owed me your share. What if only one of you could go home?",高勒趣，你方才说，也得算上你。要是我只放一个人回去呢？,,1
+24,Gao,"Let Dad go. I'll stay. Please, let him down first.",让爹回去。我留下。你先放他下来。,,1
+25,Shu,"…If you stay, who will look after those little ones? Untie your father. Take him home.",……你留下了，谁去照看那些小崽？给你爹松绑吧。带他回家。,,1
 26,Gao,"...Thank you.",……多谢。,,1
 27,Gao,"Steady on your feet, Dad?",爹，站得稳吗？,,1
-28,Egaole,"I'm all right. How's home? Any new lambs?",站得稳。家里呢？羊圈里添小羊了没？,,1
+28,Egaole,"Give me a moment… I can barely feel the ground. How's home? Any new lambs?",等爹缓一缓……脚底下轻飘飘的。家里呢？羊圈里添小羊了没？,,1
 29,Gao,"Not one. No chicks either. And the turnips... they've all rotted in the ground.",一只也没添。鸡也没孵出小鸡来。地里的蔓菁……全烂了。,,1
 30,Egaole,"Even the turnips...",连蔓菁也……,,1
 31,Gao,"We'll sow more when we get home. Here, Dad. Take my arm.",回去咱们再种。来，爹，我扶你。,,1
-32,Egaole,"I can walk, son. You go on ahead. I'll follow.",不用扶。你走前头，爹跟着你。,,1
+32,Egaole,"Go on ahead, son. Slowly now. Let me follow in your footsteps.",儿啊，你走前头。慢些，让爹跟着你的脚印走。,,1
 33,Gao,@等待0.5秒,,,,,
 34,Gao,@移动到35.9,,,,,
 35,Gao,@向右看,,,,,
