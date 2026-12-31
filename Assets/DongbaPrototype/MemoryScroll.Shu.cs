@@ -110,10 +110,19 @@ public sealed partial class MemoryScroll {
             body.constraints|=RigidbodyConstraints.FreezePositionZ;
             // One straight contact face per lane. Rounded gift colliders previously let the player slide past the ink.
             foreach(var old in body.GetComponentsInChildren<Collider>())if(!old.isTrigger)old.enabled=false;
-            var box=body.gameObject.AddComponent<BoxCollider>();
-            var s=body.transform.lossyScale;
-            box.center=new Vector3(0,.8f/Mathf.Abs(s.y),0);
-            box.size=new Vector3(1.25f/Mathf.Abs(s.x),1.6f/Mathf.Abs(s.y),1.6f/Mathf.Abs(s.z));
+            // As in DioramaObstacle, separate the ground contact from the tilted artwork.
+            var anchor=new GameObject("Shu push face").transform;
+            anchor.gameObject.layer=body.gameObject.layer;
+            anchor.SetParent(body.transform,false);
+            anchor.rotation=Quaternion.identity;
+            faces[i]=anchor.gameObject.AddComponent<BoxCollider>();
+            var sprite=feedback?feedback.GetComponent<SpriteRenderer>():null;
+            if(!sprite)sprite=body.GetComponentInChildren<SpriteRenderer>();
+            if(sprite && sprite.sprite){
+                var bounds=sprite.bounds;
+                var size=stage.WorldToScreenPoint(bounds.max)-stage.WorldToScreenPoint(bounds.min);
+                FitFace(i,new Vector2(Mathf.Abs(size.x),Mathf.Abs(size.y)),Mathf.Clamp(bounds.center.x-body.transform.position.x,-.3f,.3f));
+            }else FitFace(i,new Vector2(52,40));
             body.isKinematic=true;
             groups[i]=Group(Mask,i);
         }
@@ -160,11 +169,41 @@ public sealed partial class MemoryScroll {
         }
         answering=Presenting=false;
     }
+    readonly BoxCollider[] faces=new BoxCollider[2];
+    // Use the artwork width like the chestnut puzzle. The ink is canvas-sized,
+    // so its footprint must be projected onto the ground, not inherited from the gift.
+    readonly Vector2[] giftPixels=new Vector2[2];
+    readonly float[] giftOffsets=new float[2];
+    void FitFace(int lane,Vector2 pixels,float offsetX=0){
+        var box=faces[lane];
+        var p=stones[lane].position;
+        var origin=stage.WorldToScreenPoint(p);
+        float dx=Mathf.Abs(stage.WorldToScreenPoint(p+Vector3.right).x-origin.x);
+        float dz=Mathf.Abs(stage.WorldToScreenPoint(p+Vector3.forward).y-origin.y);
+        float width=Mathf.Clamp(pixels.x/Mathf.Max(dx,1),.55f,1.75f);
+        float depth=Mathf.Clamp(pixels.y/Mathf.Max(dz,1)*.76f,.68f,1.32f);
+        // Parent artwork can keep swaying and scaling after the exchange starts.
+        if(Offering){giftPixels[lane]=pixels;giftOffsets[lane]=offsetX;}
+        if(Quaternion.Angle(box.transform.rotation,Quaternion.identity)>.01f)
+            box.transform.rotation=Quaternion.identity;
+        var s=box.transform.lossyScale;
+        var center=box.transform.InverseTransformVector(new Vector3(offsetX,.8f,0));
+        var size=new Vector3(width/Mathf.Abs(s.x),1.6f/Mathf.Abs(s.y),depth/Mathf.Abs(s.z));
+        if((box.center-center).sqrMagnitude>1e-8f)box.center=center;
+        if((box.size-size).sqrMagnitude>1e-8f)box.size=size;
+    }
+    void FitInk(int lane,int sign,float scale){
+        FitFace(lane,marks[sign].rectTransform.rect.size*scale);
+    }
     void ResetSign(int lane){
         var carrier=carriers[lane];
         var body=stones[lane];
         receiver.RearmShuSign(carrier);
         body.transform.position=lanes[lane];
+        int pending=groups[lane]&~delivered;
+        int sign=0;
+        while(sign<5 && (pending&(1<<sign))==0)sign++;
+        if(sign<5)FitInk(lane,sign,scrollCanvas.GetComponent<Canvas>().scaleFactor);
         carrier.SetActive(true);
         body.position=lanes[lane];
         lastX[lane]=lanes[lane].x;
@@ -255,7 +294,10 @@ public sealed partial class MemoryScroll {
                 if(lastX[lane]-pos.x>.0001f)pushedUntil[lane]=Time.time+.14f;
                 lastX[lane]=pos.x;
             }
-            if(Offering)continue;
+            if(Offering){
+                if(ready)FitFace(lane,giftPixels[lane],giftOffsets[lane]);
+                continue;
+            }
             for(int i=0;i<5;i++){
                 int bit=1<<i;
                 if((bits&bit)==0)continue;
@@ -265,6 +307,7 @@ public sealed partial class MemoryScroll {
                     var inkColor=new Color(.105f,.42f,.30f);
                     Place(i,Vector3.Lerp(touch[i],hands,Mathf.Clamp01(1+arrival[i]*3.125f)),0,appear*(1-t),inkColor,scale);
                 }else if(ready && bit==active){
+                    FitInk(lane,i,scale);
                     var position=body.position+Vector3.up*InkHeight;
                     bool pushing=Time.time<pushedUntil[lane];
                     Place(i,position,0,appear,pushing?PushInk:Ink,scale);

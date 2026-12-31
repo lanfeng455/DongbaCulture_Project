@@ -213,7 +213,15 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 while((pending&(1<<waiting))==0)waiting++;
                 check(scroll.RestingInk(waiting),"Ink is black before pushing "+waiting);
             }
+            var face=Array.Find(rb.GetComponentsInChildren<BoxCollider>(),b=>b.enabled&&!b.isTrigger);
+            check(face && Array.FindAll(rb.GetComponentsInChildren<Collider>(),c=>c.enabled&&!c.isTrigger).Length==1,"One push face "+received);
+            check(face && Mathf.Abs(face.bounds.center.z-rb.position.z)<.025f && face.bounds.size.z<=1.34f && Mathf.Abs(face.bounds.center.x-rb.position.x)<.05f,"Upright and aligned with lane "+received);
+            if(face)Debug.Log($"Footprint {received} {face.bounds.size} center {face.bounds.center} player {actor.position}");
             yield return shot("aim-"+received);
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--angled-ink")>=0){
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.A,received%2==0?Key.S:Key.W));
+                yield return new WaitForSeconds(.09f);
+            }
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.A));
             if(round>=0){
                 int id=0;
