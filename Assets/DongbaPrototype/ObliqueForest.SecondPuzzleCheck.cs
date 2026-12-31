@@ -425,6 +425,19 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         PutBody(rb,new Vector3(55,0,-8));yield return new WaitForSeconds(.7f);
         SecondAssert(Vector4.Distance(pushedGlyph.color,idleColour)<.08f,"Chestnut restores its own ink after pushing stops");
         var beasts=(IList)SecondField(puzzle,"m_beasts");
+        foreach(var animal in beasts){
+            var adult=(Transform)SecondField(animal,"Root");
+            float side=adult.name.Contains("野猪")?1:-1;
+            var home=(Vector3)SecondField(animal,"Home");
+            SecondAssert(home.z*side>0 && ((Vector3)SecondField(animal,"Anchor")).z*side>0 &&
+                (((Vector3)SecondField(animal,"SideSpot")).z-home.z)*side>0,"Home, bump and retreat match white high / black low "+adult.name);
+            int cubs=0;
+            foreach(Transform sibling in adult.parent){
+                if(!sibling.name.StartsWith(adult.name+"小弟"))continue;
+                if(sibling.position.z*side>0)cubs++;
+            }
+            SecondAssert(cubs==(side>0?6:4),"Whole family on correct side "+adult.name);
+        }
         for(int i=0;i<halves.Count;i++){
             var half=halves[i];
             var target=beasts[1-i];var targetZone=(Beat4TriggerZone)SecondField(target,"Zone");var sphere=targetZone.GetComponent<SphereCollider>();
@@ -432,6 +445,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             foodBody.position=targetZone.transform.TransformPoint(sphere.center);foodBody.linearVelocity=Vector3.zero;Physics.SyncTransforms();yield return new WaitForFixedUpdate();yield return new WaitForSeconds(.25f);
             SecondAssert((bool)SecondField(target,"HasFood"),"Either chestnut half feeds the opposite beast");
             SecondAssert(!root.GetComponent<PushableRock>().IsPushHighlighted,"Delivered food stops being highlighted as a pushable object");
+            SecondAssert(puzzle.FedBeastCount==i+1 && foodBody.isKinematic && (Transform)SecondField(target,"CarriedRoot")==root,"One serving per family, food follows its recipient");
             SecondAssert(display.IsPlaying,"Feeding starts the authored acknowledgement dialogue");
             display.CompleteCurrentLine();yield return SecondAdvance(keyboard,.2f);display.CompleteCurrentLine();yield return null;
             SecondAssert(display.SubtitleText.text.Contains(i==0?"够撑一阵子了。算我欠你个人情。":"够了。你小子，心肠不坏。"),"Correct beast responds to receiving chestnut");

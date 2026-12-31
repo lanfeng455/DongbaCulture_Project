@@ -303,9 +303,21 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             var whiteSlot=(Beat4TriggerZone)SecondField(puzzle,"m_whiteSlot");var blackSlot=(Beat4TriggerZone)SecondField(puzzle,"m_blackSlot");
             check(whiteSlot.gameObject.scene==puzzle.gameObject.scene&&blackSlot.gameObject.scene==puzzle.gameObject.scene,"Runtime slots belong to Beat3 and unload with it");
             PutBody(white.GetComponent<Rigidbody>(),blackSlot.transform.position);PutBody(black.GetComponent<Rigidbody>(),whiteSlot.transform.position);yield return new WaitForSeconds(.3f);
-            check(!puzzle.IsCompleted,"Reversed high/low arrangement does not solve");
+            check(!puzzle.IsCompleted && white.gameObject.activeInHierarchy && black.gameObject.activeInHierarchy &&
+                !white.GetComponent<Rigidbody>().isKinematic && !black.GetComponent<Rigidbody>().isKinematic,"Reversed signs remain pushable");
+            PutBody(black.GetComponent<Rigidbody>(),(whiteSlot.transform.position+blackSlot.transform.position)*.5f);
+            var initialSize=white.localScale;
+            PutBody(white.GetComponent<Rigidbody>(),whiteSlot.transform.position+Vector3.right*.8f);
+            yield return new WaitForSeconds(.23f);
+            check(white.localScale.sqrMagnitude<initialSize.sqrMagnitude && white.gameObject.activeInHierarchy &&
+                !white.GetComponent<Rigidbody>().detectCollisions,"First sign shrinks and stops blocking");
+            yield return shot("beat3-absorbing"+(mr?"-mr":"-pc"));
+            yield return new WaitForSeconds(.45f);
+            check(!white.gameObject.activeInHierarchy && black.gameObject.activeInHierarchy && !puzzle.IsCompleted,"Only white absorbed, puzzle stays open");
+            yield return shot("beat3-white-received"+(mr?"-mr":"-pc"));
             var foxProbe=FoxBlockingProbe.Begin(actor);
-            PutBody(white.GetComponent<Rigidbody>(),whiteSlot.transform.position);PutBody(black.GetComponent<Rigidbody>(),blackSlot.transform.position);yield return new WaitForSeconds(.3f);
+            PutBody(black.GetComponent<Rigidbody>(),blackSlot.transform.position);yield return new WaitForSeconds(.68f);
+            check(!white.gameObject.activeInHierarchy && !black.gameObject.activeInHierarchy,"Both signs disappear after matching");
             check(puzzle.IsCompleted&&reelPortalHost.InLevel&&!gate.Ready,"Correct real colliders solve but keep the closing fox scene running");
             yield return shot("beat3-correct-positions"+(mr?"-mr":"-pc"));
             float reelBefore=JourneyReelProgress;

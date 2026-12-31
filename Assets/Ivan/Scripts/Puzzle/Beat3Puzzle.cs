@@ -18,8 +18,7 @@ namespace Ivan.Puzzle
     // 运行时直接以它们的世界坐标在地面高度生成两个球形触发区，
     // 复用 Beat4 的 Beat4TriggerZone，谁推进来按刚体身份判定。
     //
-    // 入位后不锁定字牌，玩家可以继续推。每帧检查两块是否同时在各自槽内，
-    // 同时成立才触发完成演出。
+    // 高低场景分别吸收字牌，旧版画布仍要求同时入位。
     //
     // 当前阶段：进入 Beat_3 自动开始谜题（跳过狐狸对话）。后续对接剧情时
     // 取消勾选 m_autoStart，把 StartPuzzle 绑到对话结束的 Event 步即可。
@@ -93,10 +92,14 @@ namespace Ivan.Puzzle
         // 手动挂载：在 Beat_3 场景的 Diorama Scene Root 下建空物体挂本组件。
         // 运行时判断区 / 字牌高亮反馈在 Start 里自动初始化，不需要额外配置
 
+        private Beat3SlotRetarget m_targets;
+        private int m_absorbing;
+
         private void Start()
         {
             if(gameObject.scene.name=="Beat_3 Fox 1" && GetComponent<Beat3CluePresentation>()==null)gameObject.AddComponent<Beat3CluePresentation>();
             var canvas = FindTransform(k_canvasName);
+            m_targets = GetComponent<Beat3SlotRetarget>();
             m_whiteRoot = FindTransform(k_whiteRootName);
             m_blackRoot = FindTransform(k_blackRootName);
 
@@ -170,8 +173,8 @@ namespace Ivan.Puzzle
         {
             if (!m_started || m_completed) return;
 
-            // 每帧检查：两块是否同时在各自槽里。入位后不锁定，玩家可以继续推，
-            // 只要同时在槽内就判定完成
+            if (m_targets && !m_targets.Ready) return;
+            bool absorb = m_targets && m_targets.WhiteTarget && m_targets.BlackTarget;
             bool whiteIn = m_whiteCollider != null && m_whiteSlot != null &&
                            m_whiteSlot.IsInside(m_whiteCollider);
             bool blackIn = m_blackCollider != null && m_blackSlot != null &&
@@ -181,21 +184,52 @@ namespace Ivan.Puzzle
             if (whiteIn && !m_whiteWasPlaced)
             {
                 m_whiteWasPlaced = true;
+                if (absorb) StartCoroutine(Absorb(m_whiteBody, m_whiteRoot, m_targets.WhiteTarget));
                 m_onWhitePlaced?.Invoke();
                 Debug.Log("[Beat3Puzzle] 白字牌入位。", this);
             }
             if (blackIn && !m_blackWasPlaced)
             {
                 m_blackWasPlaced = true;
+                if (absorb) StartCoroutine(Absorb(m_blackBody, m_blackRoot, m_targets.BlackTarget));
                 m_onBlackPlaced?.Invoke();
                 Debug.Log("[Beat3Puzzle] 黑字牌入位。", this);
             }
 
-            if (whiteIn && blackIn)
+            if (absorb ? m_whiteWasPlaced && m_blackWasPlaced && m_absorbing == 0 : whiteIn && blackIn)
             {
                 m_completed = true;
                 CompleteSequence();
             }
+        }
+
+        private System.Collections.IEnumerator Absorb(Transform body, Transform root, Transform target)
+        {
+            m_absorbing++;
+            var rb = body.GetComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.detectCollisions = false;
+            foreach (var col in body.GetComponentsInChildren<Collider>()) col.enabled = false;
+            var rock = body.GetComponent<PushableRock>();
+            if (rock) rock.SetPushFeedback(false, false);
+
+            var start = body.position;
+            var scale = body.localScale;
+            var receiver = target.GetComponentInChildren<SpriteRenderer>();
+            var sign = body.GetComponentInChildren<SpriteRenderer>();
+            var offset = sign ? sign.bounds.center - start : Vector3.zero;
+            const float duration = .46f;
+            for (float time = 0; time < duration; time += Time.deltaTime)
+            {
+                float t = time / duration;
+                float size = 1f - t * t;
+                var end = receiver ? receiver.bounds.center : target.position;
+                body.localScale = scale * size;
+                body.position = Vector3.Lerp(start + offset, end, Mathf.SmoothStep(0, 1, t)) - offset * size;
+                yield return null;
+            }
+            root.gameObject.SetActive(false);
+            m_absorbing--;
         }
 
         // 对外入口：Canvas 淡入、黑白字牌出场、判断区开始工作。
@@ -296,7 +330,7 @@ namespace Ivan.Puzzle
             }
 
             CompletePuzzle();
-            Debug.Log("[Beat3Puzzle] 黑白同时入位，谜题完成，解释淡入。", this);
+            Debug.Log("[Beat3Puzzle] 黑白均已入位，谜题完成，解释淡入。", this);
         }
 
         // Canvas 渐出：给 StorySequencePlayer Event 步用的公共入口。
@@ -313,7 +347,7 @@ namespace Ivan.Puzzle
                 m_canvasGroup.DOFade(0f, dur).SetEase(Ease.OutQuad);
             }
 
-            if (m_whiteRoot != null)
+            if (m_whiteRoot != null && m_whiteRoot.gameObject.activeSelf)
             {
                 var sr = m_whiteRoot.GetComponentInChildren<SpriteRenderer>();
                 if (sr != null)
@@ -327,7 +361,7 @@ namespace Ivan.Puzzle
                     DOVirtual.DelayedCall(dur, () => m_whiteRoot.gameObject.SetActive(false));
                 }
             }
-            if (m_blackRoot != null)
+            if (m_blackRoot != null && m_blackRoot.gameObject.activeSelf)
             {
                 var sr = m_blackRoot.GetComponentInChildren<SpriteRenderer>();
                 if (sr != null)

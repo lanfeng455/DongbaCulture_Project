@@ -5,10 +5,7 @@ namespace Ivan.Puzzle
     // Beat_3 Fox 1 专用：把 Beat3Puzzle 运行时生成的两个判断区，
     // 从 Canvas 解释文字的位置挪到场景里的「高」「低」两个物体上。
     //
-    // 只挪位置，其余一切照旧走 Beat3Puzzle：
-    // 淡入淡出、黑白字牌配对、每帧同时入位判定、完成演出、m_onCompleted 都在原组件里。
-    // 因此不需要改 Beat3Puzzle，也就不会影响 Beat_3 Fox 的谜题。
-    //
+    // 将目标交给谜题，用于正确匹配后的吸入动画。
     // 用法：挂在场景里已经挂了 Beat3Puzzle 的那个物体上，
     // 把「高」「低」两个物体拖到下面的字段里即可。
     public class Beat3SlotRetarget : MonoBehaviour
@@ -29,6 +26,9 @@ namespace Ivan.Puzzle
 
         private const float k_groundHeight = 0f;   // 卷轴地面高度，字牌刚体就锁在这一层
 
+        internal Transform WhiteTarget => m_whiteTarget;
+        internal Transform BlackTarget => m_blackTarget;
+        internal bool Ready => m_applied;
         private bool m_applied;
 
         private void Update()

@@ -295,9 +295,9 @@ namespace Ivan.Puzzle
 
             m_controller = FindSceneComponent<DioramaPlayerController>();
 
-            // 野猪在南侧往 -Z 让，老熊在北侧往 +Z 让
-            m_beasts.Add(MakeBeast(m_boar, Vector3.back, k_boarAnchorName));
-            m_beasts.Add(MakeBeast(bear, Vector3.forward, k_bearAnchorName));
+            // 白猪向高处、黑熊向低处让路，与白狐的线索一致
+            m_beasts.Add(MakeBeast(m_boar, Vector3.forward, k_boarAnchorName));
+            m_beasts.Add(MakeBeast(bear, Vector3.back, k_bearAnchorName));
 
             SetupNutZone();
             CacheAirWall();
@@ -384,7 +384,7 @@ namespace Ivan.Puzzle
                 StopAtEastEdge(half.Shape.attachedRigidbody, half.Shape.bounds.max.x - m_foodEdge);
                 Bounds food = half.Shape.bounds;
                 if (food.max.x < m_foodEdge - 0.08f) continue;
-                // A retreating bear can be just beyond normal contact range. Accept
+                // A retreating beast can be just beyond normal contact range. Accept
                 // an aligned offering at the stop, without opening the passage.
                 foreach (var beast in m_beasts)
                 {
