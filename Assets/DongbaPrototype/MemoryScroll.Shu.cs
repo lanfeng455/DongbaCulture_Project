@@ -16,6 +16,10 @@ public sealed partial class MemoryScroll {
     const float InkHeight=.86f;
     int totalSigns;
     float lossAlpha=1;
+    static readonly Color PushInk=new Color(.74f,.23f,.055f,1f);
+    readonly float[] lastX=new float[2], pushedUntil=new float[2];
+    internal bool RestingInk(int id)=>marks[id] && marks[id].color==Ink;
+    internal bool PushVisible(int id)=>marks[id] && marks[id].color.r>.65f && marks[id].color.g<.3f && marks[id].color.a>.8f;
     readonly Vector3[] touch=new Vector3[5];
     internal float LossAlpha=>lossAlpha;
     internal bool Offering=>receiver && receiver.Count<2;
@@ -99,6 +103,9 @@ public sealed partial class MemoryScroll {
             var body=stones[i];
             lanes[i]=new Vector3(target.x+3.8f,body.position.y,target.z+(i==0?1.55f:-1.55f));
             body.position=lanes[i];
+            lastX[i]=lanes[i].x;
+            var feedback=carriers[i].GetComponentInChildren<PushableRock>();
+            if(feedback)feedback.SetPushColor(PushInk);
             body.linearVelocity=Vector3.zero;
             body.constraints|=RigidbodyConstraints.FreezePositionZ;
             // One straight contact face per lane. Rounded gift colliders previously let the player slide past the ink.
@@ -160,6 +167,8 @@ public sealed partial class MemoryScroll {
         body.transform.position=lanes[lane];
         carrier.SetActive(true);
         body.position=lanes[lane];
+        lastX[lane]=lanes[lane].x;
+        pushedUntil[lane]=0;
         body.linearVelocity=body.angularVelocity=Vector3.zero;
     }
 
@@ -243,19 +252,22 @@ public sealed partial class MemoryScroll {
                 pos.z=lanes[lane].z;
                 pos.x=Mathf.Clamp(pos.x,target.x,lanes[lane].x+.45f);
                 body.position=pos;
+                if(lastX[lane]-pos.x>.0001f)pushedUntil[lane]=Time.time+.14f;
+                lastX[lane]=pos.x;
             }
             if(Offering)continue;
             for(int i=0;i<5;i++){
                 int bit=1<<i;
                 if((bits&bit)==0)continue;
                 if((delivered&bit)!=0){
-                    arrival[i]=Mathf.Min(1,arrival[i]+dt*2);
+                    arrival[i]=Mathf.Min(1,arrival[i]+dt*1.35f);
                     float t=Mathf.SmoothStep(0,1,arrival[i]);
-                    var inkColor=Color.Lerp(Ink,new Color(.105f,.42f,.30f),Mathf.Clamp01(1+arrival[i]*3));
+                    var inkColor=new Color(.105f,.42f,.30f);
                     Place(i,Vector3.Lerp(touch[i],hands,Mathf.Clamp01(1+arrival[i]*3.125f)),0,appear*(1-t),inkColor,scale);
                 }else if(ready && bit==active){
                     var position=body.position+Vector3.up*InkHeight;
-                    Place(i,position,0,appear,Ink,scale);
+                    bool pushing=Time.time<pushedUntil[lane];
+                    Place(i,position,0,appear,pushing?PushInk:Ink,scale);
                 }
             }
         }

@@ -35,7 +35,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     }
     // Safe chapter starts only. This is not an in-flight scene/physics snapshot.
     // PICO calls it after its normal surface-placement flow, keeping the current origin.
-    public IEnumerator ResumeStoryChapter(int node=-1){
+    public IEnumerator ResumeStoryChapter(int node=-1,bool completeEarlier=false){
         if(storySaveLoading)yield break;
         StoryLoadError=null;var saved=DongbaStorySave.Read();
         if(node<0){
@@ -47,8 +47,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         var checkpoint=saved?.Find(node);
         int previousJournal=MemoryScroll.JourneyMask;
         bool hasSnapshot=checkpoint!=null && checkpoint.hasJournal;
-        int journal=MemoryScroll.AtEntrance(node,hasSnapshot?checkpoint.journalMask:
+        int journal=MemoryScroll.AtEntrance(node,completeEarlier?127:hasSnapshot?checkpoint.journalMask:
             checkpoint!=null?MemoryScroll.StoredMask:previousJournal);
+        bool refreshJournal=completeEarlier && hasSnapshot && (checkpoint.journalMask!=journal || (node==DongbaStorySave.RestorationNode && checkpoint.shownToShu!=31));
         bool enteredChapter=false;
         storySaveLoading=true;
         try{
@@ -80,6 +81,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 jumpAge=attackAge=-1;axe.gameObject.SetActive(false);body.localPosition=Vector3.zero;
                 forestReelExitRecorded=checkpoint.hasForestExit;forestReelExit=new Vector3(35,0,checkpoint.exitZ);
                 if(node==DongbaStorySave.RestorationNode){
+                    if(completeEarlier)checkpoint.shownToShu=journal&31;
                     ShownToShu=checkpoint.shownToShu&31;
                     journeyStage=JourneyStage.EastJourney;
                     if(checkpoint.returningWithSoul){
@@ -113,7 +115,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             // that was loaded (never the live puzzle or an in-flight transition).
             enteredChapter=true;
             if(!DongbaLocalSave.IsVerificationRun&&!DongbaChapterSettings.Exhibition){
-                bool alreadyCurrent=hasSnapshot&&saved!=null&&saved.recentNode==node&&DongbaStorySave.Unlocked(saved,node);
+                bool alreadyCurrent=!refreshJournal&&hasSnapshot&&saved!=null&&saved.recentNode==node&&DongbaStorySave.Unlocked(saved,node);
                 if(!alreadyCurrent&&!DongbaStorySave.Record(checkpoint)){
                     StoryLoadError=N("Chapter opened, but progress could not be saved.","章节已打开，但未能保存进度。");
                     yield break;

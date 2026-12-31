@@ -154,6 +154,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         DialogueDisplay.Instance.CompleteCurrentLine();
         yield return new WaitForSeconds(.4f);
         yield return shot("shu-arrival");
+        var label=FindFirstObjectByType<LocationLabelHUD>();
+        check(label && label.CurrentLabel==(DongbaLanguage.Chinese?"第五座山":"Hill 5"),"Localized hill during arrival");
+        check(GameObject.Find("Memory scroll")!=null,"Journal tab remains during dialogue");
         check(AddedSequence("Beat 7 Arrival").HasFired,"Arrival triggered");
         yield return FinishAuthoredDialogue();
         yield return EnterAddedSequence("Beat 7 CrossX Start",check);
@@ -205,8 +208,20 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 check((goal-actor.position).magnitude<.4f,"Walk from scene to group "+name+" at "+actor.position);
             }else PutBody(actor,rb.position+Vector3.right*2);
             yield return new WaitForSeconds(.25f);
+            if(round>=0){
+                int waiting=0;
+                while((pending&(1<<waiting))==0)waiting++;
+                check(scroll.RestingInk(waiting),"Ink is black before pushing "+waiting);
+            }
             yield return shot("aim-"+received);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.A));
+            if(round>=0){
+                int id=0;
+                while((pending&(1<<id))==0)id++;
+                yield return AddedWait(()=>scroll.PushVisible(id)||gifts.Count>received,4);
+                check(scroll.PushVisible(id) && gifts.Count==received,"Ink changes while pushing "+id);
+                yield return shot("pushing-"+id);
+            }
             yield return AddedWait(()=>gifts.Count>received,5);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState());
             yield return shot("shu-contact-"+received);

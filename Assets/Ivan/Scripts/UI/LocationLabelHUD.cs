@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using DongbaPrototype;
 
 // 可复用的"当前位置"标签——Forest 风格宣纸小标签、右上角定位、自动淡入淡出。
 // 挂一个就能用：Canvas、纸纹理、文字全部运行时生成，不依赖任何美术资源。
@@ -34,10 +35,26 @@ public class LocationLabelHUD : MonoBehaviour
     // 当前显示的文字（已经过 fade）
     public string CurrentLabel => m_labelText != null ? m_labelText.text : m_defaultLabel;
 
+    string hillLabel;
+    void OnEnable(){ DongbaLanguage.Changed+=RefreshHill; RefreshHill(); }
+    void OnDisable(){ DongbaLanguage.Changed-=RefreshHill; }
+    void RefreshHill()
+    {
+        int node=System.Array.IndexOf(DongbaStorySave.Scenes,gameObject.scene.name);
+        if(gameObject.scene.name=="Beat_3 Fox")node=2;
+        if(node<1 || node>6 || !m_labelText)return;
+        int hill=node>4?node-1:node;
+        hillLabel=node==4?(DongbaLanguage.Chinese?"跋涉群山":"Across the hills"):
+            DongbaLanguage.Chinese?"第"+"一二三四五"[hill-1]+"座山":"Hill "+hill;
+        DongbaUIStyle.Serif(m_labelText);
+        SetLabel(hillLabel);
+    }
+
     // 外部 API：设置位置标签文字
     public void SetLabel(string labelText)
     {
         if (m_labelText == null) return;
+        if(hillLabel!=null)labelText=hillLabel;
         if (string.Equals(m_labelText.text, labelText, System.StringComparison.Ordinal)) return;
 
         bool empty = string.IsNullOrWhiteSpace(labelText);

@@ -337,7 +337,7 @@ public partial class ObliqueForest : MonoBehaviour {
         if(openingScroll==null)return;
         var health=(RectTransform)hudHealth.transform.parent;
         openingTab.anchoredPosition=health.anchoredPosition+Vector2.down*(health.gameObject.activeSelf?52:0);
-        openingScroll.Tick(visible);
+        openingScroll.Tick(visible,!ForestCinematic);
     }
     void ApplyEcologyHit(Being target,bool playerHit=false){
         if(!ForestDamageAvailable||target.health<=0||target.editBusy)return;

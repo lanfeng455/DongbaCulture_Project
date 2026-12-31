@@ -18,7 +18,7 @@ namespace DongbaPrototype { public sealed partial class DongbaInterface {
             var rect=(RectTransform)button.transform;rect.sizeDelta=new Vector2(rect.sizeDelta.x,42);
             var text=button.GetComponentInChildren<Text>();if(text!=null)text.fontSize=20;
         }
-        var note=DongbaUIStyle.Label("Safe chapter note",menuPage,Choose("Select any chapter to jump directly to its entrance.\nOn the fifth hill, show Shu what you experienced on your journey.","可直接选择任意章节从入口开始体验。\n第五座山上，让署看见你一路的经历。"),new Vector2(48,-492),new Vector2(525,64),17);note.color=DongbaUIStyle.Muted;
+        var note=DongbaUIStyle.Label("Safe chapter note",menuPage,Choose("Select any chapter to jump directly to its entrance.\nEarlier chapters’ memories will be in your journal.","可直接选择任意章节从入口开始体验。\n行记会收录此前章节的全部记忆。"),new Vector2(48,-492),new Vector2(525,64),17);note.color=DongbaUIStyle.Muted;
         MenuButton("Back",566,Back);
     }
     IEnumerator StartFirstStory(){
@@ -36,7 +36,7 @@ namespace DongbaPrototype { public sealed partial class DongbaInterface {
             forest.SaveSandboxNow();Close(false);ShowJourney(ChapterDestination(node));
             yield return null; // Paint before synchronous checkpoint restoration.
         }
-        yield return forest.ResumeStoryChapter(node);
+        yield return forest.ResumeStoryChapter(node,completeEarlier:node>0);
         loading=false;Close();Time.timeScale=1;
         if(!forest.XRTrackingControlsCamera&&!string.IsNullOrEmpty(forest.StoryLoadError)){Open(Page.Chapters);var label=DongbaUIStyle.Label("Load error",menuPage,forest.StoryLoadError,new Vector2(44,-494),new Vector2(532,64),18);label.color=DongbaUIStyle.Accent;}
     }

@@ -129,7 +129,9 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
                 DongbaStorySave.Invalidate();
                 var progress=DongbaStorySave.Read();
                 Check(progress?.recentNode==node&&progress.unlockedMask==(1<<(node+1))-1&&progress.checkpoints.Count==node+1&&JsonUtility.ToJson(progress.Find(2))==original,"chapter "+node+" persists once and keeps earlier checkpoints");
-                CheckJournal(99,"Later chapter keeps earlier earned signs without inventing skipped ones "+node);
+                CheckJournal(allowed[node],"Selected chapter includes all previous memories "+node);
+                Check(progress.Find(node).journalMask==allowed[node],"Continue retains chapter journal "+node);
+                if(node==7)Check(forest.ShownToShu==31,"Return reflects all five memories");
                 yield return Shot("06-safe-chapter-"+node);
             }
             // Runtime-only override of the loaded settings object. Never change the asset.
@@ -142,7 +144,7 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
                     yield return forest.ResumeStoryChapter(0);
                     DongbaStorySave.Invalidate();
                     Check(string.IsNullOrEmpty(forest.StoryLoadError)&&forest.InterfaceFatherPresent&&JsonUtility.ToJson(DongbaStorySave.Read())==before,"exhibition replay never changes the normal continuation");
-                    Check(MemoryScroll.JourneyMask==0 && MemoryScroll.StoredMask==99,"Exhibition resets view without overwriting player journal");
+                    Check(MemoryScroll.JourneyMask==0 && MemoryScroll.StoredMask==127,"Exhibition resets view without overwriting player journal");
                 }finally{settings.exhibitionAllChapters=previous;}
                 forest.BeginNewStorySave();
                 CheckJournal(0,"New journey starts empty");

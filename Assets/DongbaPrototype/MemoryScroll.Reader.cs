@@ -197,7 +197,7 @@ public sealed partial class MemoryScroll {
         specimen.rectTransform.anchoredPosition=new Vector2(862,-369-10*(1-t));
     }
     void OpenBook(){
-        if(pendingSign>=0 || Reading || Presenting || DongbaInterface.GameplayBlocked || DialogueAdvanceInput.GameplayInputBlocked)return;
+        if(!tabEnabled || pendingSign>=0 || Reading || Presenting || DongbaInterface.GameplayBlocked || DialogueAdvanceInput.GameplayInputBlocked)return;
         if(dirty)Save();
         if(sheet==null)BuildReader();
         sheet.gameObject.SetActive(true);

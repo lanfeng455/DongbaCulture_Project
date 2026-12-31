@@ -137,7 +137,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                        RescueFatherCutscene.IsPlaying;
         bool visible = activeScene && !blocked && !memories.Presenting;
         bool dialoguePaper=DialogueDisplay.Instance!=null && DialogueDisplay.Instance.PaperOnScreen;
-        memories.Tick(visible && !dialoguePaper && !MRPuzzleInput.Active);
+        memories.Tick(activeScene && !blocked && !MRPuzzleInput.Active,!dialoguePaper && !(player && player.CinematicActive));
 
         ResolveObjective(out string numeral, out string chapterTag, out string title, out string detail);
         card.UpdateContent(visible && (!dialoguePaper || gameObject.scene.name!=NativeBeatExit.ShuScene) && !string.IsNullOrEmpty(title), numeral, chapterTag, title, detail, allowTabKey: !MRPuzzleInput.Active);

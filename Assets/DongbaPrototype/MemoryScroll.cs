@@ -241,15 +241,17 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         return tab;
     }
 
-    public void Tick(bool visible) {
-        visible &= !Presenting && !DialogueAdvanceInput.DialogueActive;
+    bool tabEnabled;
+    public void Tick(bool visible,bool interactive=true) {
+        tabEnabled=visible && interactive && !Presenting && !DialogueAdvanceInput.DialogueActive && !DialogueAdvanceInput.GameplayInputBlocked;
+        tab.GetComponent<Button>().interactable=tabEnabled && pendingSign<0;
         tab.gameObject.SetActive(visible);
         if(!visible){SetWash(0);return;}
         if(lastTick==Time.frameCount)return;
         lastTick=Time.frameCount;
         float dt=Time.unscaledDeltaTime;
         if (dirty && (retry-=dt)<=0) Save();
-        if (Keyboard.current!=null && Keyboard.current.gKey.wasPressedThisFrame &&
+        if (tabEnabled && Keyboard.current!=null && Keyboard.current.gKey.wasPressedThisFrame &&
             !DialogueAdvanceInput.GameplayInputBlocked && !DialogueAdvanceInput.DialogueActive) OpenBook();
         bool zh=DongbaLanguage.Chinese;
         string title=dirty?(zh?"重试":"Retry save"):(zh?"行记":"Journal");

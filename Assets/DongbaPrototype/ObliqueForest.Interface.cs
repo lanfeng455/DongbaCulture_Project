@@ -90,7 +90,9 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             if(StoryModeEnabled&&journeyStage==JourneyStage.RestorationComplete&&endingAcknowledged)value=SandboxNote;
             bool show=!DongbaInterface.GameplayBlocked&&!NatureEditorOpen&&!NatureWelcomeVisible&&!OpeningSurveyActive&&!RescueFatherCutscene.IsPlaying&&!ForestSubtitleCoveringTop&&!string.IsNullOrEmpty(value)&&(reelPortalHost==null||!reelPortalHost.PresentationTransitionActive);
             uiObjectivePanel.SetActive(show);
-            UpdateOpeningScroll(show && StoryModeEnabled && journeyStage==JourneyStage.Hunting && openingAxeTaken && !fatherIntroActive && !ManualStoryDialogueActive && !XRTrackingControlsCamera);
+            UpdateOpeningScroll(StoryModeEnabled && !XRTrackingControlsCamera && !DongbaInterface.GameplayBlocked &&
+                !NatureEditorOpen && !NatureWelcomeVisible && !OpeningSurveyActive && !RescueFatherCutscene.IsPlaying &&
+                (reelPortalHost==null || (!reelPortalHost.InLevel && !reelPortalHost.PresentationTransitionActive)) && !InterfaceEndingReady);
             string localized=DongbaLanguage.Text(value);
             int split=localized.IndexOf('\n');journeyObjective.text=split>=0?localized.Substring(0,split):localized;
             if(objectiveDetail!=null)objectiveDetail.text=split>=0?localized.Substring(split+1):"";
