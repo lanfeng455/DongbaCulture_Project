@@ -10,14 +10,14 @@ public sealed partial class MemoryScroll {
     public bool HasSigns => Mask!=0;
     RectTransform scrollCanvas;
     PushCollector receiver;
-    readonly GameObject[] carriers=new GameObject[2];
+    readonly GameObject[] carriers=new GameObject[5];
     bool answering;
     readonly float[] arrival=new float[5];
     const float InkHeight=.86f;
     int totalSigns;
     float lossAlpha=1;
     static readonly Color PushInk=new Color(.74f,.23f,.055f,1f);
-    readonly float[] lastX=new float[2], pushedUntil=new float[2];
+    readonly float[] lastX=new float[5], pushedUntil=new float[5];
     internal bool RestingInk(int id)=>marks[id] && marks[id].color==Ink;
     internal bool PushVisible(int id)=>marks[id] && marks[id].color.r>.65f && marks[id].color.g<.3f && marks[id].color.a>.8f;
     readonly Vector3[] touch=new Vector3[5];
@@ -28,15 +28,15 @@ public sealed partial class MemoryScroll {
     // Both push lanes meet at the visible figure, above the original offering trigger.
     static Vector3 ShuHands(Vector3 target)=>target+new Vector3(.82f,-.16f,0);
     internal int Delivered=>delivered;
-    readonly Rigidbody[] stones=new Rigidbody[2];
-    readonly int[] groups=new int[2];
+    readonly Rigidbody[] stones=new Rigidbody[5];
+    readonly int[] groups=new int[5];
     readonly RawImage[] marks=new RawImage[7];
-    readonly Vector3[] lanes=new Vector3[2];
+    readonly Vector3[] lanes=new Vector3[5];
     Camera stage;
     int delivered;
     float appear,lossReveal,disperse;
     bool dissolving;
-    public bool Exchanging=>receiver!=null && !Offering && groups[0]!=0 && !receiver.IsCompleted;
+    public bool Exchanging=>receiver!=null && !Offering && laidOut && !receiver.IsCompleted;
     public bool Answered=>delivered!=0;
     internal static MemoryScroll ForShu(StorySequencePlayer sequence){
         if(sequence.gameObject.scene.name!=NativeBeatExit.ShuScene || MRPuzzleInput.Active)return null;
@@ -45,7 +45,7 @@ public sealed partial class MemoryScroll {
         return null;
     }
 
-    // Keep the stone and grain colliders, their push sounds and the scene's original completion event.
+    // Journal categories for legacy save checks.
     const int ForestSigns=(1<<(int)Sign.Divide)|(1<<(int)Sign.See);
     const int AnimalSigns=(1<<(int)Sign.Separate)|(1<<(int)Sign.Hear)|(1<<(int)Sign.Pick);
     internal static int Group(int mask,int lane){
@@ -102,7 +102,7 @@ public sealed partial class MemoryScroll {
         for(int i=0;i<2;i++){
             var body=stones[i];
             lanes[i]=new Vector3(target.x+3.8f,body.position.y,target.z+(i==0?1.55f:-1.55f));
-            body.position=lanes[i];
+            body.transform.position=body.position=lanes[i];
             lastX[i]=lanes[i].x;
             var feedback=carriers[i].GetComponentInChildren<PushableRock>();
             if(feedback)feedback.SetPushColor(PushInk);
@@ -124,7 +124,7 @@ public sealed partial class MemoryScroll {
                 FitFace(i,new Vector2(Mathf.Abs(size.x),Mathf.Abs(size.y)),Mathf.Clamp(bounds.center.x-body.transform.position.x,-.3f,.3f));
             }else FitFace(i,new Vector2(52,40));
             body.isKinematic=true;
-            groups[i]=Group(Mask,i);
+
         }
         for(int bits=Mask&31;bits!=0;bits&=bits-1)totalSigns++;
         receiver.SetShuGroupCount(2+totalSigns);
@@ -148,10 +148,15 @@ public sealed partial class MemoryScroll {
         }
         await Speak("Shu","那天，我就在林子里。你们伐过的树，猎过的兽，我都记得。","I was in the forest that day. I remember the trees you felled and the animals you hunted.");
         if(!this || !receiver)return;
-        foreach(var body in stones)body.isKinematic=false;
+        for(int i=0;i<2;i++){
+            stones[i].transform.position=stones[i].position=lanes[i];
+            stones[i].isKinematic=false;
+        }
+        Physics.SyncTransforms();
         Presenting=false;
     }
 
+    internal const float InkPassage=1.55f;
     async Awaitable Unfold(){
         answering=Presenting=true;
         // The collector deactivates the second gift after the callback.
@@ -163,17 +168,36 @@ public sealed partial class MemoryScroll {
         appear=.01f;
         await Speak("Gao","来这里的路上，我也遇见了它们。","I met them on my way here, too.");
         if(!this || !receiver)return;
-        for(int i=0;i<2;i++)if(groups[i]!=0){
-            foreach(var r in carriers[i].GetComponentsInChildren<Renderer>(true))r.enabled=false;
-            ResetSign(i);
+        // Leave a central return path and a clear approach behind every sign.
+        int slot=0;
+        for(int i=0;i<5;i++){
+            if((Mask&(1<<i))==0)continue;
+            float row=slot++-(totalSigns-1)*.5f;
+            float z=InkPassage+row*1.80f+((totalSigns&1)==0?Mathf.Sign(row)*.52f:(row>=0?1.42f:.38f));
+            var p=receiver.transform.position+new Vector3(5.65f-.32f*row*row,0,z);
+            p.y=0;
+            var token=new GameObject("Shu ink "+i);
+            token.layer=faces[0].gameObject.layer;
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(token,receiver.gameObject.scene);
+            token.transform.position=lanes[i]=p;
+            carriers[i]=token;
+            groups[i]=1<<i;
+            lastX[i]=p.x;
+            pushedUntil[i]=0;
+            faces[i]=token.AddComponent<BoxCollider>();
+            var body=stones[i]=token.AddComponent<Rigidbody>();
+            token.AddComponent<PushableRock>();
+            body.constraints|=RigidbodyConstraints.FreezePositionZ;
+            FitInk(i,i,scrollCanvas.GetComponent<Canvas>().scaleFactor);
         }
+        laidOut=true;
         answering=Presenting=false;
     }
-    readonly BoxCollider[] faces=new BoxCollider[2];
+    readonly BoxCollider[] faces=new BoxCollider[5];
     // Use the artwork width like the chestnut puzzle. The ink is canvas-sized,
     // so its footprint must be projected onto the ground, not inherited from the gift.
-    readonly Vector2[] giftPixels=new Vector2[2];
-    readonly float[] giftOffsets=new float[2];
+    readonly Vector2[] giftPixels=new Vector2[5];
+    readonly float[] giftOffsets=new float[5];
     void FitFace(int lane,Vector2 pixels,float offsetX=0){
         var box=faces[lane];
         var p=stones[lane].position;
@@ -195,50 +219,30 @@ public sealed partial class MemoryScroll {
     void FitInk(int lane,int sign,float scale){
         FitFace(lane,marks[sign].rectTransform.rect.size*scale);
     }
-    void ResetSign(int lane){
-        var carrier=carriers[lane];
-        var body=stones[lane];
-        receiver.RearmShuSign(carrier);
-        body.transform.position=lanes[lane];
-        int pending=groups[lane]&~delivered;
-        int sign=0;
-        while(sign<5 && (pending&(1<<sign))==0)sign++;
-        if(sign<5)FitInk(lane,sign,scrollCanvas.GetComponent<Canvas>().scaleFactor);
-        carrier.SetActive(true);
-        body.position=lanes[lane];
-        lastX[lane]=lanes[lane].x;
-        pushedUntil[lane]=0;
-        body.linearVelocity=body.angularVelocity=Vector3.zero;
-    }
-
+    bool laidOut;
+    internal Rigidbody InkBody(int sign)=>laidOut && groups[sign]!=0 && (delivered&(1<<sign))==0?stones[sign]:null;
     void Received(GameObject item){
         if(receiver.Count<=2){
             if(receiver.Count==2 && totalSigns>0)_=Unfold();
             if(receiver.IsCompleted)dissolving=true;
             return;
         }
-        int lane=item==carriers[0]?0:1;
-        int remaining=groups[lane]&~delivered;
-        if(remaining==0)return;
-        int group=remaining & -remaining;
-        int sign=0;
-        while((1<<sign)!=group)sign++;
-        touch[sign]=stones[lane].position+Vector3.up*InkHeight;
+        int sign=System.Array.IndexOf(carriers,item);
+        if(sign<0)return;
+        int group=1<<sign;
+        touch[sign]=stones[sign].position+Vector3.up*InkHeight;
         arrival[sign]=-.32f;
         delivered|=group;
         var forest=FindFirstObjectByType<ObliqueForest>(FindObjectsInactive.Include);
         if(forest!=null)forest.ShownToShu=delivered;
-        if(!receiver.IsCompleted)_=Respond(group,lane);
+        if(!receiver.IsCompleted)_=Respond(group);
         else lastGroup=group;
     }
     int lastGroup;
-    async Awaitable Respond(int group,int lane){
+    async Awaitable Respond(int group){
         answering=Presenting=true;
         try{
             await Remember(group);
-            await Awaitable.NextFrameAsync();
-            if(!this || !receiver || receiver.IsCompleted || (groups[lane]&~delivered)==0)return;
-            ResetSign(lane);
         }
         finally{if(this)answering=Presenting=false;}
     }
@@ -278,7 +282,8 @@ public sealed partial class MemoryScroll {
             float drift=(i==5?-92f:38f)*travel+shake*(1.9f*Mathf.Sin(phase)+.8f*Mathf.Sin(phase*1.7f));
             Place(i,hands,drift,Mathf.Clamp01(age/.14f)*lossAlpha,Accent,scale,158f*travel+shake*1.6f*Mathf.Cos(phase*1.34f));
         }
-        for(int lane=0;lane<2;lane++){
+        if(!Offering && !laidOut)return;
+        for(int lane=0;lane<(Offering?2:5);lane++){
             int bits=groups[lane];
             if(!Offering && bits==0)continue;
 
@@ -293,6 +298,10 @@ public sealed partial class MemoryScroll {
                 body.position=pos;
                 if(lastX[lane]-pos.x>.0001f)pushedUntil[lane]=Time.time+.14f;
                 lastX[lane]=pos.x;
+                if(!Offering && !answering && pos.x<=target.x+1.78f){
+                    receiver.AcceptShuGift(carriers[lane]);
+                    ready=false;
+                }
             }
             if(Offering){
                 if(ready)FitFace(lane,giftPixels[lane],giftOffsets[lane]);
@@ -305,7 +314,7 @@ public sealed partial class MemoryScroll {
                     arrival[i]=Mathf.Min(1,arrival[i]+dt*1.35f);
                     float t=Mathf.SmoothStep(0,1,arrival[i]);
                     var inkColor=new Color(.105f,.42f,.30f);
-                    Place(i,Vector3.Lerp(touch[i],hands,Mathf.Clamp01(1+arrival[i]*3.125f)),0,appear*(1-t),inkColor,scale);
+                    Place(i,Vector3.Lerp(touch[i],hands,Mathf.SmoothStep(0,1,Mathf.Clamp01(1+arrival[i]*3.125f))),0,appear*(1-t),inkColor,scale);
                 }else if(ready && bit==active){
                     FitInk(lane,i,scale);
                     var position=body.position+Vector3.up*InkHeight;

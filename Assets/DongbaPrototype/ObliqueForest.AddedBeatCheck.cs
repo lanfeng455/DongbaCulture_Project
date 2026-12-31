@@ -174,19 +174,23 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         int received=0;
         bool reverse=Array.IndexOf(Environment.GetCommandLineArgs(),"--reverse-ink")>=0;
         int expected=0;
-        for(int round=-1;round<5;round++)
-        foreach(var name in reverse?new[]{"金粮","白石"}:new[]{"白石","金粮"}){
-            int pending=MemoryScroll.Group(scroll.Mask,name=="白石"?0:1)&~expected;
+        foreach(int index in reverse?new[]{-1,-2,4,0,3,1,2}:new[]{-2,-1,2,1,3,0,4}){
+            int round=index;
+            string name=index<0?(index==-2?"白石":"金粮"):"Shu ink "+index;
+            int pending=index<0?0:scroll.Mask&(1<<index);
             if(round>=0 && pending==0)continue;
+            if(index>=0)for(int i=0;i<5;i++)
+                check((scroll.InkBody(i)!=null)==((scroll.Mask&~expected&(1<<i))!=0),"Remaining ink "+i+" before "+index);
             yield return new WaitForSeconds(.15f);
             var gift=GameObject.Find(name);
             var rb=gift==null?null:gift.GetComponentInChildren<Rigidbody>();
             check(rb!=null&&!rb.isKinematic,"Physical ink group "+name);
             if(rb==null)yield break;
+            if(index<0)check(Mathf.Abs(rb.position.z-gifts.transform.position.z-(index==-2?1.55f:-1.55f))<.05f,"Gift settled before approach "+index);
             Debug.Log($"Push start {actor.position} sign {rb.position} receiver {gifts.transform.position}");
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--walk-to-ink-check")>=0){
                 if(received>0){
-                    float mid=gifts.transform.position.z;
+                    float mid=gifts.transform.position.z+(index>=0?MemoryScroll.InkPassage:0);
                     float untilMid=Time.realtimeSinceStartup+2;
                     while(Mathf.Abs(actor.position.z-mid)>.14f && Time.realtimeSinceStartup<untilMid){
                         InputSystem.QueueStateEvent(keyboard,new KeyboardState(actor.position.z<mid?Key.W:Key.S));
@@ -196,6 +200,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     yield return new WaitForSeconds(.15f);
                 }
                 var goal=rb.position+Vector3.right*2;
+                if(index>=0)goal.x=gifts.transform.position.x+7.45f;
                 float end=Time.realtimeSinceStartup+5;
                 while(Time.realtimeSinceStartup<end){
                     var diff=goal-actor.position;
