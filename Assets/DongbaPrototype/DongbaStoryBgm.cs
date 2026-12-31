@@ -52,12 +52,39 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
     static readonly Cue[] memories={bridge,prelude,verse,chorus,peak,intro,ending};
     int echo=-1,playingSign=-1,opening=-1;
     float openingUntil;
-    bool bird,vocals,listening;
-    internal static void Listen(){if(instance)instance.listening=true;}
+    bool bird,vocals,holding;
+    int journey;
+    internal bool ScoreAtRest=>holding && front.volume==0 && back.volume==0;
+    // The player has dismissed the last line. Fade only the score, then leave
+    // the hearth still for one beat before the recognition and its first voice.
+    internal static async Awaitable PauseBeforeVoice(MemoryScroll owner){
+        var score=instance;
+        if(!score || score.vocals || CurrentSceneSkip.Executing)return;
+        int run=score.journey;
+        float a=score.front.volume,b=score.back.volume;
+        score.holding=true;
+        try{
+            float age=0;
+            while(owner && score && score.journey==run && !CurrentSceneSkip.Executing && !score.vocals){
+                if(!AudioListener.pause)age+=Mathf.Min(.08f,Time.deltaTime);
+                float gain=1-Mathf.SmoothStep(0,1,age/.65f);
+                score.front.volume=score.front.clip?a*gain:0;
+                score.back.volume=score.back.clip?b*gain:0;
+                if(age>=1.5f)break;
+                await Awaitable.NextFrameAsync();
+            }
+        }finally{
+            if(score && score.journey==run){
+                score.holding=false;
+                score.StopBoth();
+            }
+        }
+    }
     internal static void ResetJourney(){
         if(!instance)return;
         instance.echo=instance.opening=-1;
-        instance.listening=instance.bird=instance.vocals=false;
+        instance.journey++;
+        instance.holding=instance.bird=instance.vocals=false;
     }
     internal static void Opening(int sign){
         if(!instance)return;
@@ -134,7 +161,7 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
             if(scene!=MusicScene.Silence||front.clip!=null||back.clip!=null)StopBoth();
             return;
         }
-        if(AudioListener.pause)return;
+        if(AudioListener.pause || holding)return;
         var active=SceneManager.GetActiveScene();
         if(active!=activeScene){activeScene=active;activeName=active.name;
             if(activeName!="Beat_6 Bird God")bird=false;
@@ -157,7 +184,6 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
         var display=DialogueDisplay.Instance;
         float duck=forest.MusicDucking;
         if(display!=null&&(display.IsPlaying||display.AcceptsManualAdvance))duck=Mathf.Min(duck,.67f);
-        if(listening&&!vocals&&activeName==NativeBeatExit.ShuScene)duck*=.28f;
         if(desired==MusicScene.Vocal && (scene!=desired || playing.start>0 && front.time<137))duck=1;
         if(desired==MusicScene.Page)duck=1;
         else if(DongbaInterface.GameplayBlocked)duck*=.5f;
@@ -247,7 +273,8 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
             playingSign=sign;scene=desired;playing=incoming;fade=0;
             fadeSeconds=changed?2.05f:1.6f;
             if(backLevel<=.001f){separate=false;fadeSeconds=.6f;}
-            if(changed&&(sign>=0||desired==MusicScene.Vocal)){separate=true;fadeSeconds=.55f;}
+            if(changed && sign>=0){separate=true;fadeSeconds=.55f;}
+            if(changed && desired==MusicScene.Vocal && backLevel<=.001f){separate=false;fadeSeconds=.85f;}
         }
         fade=Mathf.Min(1,fade+dt/fadeSeconds);
         float incomingMix=separate?Mathf.InverseLerp(.47f,1,fade):fade;

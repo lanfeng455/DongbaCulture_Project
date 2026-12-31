@@ -272,8 +272,9 @@ public sealed partial class MemoryScroll {
         if(!this)return;
         await Speak("Shu","……高勒趣。","…Gaolequ.");
         if(!this)return;
-        DongbaStoryBgm.Listen();
         await Speak("Shu","从前，你们父子进山，心里装着的，只有自家的火塘。","When you and your father came into the forest, you thought only of your own hearth.");
+        if(!this)return;
+        await DongbaStoryBgm.PauseBeforeVoice(this);
         if(!this)return;
         DongbaStoryBgm.Recognize();
         foreach(var root in gameObject.scene.GetRootGameObjects())

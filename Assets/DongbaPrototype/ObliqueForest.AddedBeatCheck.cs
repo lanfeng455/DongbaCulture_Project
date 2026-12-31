@@ -37,17 +37,20 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     static bool RecordingRise=>Array.IndexOf(Environment.GetCommandLineArgs(),"--record-climax")>=0;
     ChapterVideoCapture riseFilm;
     IEnumerator FinishAuthoredDialogue(){
-        float until=Time.realtimeSinceStartup+30;
+        float until=Time.realtimeSinceStartup+(riseFilm?50:30);
+        float quiet=0;
         while(Time.realtimeSinceStartup<until){
             bool running=false;foreach(var s in FindObjectsByType<StorySequencePlayer>(FindObjectsSortMode.None))running|=s.SequenceRunning;
             if(!running&&(DialogueDisplay.Instance==null||!DialogueDisplay.Instance.IsPlaying)&&!CurrentSceneSkip.Executing)break;
             if(SceneManager.GetActiveScene().name==NativeBeatExit.ShuScene && Array.IndexOf(Environment.GetCommandLineArgs(),"--exchange-dialogue-check")>=0){
+                if(DongbaStoryBgm.Ensure(this).ScoreAtRest)quiet+=Time.deltaTime;
                 var panel=DialogueDisplay.Instance;
                 if(panel!=null && panel.AcceptsManualAdvance){
                     panel.CompleteCurrentLine();
                     yield return new WaitForSecondsRealtime(.16f);
                     var line=SpokenWords(panel.SubtitleText.text);
                     if(line.Contains("别家的孩子")){
+                        SecondAssert(quiet>=.75f && quiet<1.1f,"Score fully silent before recognition "+quiet);
                         yield return new WaitForSecondsRealtime(.6f);
                         SecondAssert(DongbaStoryBgm.Ensure(this).PlayingCue(MusicScene.Vocal),"Voice on recognition");
                         yield return SecondShot("recognition");
