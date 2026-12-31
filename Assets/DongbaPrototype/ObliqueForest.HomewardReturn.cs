@@ -41,6 +41,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 if(storyFatherRoot!=null)storyFatherRoot.gameObject.SetActive(false);
             }
         }
+        // The scroll is above this sky, so the forest underneath is dark from the first reveal.
+        if(HomewardRevealing || HomewardForestWalk)UpdateHomewardSky();
         if(HomewardForestWalk&&homewardLossSpoken&&(Vector3.Distance(Feet,ForestSpawn)<1.25f||Vector3.Distance(Feet,HearthPosition)<1.25f)&&jumpAge<0){
             bool preview=homewardPreview;BeginRestorationEnding(false,true);restorationPreviewRun=preview;
         }

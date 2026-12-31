@@ -331,8 +331,12 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             SecondAssert(HomewardForestWalk&&soulImage!=null&&soulImage.isVisible&&!storyFatherRoot.gameObject.activeSelf,"Soul crosses into forest with Gaolequ "+Feet);
             DongbaLanguageCapture.Write(cam,SecondCheckFolder+"/soul-walk.png");
             if(HomewardForestWalk){
+                var returnSky=pollutionSky;
+                SecondAssert(returnSky && returnSky.isActiveAndEnabled && returnSky.color.a>.1f && Mathf.Approximately(returnSky.color.a,PollutionSkyPeak) && !IsRestorationEnding && pollutionPhantoms.Count==0,"Forest already dark before the hearth, no early restoration");
+                yield return SecondShot("return-dark");
                 yield return WalkHomeFromExitForCheck(false,SecondAssert);
                 SecondAssert(IsRestorationEnding,"Reached hearth on foot "+Feet);
+                SecondAssert(returnSky && pollutionSky==returnSky && pollutionSky.color.a>.1f,"Same sky remains at hearth");
                 if(IsRestorationEnding){
                     yield return AddedWait(()=>ManualStoryDialogueActive,8);
                     yield return AdvanceHomewardDialoguePC(.5f);
@@ -347,10 +351,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     if(MemoryRouteCheck){
                         yield return new WaitForSecondsRealtime(1.1f);
                         yield return SecondShot("memory-home");
-                        int echoes=0;
+                        bool forestOnly=pollutionPhantoms.Count>0;
                         foreach(var phantom in pollutionPhantoms)
-                            if(phantom.image!=null && phantom.image.enabled && phantom.image.gameObject.activeInHierarchy && phantom.image.name.StartsWith("Journey memory "))echoes++;
-                        SecondAssert(ShownToShu==31 && echoes==5,"All five offered signs return at the hearth");
+                            forestOnly&=phantom.image && (phantom.image.sprite==pollutionCutSpriteCache ||
+                                phantom.image.sprite==pollutionHuntSpriteCache || phantom.image.sprite==pollutionSowSpriteCache);
+                        SecondAssert(ShownToShu==31 && forestOnly,"Only forest glyphs visible, five deliveries still recorded");
                         DongbaStorySave.Invalidate();
                         SecondAssert(DongbaStorySave.Read()?.Find(DongbaStorySave.RestorationNode)?.shownToShu==31,"Automatic home checkpoint records all five signs");
                         ShownToShu=0;

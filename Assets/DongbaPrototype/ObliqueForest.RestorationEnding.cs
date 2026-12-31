@@ -16,12 +16,12 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     bool IsRestorationEnding=>StoryModeEnabled&&(journeyStage==JourneyStage.RestorationArrival||journeyStage==JourneyStage.RestorationOffering||journeyStage==JourneyStage.RestorationPlay||journeyStage==JourneyStage.RestorationComplete);
     bool RestorationArrivalLocked=>StoryModeEnabled&&journeyStage==JourneyStage.RestorationArrival;
     public event Action ForestRestorationCompleted;
-    void ResetRestorationEnding(){ResetRestorationOffering();ResetRestorationPollution();restorationSeamlessArrival=false;ResetRestorationWildlife();restorationPreviewRun=false;restorationStartingBalance=0;restorationStumps.Clear();restorationReplanted.Clear();restorationAge=0;restorationSeeded=0;restorationHomeHold=false;restorationSurveySpoken=false;restorationSurveyAge=0;}
+    void ResetRestorationEnding(bool keepSky=false){ResetRestorationOffering();ResetRestorationPollution(keepSky);restorationSeamlessArrival=false;ResetRestorationWildlife();restorationPreviewRun=false;restorationStartingBalance=0;restorationStumps.Clear();restorationReplanted.Clear();restorationAge=0;restorationSeeded=0;restorationHomeHold=false;restorationSurveySpoken=false;restorationSurveyAge=0;}
     // Call after the final rescue sequence has returned control to the forest scene.
     // This deliberately does not reset the player's earlier ecological damage.
     public void BeginRestorationEnding(bool showArrivalNarration=true,bool seamlessArrival=false){
         if(IsRestorationEnding)return;
-        StoryModeEnabled=true;if(storyFatherRoot==null)CreateStoryFather();ResetJourneyReel();ResetForestSubtitles();ResetAfterCapture();ResetNarrativePreview();ResetRestorationEnding();EnsureAfterCapturePresentation();EnsureStoryHome();
+        StoryModeEnabled=true;if(storyFatherRoot==null)CreateStoryFather();ResetJourneyReel();ResetForestSubtitles();ResetAfterCapture();ResetNarrativePreview();ResetRestorationEnding(seamlessArrival);EnsureAfterCapturePresentation();EnsureStoryHome();
         fatherIntroActive=false;fatherHuntTarget=null;fatherSwingAge=-1;fatherJumpAge=-1;storyOpeningState=StoryOpeningState.Off;
         if(storyFatherRoot!=null)storyFatherRoot.gameObject.SetActive(false);if(storyFatherKnifeImage!=null)storyFatherKnifeImage.enabled=false;
         if(storyShu!=null)storyShu.gameObject.SetActive(false);if(storyBoar!=null)storyBoar.root.gameObject.SetActive(false);if(droppedKnife!=null)droppedKnife.gameObject.SetActive(false);

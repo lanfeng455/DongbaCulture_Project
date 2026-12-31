@@ -6,7 +6,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
 
     // 归家污染层：进场时满地断木 + 天色暗幕 + 乌烟 + 【砍】字幻影，
     // 全部由修复进度（RestorationObjective 的百分比）驱动渐消。
-    // 只在 IsRestorationEnding 阶段存在；开场/寻父阶段不创建。
+    // 暗幕随归家林地显现，其余效果仍从火塘开始。
     // 树的倒伏复用组员风暴折断标记（windBroken），不碰 damageCount/Balance。
     [Header("归家污染层")]
     [Tooltip("进场时把还站着的树标记为风暴折断（满地断木；生态分不变）")]
@@ -103,47 +103,39 @@ namespace DongbaPrototype { public partial class ObliqueForest {
 
     // Snapshot of the scroll actually opened in this journey, separate from lifetime collection.
     internal int ShownToShu {get;set;}
-    readonly Sprite[] homeSigns=new Sprite[5];
     bool Witnessed(MemoryScroll.Sign sign)=>(ShownToShu&(1<<(int)sign))!=0;
 
-    void RecallSign(int i,Vector3 point,float hold){
-        if(homeSigns[i]==null){
-            var texture=MemoryScroll.LoadInk(i);
-            if(texture==null)return;
-            homeSigns[i]=Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f),100);
-        }
-        var sprite=homeSigns[i];
-        SpawnPollutionPhantom(point,900+i,sprite,hold,1.3f,false,null);
-        var echo=pollutionPhantoms[pollutionPhantoms.Count-1];
-        echo.image.flipX=false; // Preserve the reading direction of the dictionary crop.
-        echo.image.transform.localScale=Vector3.one*(1.42f/Mathf.Max(sprite.bounds.size.x,sprite.bounds.size.y));
-        echo.image.gameObject.name="Journey memory "+(MemoryScroll.Sign)i;
-    }
-    void ReleaseHomeSigns(){
-        for(int i=0;i<homeSigns.Length;i++){
-            if(homeSigns[i]==null)continue;
-            Destroy(homeSigns[i].texture);
-            Destroy(homeSigns[i]);
-            homeSigns[i]=null;
-        }
-    }
     string[] RecallJourneyAtHearth(){
         if(ShownToShu==0)return RestorationAxeMonologueLines;
-        int count=0;
-        for(int i=0;i<5;i++)if((ShownToShu&(1<<i))!=0)count++;
-        int index=0;
-        for(int i=0;i<5;i++){
-            if((ShownToShu&(1<<i))==0)continue;
-            float x=index++-(count-1)*.5f;
-            RecallSign(i,Feet+Vector3.right*(x*1.82f)+Vector3.up*(5.7f-.17f*x*x),4f+.22f*index);
-        }
         var lines=(string[])RestorationAxeMonologueLines.Clone();
         lines[1]="Gaolequ: Now I see what Shu meant when he asked about the fallen trees.";
         return lines;
     }
 
+    void EnsurePollutionSky(){
+        // 2. 天色暗幕：全屏 UI，压在最底层（不遮字幕/提示）；聚光 shader 在玩家/幻影处挖亮圈
+        if(pollutionSky==null && forestCanvas!=null){
+            pollutionSky=StoryOverlay("Restoration pollution sky",forestCanvas.transform,Color.clear);
+            pollutionSky.transform.SetAsFirstSibling();
+            var shader=Resources.Load<Shader>("RestorationSpotlight");
+            if(shader!=null){
+                pollutionSkyMaterial=new Material(shader);
+                pollutionSky.material=pollutionSkyMaterial;
+            }
+        }
+
+    }
+    void UpdateHomewardSky(){
+        EnsurePollutionSky();
+        if(!pollutionSky)return;
+        var color=PollutionSkyColor;
+        color.a=PollutionSkyPeak;
+        pollutionSky.color=color;
+        TickPollutionSpotlight();
+    }
+
     void BeginRestorationPollution(){
-        ResetRestorationPollution();
+        // ResetRestorationEnding has cleared the other effects before this point.
 
         // 1. 满地断木：只打标记（渲染循环自动切断口树桩图），不计 damageCount
         if(PollutionFellStandingTrees){
@@ -154,17 +146,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             }
         }
 
-        // 2. 天色暗幕：全屏 UI，压在最底层（不遮字幕/提示）；聚光 shader 在玩家/幻影处挖亮圈
-        if(forestCanvas!=null){
-            pollutionSky=StoryOverlay("Restoration pollution sky",forestCanvas.transform,Color.clear);
-            pollutionSky.transform.SetAsFirstSibling();
-            var shader=Resources.Load<Shader>("RestorationSpotlight");
-            if(shader!=null){
-                pollutionSkyMaterial=new Material(shader);
-                pollutionSky.material=pollutionSkyMaterial;
-            }
-        }
-
+        EnsurePollutionSky();
         // 3. 乌烟团：世界物体，散布林地上空，缓慢漂动
         for(int i=0;i<PollutionSmokeCount;i++){
             var root=new GameObject("Restoration smoke drift "+i).transform;
@@ -253,7 +235,6 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(restorationFirstFeedSpoken||!IsRestorationEnding||journeyStage!=JourneyStage.RestorationPlay)return;
         restorationFirstFeedSpoken=true;
         if(Witnessed(MemoryScroll.Sign.Divide)){
-            RecallSign((int)MemoryScroll.Sign.Divide,Feet+Vector3.left*1.3f+Vector3.up*1.8f,2.8f);
             QueueRestorationComment(new[]{"Gaolequ: Half for you. I saved the other half for your little ones."},.85f);
         }else QueueRestorationComment(RestorationFirstFeedLines,.85f);
     }
@@ -263,7 +244,6 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(!restorationFirstTreeSpoken&&IsRestorationEnding&&journeyStage==JourneyStage.RestorationPlay){
             restorationFirstTreeSpoken=true;
             if(Witnessed(MemoryScroll.Sign.Pick)){
-                RecallSign((int)MemoryScroll.Sign.Pick,tree.home+Vector3.left*.86f+Vector3.up*PollutionPhantomHeight,2.8f);
                 QueueRestorationComment(new[]{"Gaolequ: I used to pick these up for the squirrel. This one stays in the ground.",RestorationFirstTreeLines[1]},.85f);
             }else QueueRestorationComment(RestorationFirstTreeLines,.85f);
         }
@@ -437,14 +417,13 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     }
 
     // 归家重置/重开时销毁全部运行时对象（树由 RestartRun 全量复活，无需处理）
-    void ResetRestorationPollution(){
-        if(pollutionSky!=null){Destroy(pollutionSky.gameObject);pollutionSky=null;}
-        if(pollutionSkyMaterial!=null){Destroy(pollutionSkyMaterial);pollutionSkyMaterial=null;}
+    void ResetRestorationPollution(bool keepSky){
+        if(!keepSky && pollutionSky!=null){Destroy(pollutionSky.gameObject);pollutionSky=null;}
+        if(!keepSky && pollutionSkyMaterial!=null){Destroy(pollutionSkyMaterial);pollutionSkyMaterial=null;}
         foreach(var image in pollutionSmoke)if(image!=null)Destroy(image.gameObject);
         pollutionSmoke.Clear();pollutionSmokeOrigins.Clear();
         foreach(var phantom in pollutionPhantoms)if(phantom.image!=null)Destroy(phantom.image.gameObject);
         pollutionPhantoms.Clear();
-        ReleaseHomeSigns();
         if(pollutionLightningBolt!=null){Destroy(pollutionLightningBolt.gameObject);pollutionLightningBolt=null;}
         if(pollutionLightningFlash!=null){Destroy(pollutionLightningFlash.gameObject);pollutionLightningFlash=null;}
         for(int i=0;i<k_MaxPhantomLights;i++)pollutionLightBuffer[i]=Vector4.zero;
