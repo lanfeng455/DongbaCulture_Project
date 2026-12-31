@@ -55,8 +55,10 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
     bool bird,vocals,holding;
     int journey;
     internal bool ScoreAtRest=>holding && front.volume==0 && back.volume==0;
-    // The player has dismissed the last line. Fade only the score, then leave
-    // the hearth still for one beat before the recognition and its first voice.
+    // Begin under Gao's answer. Hold a soft bed for a slow reader, then let
+    // the tail finish before the same silent beat and first vocal.
+    const float ScoreFade=2.4f, ReadingFade=1.1f, SilentBeat=.68f;
+    internal float LastFadeDuration {get;private set;}
     internal static async Awaitable PauseBeforeVoice(MemoryScroll owner){
         var score=instance;
         if(!score || score.vocals || CurrentSceneSkip.Executing)return;
@@ -65,12 +67,19 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
         score.holding=true;
         try{
             float age=0;
+            score.LastFadeDuration=0;
             while(owner && score && score.journey==run && !CurrentSceneSkip.Executing && !score.vocals){
-                if(!AudioListener.pause)age+=Mathf.Min(.08f,Time.deltaTime);
-                float gain=1-Mathf.SmoothStep(0,1,age/.42f);
+                if(!AudioListener.pause){
+                    age+=Mathf.Min(.08f,Time.deltaTime);
+                    if(owner.ReadingHearthAnswer)age=Mathf.Min(age,ReadingFade);
+                }
+                float t=Mathf.Clamp01(age/ScoreFade);
+                float tail=1-t*t;
+                float gain=tail*tail*tail;
+                if(t>=1 && score.LastFadeDuration==0)score.LastFadeDuration=age;
                 score.front.volume=score.front.clip?a*gain:0;
                 score.back.volume=score.back.clip?b*gain:0;
-                if(age>=1.10f)break;
+                if(age>=ScoreFade+SilentBeat)break;
                 await Awaitable.NextFrameAsync();
             }
         }finally{

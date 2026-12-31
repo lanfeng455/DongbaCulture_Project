@@ -53,6 +53,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     var line=SpokenWords(panel.SubtitleText.text);
                     if(line.Contains("别家的孩子")){
                         SecondAssert(previousLine!=null && previousLine.Contains("它们的孩子也在等"),"Recognition answers Gao directly");
+                        float fade= DongbaStoryBgm.Ensure(this).LastFadeDuration;
+                        SecondAssert(fade>=2.39f && fade<2.5f,"Long score fade under Gao's answer "+fade);
                         SecondAssert(quiet>=.56f && quiet<.9f,"Score fully silent before recognition "+quiet);
                         yield return new WaitForSecondsRealtime(.6f);
                         SecondAssert(DongbaStoryBgm.Ensure(this).PlayingCue(MusicScene.Vocal),"Voice on recognition");

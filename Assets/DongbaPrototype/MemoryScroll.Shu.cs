@@ -260,6 +260,7 @@ public sealed partial class MemoryScroll {
         }
         finally{if(this)answering=Presenting=false;}
     }
+    internal bool ReadingHearthAnswer {get;private set;}
     internal async Awaitable Conclude(){
         while(this && answering)await Awaitable.NextFrameAsync();
         if(!this)return;
@@ -268,9 +269,12 @@ public sealed partial class MemoryScroll {
         if(!this)return;
         await Speak("Shu","你爹还有你来接。那些再也回不了家的兽呢？","You came to bring your father home. What about the animals who can never go home?");
         if(!this)return;
-        await Speak("Gao","我在火塘边等爹的时候，才想到……它们的孩子也在等。","As I waited by the fire for Dad, it struck me… their little ones were waiting too.");
-        if(!this)return;
-        await DongbaStoryBgm.PauseBeforeVoice(this);
+        ReadingHearthAnswer=true;
+        var tail=DongbaStoryBgm.PauseBeforeVoice(this);
+        try{
+            await Speak("Gao","我在火塘边等爹的时候，才想到……它们的孩子也在等。","As I waited by the fire for Dad, it struck me… their little ones were waiting too.");
+        }finally{ReadingHearthAnswer=false;}
+        await tail;
         if(!this)return;
         DongbaStoryBgm.Recognize();
         foreach(var root in gameObject.scene.GetRootGameObjects())
