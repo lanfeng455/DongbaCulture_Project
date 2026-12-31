@@ -38,13 +38,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     ChapterVideoCapture riseFilm;
     IEnumerator FinishAuthoredDialogue(){
         float until=Time.realtimeSinceStartup+(riseFilm?50:30);
-        float quiet=0;
         string previousLine=null;
         while(Time.realtimeSinceStartup<until){
             bool running=false;foreach(var s in FindObjectsByType<StorySequencePlayer>(FindObjectsSortMode.None))running|=s.SequenceRunning;
             if(!running&&(DialogueDisplay.Instance==null||!DialogueDisplay.Instance.IsPlaying)&&!CurrentSceneSkip.Executing)break;
             if(SceneManager.GetActiveScene().name==NativeBeatExit.ShuScene && Array.IndexOf(Environment.GetCommandLineArgs(),"--exchange-dialogue-check")>=0){
-                if(DongbaStoryBgm.Ensure(this).ScoreAtRest)quiet+=Time.deltaTime;
                 var panel=DialogueDisplay.Instance;
                 if(panel!=null && panel.AcceptsManualAdvance){
                     if(riseFilm){yield return null;while(panel.IsTyping)yield return null;}
@@ -53,13 +51,10 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     var line=SpokenWords(panel.SubtitleText.text);
                     if(line.Contains("带你爹回家吧")){
                         SecondAssert(previousLine!=null && previousLine.Contains("等它们回家吧"),"Recognition answers Gao directly");
-                        float fade= DongbaStoryBgm.Ensure(this).LastFadeDuration;
-                        SecondAssert(fade>=2.39f && fade<2.5f,"Long score fade under Gao's answer "+fade);
-                        SecondAssert(quiet>=.56f && quiet<.9f,"Score fully silent before recognition "+quiet);
                         yield return new WaitForSecondsRealtime(.6f);
-                        SecondAssert(DongbaStoryBgm.Ensure(this).PlayingCue(MusicScene.Vocal),"Voice on recognition");
+                        SecondAssert(DongbaStoryBgm.Ensure(this).PlayingCue(MusicScene.Rescue),"Instrumental rescue cue on recognition");
                         var drop=FindFirstObjectByType<FatherDropAnimation>();
-                        SecondAssert(drop && drop.BindingReleased,"Father released with the vocal");
+                        SecondAssert(drop && drop.BindingReleased,"Father released on recognition");
                         yield return SecondShot("recognition");
                     }
                     previousLine=line;
@@ -342,7 +337,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 if(received==2){
                     if(scroll.SignCount==0){
                         check(gifts.IsCompleted && !scroll.Answered,"No invented memories for empty journal");
-                        check(conductor && conductor.PlayingCue(MusicScene.Vocal),"Recognition without invented memories");
+                        check(conductor && conductor.PlayingCue(MusicScene.Rescue),"Recognition without invented memories");
                         yield break;
                     }
                     yield return AddedWait(()=>scroll.Exchanging && !scroll.Presenting,4);
@@ -376,12 +371,12 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             AudioListener.volume=0;
             yield return riseFilm.Finish();Destroy(riseFilm.gameObject);
         }
-        check(conductor!=null&&conductor.PlayingCue(MusicScene.Vocal),"Reunion music playing");
+        check(conductor!=null&&conductor.PlayingCue(MusicScene.Rescue),"Reunion music playing");
         if(Array.Exists(Environment.GetCommandLineArgs(),a=>a.StartsWith("--exchange-mask=")))yield break;
         yield return EnterAddedSequence("Beat 7 Shu Thanks",check);
         yield return EnterAddedSequence("Beat 7 Left Boundary",check);
         yield return new WaitForSeconds(.6f);
-        check(conductor!=null&&conductor.PlayingCue(MusicScene.Vocal),"Farewell music playing");
+        check(conductor!=null&&conductor.PlayingCue(MusicScene.Loss),"Farewell music playing");
         yield return shot("shu-farewell");
         bool continuous=true,playedGuide=false;
         float deadline=Time.realtimeSinceStartup+55;
@@ -390,7 +385,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 playedGuide=true;
                 yield return VerifyGuide(RescueFatherCutscene.Guiding,check,shot);
             }
-            continuous&=conductor!=null&&conductor.CurrentCue==MusicScene.Vocal;
+            continuous&=conductor!=null&&conductor.CurrentCue==MusicScene.Loss;
             yield return null;
         }
         check(continuous&&HomewardReelActive,"Farewell score held through blackout and return");

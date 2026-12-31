@@ -140,7 +140,6 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         source=camera?(Vector2)camera.WorldToScreenPoint(point):new Vector2(Screen.width*.5f,Screen.height*.5f);
 
         current=i;selected=i;
-        if(i>=5)DongbaStoryBgm.Opening(i);
         first=(record.mask & (1<<i))==0;
         age=0;
         if (!first) return;

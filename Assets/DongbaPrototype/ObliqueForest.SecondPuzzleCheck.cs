@@ -246,21 +246,14 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     SecondAssert(DongbaLocalSave.Save("memories",new MemoryFixture{mask=127}),"All seven page fixture");
                     openingScroll.ResetOpening();
                     var music=DongbaStoryBgm.Ensure(this);
-#if UNITY_STANDALONE_WIN
-                    ScoreCapture listenCapture=null;
-                    if(Array.IndexOf(Environment.GetCommandLineArgs(),"--studio-check")>=0){
-                        listenCapture=FindFirstObjectByType<AudioListener>().gameObject.AddComponent<ScoreCapture>();
-                        AudioListener.volume=1;
-                    }
-#endif
-                    DongbaStoryBgm.Recognize();
+                    SecondAssert(!Resources.Load<AudioClip>("Audio/StoryBgm/shu_vocal"),"No vocal asset in the player");
                     yield return new WaitForSecondsRealtime(1);
                     yield return PressStoryKey(Key.G);
                     yield return new WaitForSecondsRealtime(.4f);
-                    SecondAssert(music.PlayingCue(MusicScene.Vocal) && !music.Previewing,"Journal keeps home music until click");
+                    var beforePage=music.CurrentCue;
+                    SecondAssert(beforePage!=MusicScene.Echo && music.PlayingCue(beforePage) && !music.Previewing,"Journal keeps scene music until click");
                     var source=(AudioSource)SecondField(music,"front");
                     float head=source.time;
-                    SecondAssert(source.clip.name=="shu_vocal" && Mathf.Abs(source.clip.length-205f)<.25f && head>130.8f && head<134f,"Studio cue at "+head+" length "+source.clip.length);
                     for(int id=0;id<7;id++){
                         SecondAssert(ClickMemoryArea("Read "+id),"Turn to "+id);
                         yield return new WaitForSecondsRealtime(.36f);
@@ -284,21 +277,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     }
                     yield return PressStoryKey(Key.Escape);
                     yield return new WaitForSecondsRealtime(.45f);
-                    SecondAssert(!music.Previewing && music.PlayingCue(MusicScene.Vocal) && source.time>head && source.time<head+9,"Close restores vocal playhead");
-#if UNITY_STANDALONE_WIN
-                    if(listenCapture){
-                        yield return new WaitForSecondsRealtime(8);
-                        source.time=180;
-                        yield return new WaitForSecondsRealtime(7);
-                        SecondAssert(source.isPlaying && source.time>185,"Continues past demo cutoff");
-                        source.time=200;
-                        yield return new WaitForSecondsRealtime(9);
-                        var next=(AudioSource)SecondField(music,"front");
-                        SecondAssert(next!=source && next.clip && next.clip.name=="shu_vocal" && next.isPlaying && next.time<9,"Studio song restarts from intro");
-                        SecondAssert(listenCapture.Save(SecondCheckFolder+"/studio.wav"),"Journal and studio audio captured");
-                        AudioListener.volume=0;
-                    }
-#endif
+                    SecondAssert(!music.Previewing && music.PlayingCue(beforePage) && source.time>head && source.time<head+9,"Close restores instrumental playhead");
                     InputSystem.RemoveDevice(keyboard);Application.Quit(secondChecksPassed?0:1);yield break;
                 }
                 bool missingPick=Array.IndexOf(Environment.GetCommandLineArgs(),"--missing-pick-check")>=0;
@@ -359,7 +338,12 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     yield return AdvanceHomewardDialoguePC(.5f);
                     yield return new WaitForSecondsRealtime(.35f);
                     yield return CheckRestorationOffering(false,SecondAssert);
-                    SecondAssert(DongbaStoryBgm.Ensure(this).PlayingCue(MusicScene.Vocal),"Song at hearth");
+                    var hearthScore=DongbaStoryBgm.Ensure(this);
+                    var ecologyCue=ForestMusic();
+                    SecondAssert(hearthScore.CurrentCue==MusicScene.Loss,"Hearth cue holds until forest settles: "+hearthScore.CurrentCue);
+                    // The ecology conductor requires 1.4 s of stable mood after setting down the axe.
+                    yield return AddedWait(()=>hearthScore.PlayingCue(ecologyCue),3);
+                    SecondAssert(hearthScore.PlayingCue(ecologyCue) && ecologyCue==ForestMusic(),"Live forest score after offering: "+hearthScore.CurrentCue+" expected "+ecologyCue);
                     if(MemoryRouteCheck){
                         yield return new WaitForSecondsRealtime(1.1f);
                         yield return SecondShot("memory-home");
@@ -372,7 +356,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                         ShownToShu=0;
                         yield return ResumeStoryChapter(DongbaStorySave.RestorationNode);
                         yield return new WaitForSecondsRealtime(.6f);
-                        SecondAssert(DongbaStoryBgm.Ensure(this).PlayingCue(MusicScene.Vocal),"Song after home reload");
+                        SecondAssert(DongbaStoryBgm.Ensure(this).CurrentCue==ForestMusic(),"Scene score after home reload");
                         SecondAssert(ShownToShu==31 && string.IsNullOrEmpty(StoryLoadError),"Resume restores the five signs from disk");
                     }
                 }

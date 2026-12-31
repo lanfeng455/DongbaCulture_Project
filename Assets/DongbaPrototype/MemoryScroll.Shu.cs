@@ -266,7 +266,6 @@ public sealed partial class MemoryScroll {
         }
         finally{if(this)answering=Presenting=false;}
     }
-    internal bool ReadingHearthAnswer {get;private set;}
     internal async Awaitable Conclude(){
         while(this && answering)await Awaitable.NextFrameAsync();
         if(!this)return;
@@ -284,16 +283,11 @@ public sealed partial class MemoryScroll {
         if(!this)return;
         await Speak("Gao","我才知道，等一个人回来，要等那么久。","I never knew how long it could take to wait for someone.");
         if(!this)return;
-        ReadingHearthAnswer=true;
-        var tail=DongbaStoryBgm.PauseBeforeVoice(this);
-        try{
-            await Speak("Gao","那天我们猎走的那些兽……也有谁在等它们回家吧。","The animals we took that day… Someone must have been waiting for them to come home, too.");
-        }finally{ReadingHearthAnswer=false;}
-        await tail;
+        await Speak("Gao","那天我们猎走的那些兽……也有谁在等它们回家吧。","The animals we took that day… Someone must have been waiting for them to come home, too.");
     }
     internal async Awaitable ReleaseFather(){
         recalling=false;
-        DongbaStoryBgm.Recognize();
+        DongbaStoryBgm.EndRecall();
         foreach(var root in gameObject.scene.GetRootGameObjects())
             if(root.GetComponentInChildren<DynamicMask>() is DynamicMask lightMask)lightMask.OpenHearth();
         dissolving=true;
