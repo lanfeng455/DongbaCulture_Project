@@ -5,6 +5,8 @@ using UnityEngine;
 namespace DongbaPrototype {
 [Serializable] public sealed class DongbaStoryCheckpoint {
     public int node,shownToShu;
+    public int journalMask;
+    public bool hasJournal;
     public string forestJson;
     public float reelProgress,exitZ;
     public bool hasForestExit,returningWithSoul;
@@ -64,6 +66,14 @@ public static class DongbaStorySave {
     public static bool Record(DongbaStoryCheckpoint checkpoint){
         if(DongbaLocalSave.IsVerificationRun||DongbaChapterSettings.Exhibition||checkpoint==null)return false;
         var current=Read();var data=current!=null?JsonUtility.FromJson<DongbaStoryProgress>(JsonUtility.ToJson(current)):new DongbaStoryProgress();
+        // Snapshot every legacy entrance before switching the working slot to an earlier chapter.
+        if(data.checkpoints.Exists(x=>!x.hasJournal)){
+            int legacy=MemoryScroll.StoredMask;
+            foreach(var item in data.checkpoints)if(!item.hasJournal){
+                item.journalMask=MemoryScroll.AtEntrance(item.node,legacy);
+                item.hasJournal=true;
+            }
+        }
         data.checkpoints.RemoveAll(x=>x.node==checkpoint.node);data.checkpoints.Add(checkpoint);
         data.unlockedMask|=1<<checkpoint.node;data.recentNode=checkpoint.node;
         bool result=DongbaLocalSave.Save("story",data);Invalidate();return result;

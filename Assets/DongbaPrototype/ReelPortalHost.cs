@@ -89,7 +89,7 @@ public partial class ReelPortalHost:MonoBehaviour {
         fromActor=Image("Same actor / outgoing appearance");toActor=Image("Same actor / incoming appearance");HideOverlay();
     }
     RawImage Image(string name){var go=new GameObject(name,typeof(RectTransform),typeof(CanvasRenderer),typeof(RawImage));go.transform.SetParent(overlay.transform,false);var image=go.GetComponent<RawImage>();image.raycastTarget=false;return image;}
-    void HideOverlay(){destinationBackdrop.gameObject.SetActive(false);backdrop.gameObject.SetActive(false);fromActor.gameObject.SetActive(false);toActor.gameObject.SetActive(false);}
+    void HideOverlay(){if(snapshotMaterial!=null)snapshotMaterial.SetFloat("_PathReveal",0);destinationBackdrop.gameObject.SetActive(false);backdrop.gameObject.SetActive(false);fromActor.gameObject.SetActive(false);toActor.gameObject.SetActive(false);}
     Coroutine entryRoutine;bool restarting;
     public bool Enter(ObliqueForest source,string scene,Action onReturn){
         if(IsBusy)return false;
@@ -161,7 +161,7 @@ public partial class ReelPortalHost:MonoBehaviour {
         backdrop.texture=backgroundTexture;backdrop.uvRect=new Rect(0,0,1,1);backdrop.color=Color.white;fromActor.texture=fromTexture;fromActor.color=Color.white;toActor.color=Color.clear;
         Place(fromActor,ActorRect(camera,actor));Place(toActor,ActorRect(camera,actor));backdrop.gameObject.SetActive(true);fromActor.gameObject.SetActive(true);
     }
-    IEnumerator MatchActor(Rect start,Camera destinationCamera,SpriteRenderer destination,bool outgoingReel){
+    IEnumerator MatchActor(Rect start,Camera destinationCamera,SpriteRenderer destination,bool outgoingReel,bool foxPath=false){
         // On entry the real movement/collision motor stays live; only camera ownership changes.
         var rigidbody=destination.GetComponentInParent<Rigidbody>();bool wasKinematic=rigidbody!=null&&rigidbody.isKinematic;
         var oldInterpolation=rigidbody!=null?rigidbody.interpolation:RigidbodyInterpolation.None;var oldDetection=rigidbody!=null?rigidbody.collisionDetectionMode:CollisionDetectionMode.Discrete;
@@ -184,7 +184,8 @@ public partial class ReelPortalHost:MonoBehaviour {
         handoffPhase="camera blend";float time=0;Rect current=start;
         while(time<1){
             float dt=DongbaInterface.Instance!=null&&DongbaInterface.Instance.ModalOpen&&DongbaInterface.Instance.CurrentPage!=DongbaInterface.Page.Loading?0:Time.captureFramerate>0?1f/Time.captureFramerate:Time.unscaledDeltaTime;
-            time+=dt/(directContinuation?1.25f:outgoingReel?2.8f:1.8f);
+            if(foxPath)dt=Mathf.Min(dt,.05f);
+            time+=dt/(foxPath?1.55f:directContinuation?1.25f:outgoingReel?2.8f:1.8f);
             Vector3 travel=outgoingReel&&controller!=null?controller.transform.position-entryFeet:Vector3.zero;
             if(outgoingReel)EntryTravel=travel.magnitude;
             // Keep the new scene's camera framing, follow damping, and bounds alive,
@@ -211,6 +212,21 @@ public partial class ReelPortalHost:MonoBehaviour {
             Rect reelUv=outgoingReel?backdrop.uvRect:destinationBackdrop.uvRect;MaxReelUvError=Mathf.Max(MaxReelUvError,(reelUv.size-Vector2.one).magnitude);
             if(outgoingReel&&!directContinuation){reelScroll+=WalkInput()*dt*.055f;WalkPaper(dt,1-ease);}
             float t=Mathf.SmoothStep(0,1,time);float appearance=Mathf.SmoothStep(0,1,Mathf.InverseLerp(outgoingReel?.45f:.65f,1,time));fromActor.color=new Color(1,1,1,1-appearance);toActor.color=new Color(1,1,1,appearance);backdrop.color=new Color(1,1,1,1-t);
+            if(foxPath){
+                FoxBlend=u;
+                // Carry the path left with the travelling camera. Crop the old page rather than wrapping its edge.
+                float drift=.15f*ease;
+                Place(backdrop,new Rect(-drift,-.5f*drift,1+drift,1+drift));
+                snapshotMaterial.SetFloat("_PathReveal",Mathf.SmoothStep(0,1,u/.93f));
+                backdrop.color=Color.white;
+                float step=u*15f;
+                float lift=Mathf.Abs(Mathf.Sin(step))*.004f*Mathf.Sin(u*Mathf.PI);
+                current.y+=lift;
+                PlacePortrait(fromActor,current);
+                PlacePortrait(toActor,current);
+                var tilt=Quaternion.Euler(0,0,Mathf.Sin(step)*2*Mathf.Sin(u*Mathf.PI));
+                fromActor.rectTransform.localRotation=toActor.rectTransform.localRotation=tilt;
+            }
             // Release the portrait on the same frame that the blend reaches the actor.
             // Waiting another frame holds a stale portrait while the real actor keeps walking.
             if(time>=1)break;
@@ -222,7 +238,7 @@ public partial class ReelPortalHost:MonoBehaviour {
         LastPositionErrorPixels=Vector2.Scale(current.center-actual.center,new Vector2(Screen.width,Screen.height)).magnitude;LastHeightErrorPixels=Mathf.Abs(current.height-actual.height)*Screen.height;
         if(outgoingReel&&controller!=null)controller.CameraHandoff=false;
         RestoreCameraOwnership();
-        fromActor.rectTransform.localRotation=Quaternion.identity;
+        fromActor.rectTransform.localRotation=toActor.rectTransform.localRotation=Quaternion.identity;
         if(rigidbody!=null&&!outgoingReel){rigidbody.isKinematic=wasKinematic;rigidbody.collisionDetectionMode=oldDetection;rigidbody.interpolation=oldInterpolation;}
         destination.forceRenderingOff=false;HideOverlay();ReleaseTextures();
     }

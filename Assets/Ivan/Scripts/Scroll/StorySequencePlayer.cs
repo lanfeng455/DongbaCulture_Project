@@ -214,6 +214,13 @@ namespace Ivan.Scroll
 
                         case StepKind.Event:
                         {
+                            // Finish the squirrel memory before this event activates the bird and starts its camera pan.
+                            if (name == "Beat 6 Nuts Delivered" && gameObject.scene.name == "Beat_6 Bird God")
+                            {
+                                DialogueDisplay.Instance?.HideDialogue();
+                                await DongbaPrototype.MemoryScroll.SquirrelFarewell(this);
+                                if (this == null || !isActiveAndEnabled) return;
+                            }
                             step.m_onEvent?.Invoke();
                             break;
                         }

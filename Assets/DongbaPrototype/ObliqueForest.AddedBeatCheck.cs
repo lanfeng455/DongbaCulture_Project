@@ -323,8 +323,13 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             float reelBefore=JourneyReelProgress;
             yield return FinishAuthoredDialogue();
             foxProbe.Report(check);
+            if(!mr){
+                yield return AddedWait(()=>reelPortalHost.FoxBlend>.36f,18);
+                yield return shot("fox-path");
+            }
             yield return AddedWait(()=>reelPortalHost.InLevel&&!reelPortalHost.DirectContinuationActive&&SceneManager.GetActiveScene().name=="Beat_4 Bear and Pig",30);
             check(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_4 Bear and Pig"&&!SceneManager.GetSceneByName("Beat_3 Fox 1").isLoaded,"Fox closing dialogue directly enters feeding scene without walking to another exit");
+            if(!mr)check(reelPortalHost.FoxWalk>.5f && reelPortalHost.LastPositionErrorPixels<2,"Continuous walk into chestnut pass, metres "+reelPortalHost.FoxWalk+" error px "+reelPortalHost.LastPositionErrorPixels);
             check(JourneyReelNextDestinationIndex==2&&Mathf.Abs(JourneyReelProgress-reelBefore)<.01f,"Direct continuation preserves reel position and advances only internal scene index");
             check(!gameObject.activeInHierarchy,"Forest/reel source stays inactive through the internal scene change");
             yield return shot("fox-direct-feeding"+(mr?"-mr":"-pc"));yield break;
@@ -372,15 +377,19 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 PutBody(rb,collector.GetComponent<Collider>().bounds.center);yield return new WaitForFixedUpdate();yield return new WaitForSeconds(.3f);
                 check(collector.Count==i+1,"Actual nut trigger counts unique nut "+(i+1));
                 check(squirrelBounce!=null&&squirrelBounce.PlayCount==i+1,"Squirrel bounce feedback triggers on pine nut "+(i+1));
-                if(i<2)check(!delivered.HasFired&&!gate.Ready,"Partial delivery cannot advance to bird");
+                if(i<2)check(!delivered.HasFired&&!gate.Ready && (FindFirstObjectByType<MemoryScroll>().Mask&24)==arrivalSigns,"Partial delivery cannot award Pick or advance to bird");
             }
             var beat6Cam=FindFirstObjectByType<Beat6CameraTransition>();
             check(beat6Cam!=null,"Beat 6 smooth camera transition controller is active");
             yield return FinishAuthoredDialogue();check(delivered.HasFired,"Third nut starts authored thanks and bird reveal");
+            var squirrelBook=FindFirstObjectByType<MemoryScroll>();
+            yield return AddedWait(()=>(squirrelBook.Mask&8)!=0,9);
+            check((squirrelBook.Mask&24)==(arrivalSigns|8) && squirrelBook.LandscapeFade<.01f,"Squirrel records Pick and clears the wash before bird meeting");
+            yield return shot("squirrel-journal");
             yield return EnterAddedSequence("Beat 6 Bird Meeting",check);
             yield return EnterAddedSequence("Beat 6 Bird Approach",check);
             yield return shot("beat6-bird-eye"+(mr?"-mr":"-pc"));
-            check((FindFirstObjectByType<MemoryScroll>().Mask&24)==arrivalSigns,"No new squirrel or bird sign before final fog scene");
+            check((FindFirstObjectByType<MemoryScroll>().Mask&24)==(arrivalSigns|8),"Pick remains alone until the fog clears");
             yield return EnterAddedSequence("Beat 6 Fog Cleared",check);yield return AddedWait(()=>gate.Ready,15);
             var journal=FindFirstObjectByType<MemoryScroll>();
             var landscape=(UnityEngine.UI.Image)SecondField(journal,"wash");

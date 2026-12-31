@@ -11,6 +11,8 @@ public sealed class CurrentSceneSkip:MonoBehaviour {
     Canvas canvas;Button button;Text label;Image veil;DongbaSceneSkipButton buttonStyle;float hold,confirmUntil,started,savedScale;int quietFrames;bool released=true;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]static void Boot(){if(FindFirstObjectByType<CurrentSceneSkip>()!=null)return;var go=new GameObject("Current cutscene skip");DontDestroyOnLoad(go);go.AddComponent<CurrentSceneSkip>();}
     bool Busy(){
+        // The dialogue is over. Restore normal time for the journal before revealing the bird.
+        if(MemoryScroll.SquirrelPause!=null)return false;
         var actor=FindFirstObjectByType<DioramaPlayerController>();if(actor==null)return false;
         var cutscene=FindFirstObjectByType<ScrollCutsceneDirector>();if(cutscene!=null&&cutscene.IsRunning)return true;
         if(DialogueGraphPlayer.Running>0||actor.CinematicActive||DialogueDisplay.Instance!=null&&DialogueDisplay.Instance.IsPlaying)return true;

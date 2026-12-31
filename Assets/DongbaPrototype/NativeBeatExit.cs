@@ -112,8 +112,7 @@ public sealed class NativeBeatExit:MonoBehaviour {
         if(!Ready&&finished&&!running&&!talking){
             if(fox!=null && !MemoryScroll.FinishChapter(this,MemoryScroll.Sign.Hear))return;
             if(feeding!=null && !MemoryScroll.FinishChapter(this,MemoryScroll.Sign.Divide))return;
-            if(fog!=null && (!MemoryScroll.FinishChapter(this,MemoryScroll.Sign.Pick) ||
-                !MemoryScroll.FinishChapter(this,MemoryScroll.Sign.See)))return;
+            if(fog!=null && !MemoryScroll.FinishChapter(this,MemoryScroll.Sign.See))return;
             Ready=true;actor.CameraHandoff=false;
             // Never finish on the same frame as a final scripted move or reward pickup.
             if(fox==null)exitX=Mathf.Max(exitX,x+10f);

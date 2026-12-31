@@ -18,11 +18,15 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(journeyStage==JourneyStage.RestorationArrival&&storySavedNode!=DongbaStorySave.RestorationNode)SaveStoryCheckpoint(DongbaStorySave.RestorationNode);
     }
     public void BeginNewStorySave(){
-        storySaveTracking=false;storySavedNode=-1;SaveStoryCheckpoint(0);
+        MemoryScroll.StartJournal(0);
+        if(openingScroll)openingScroll.ResetOpening();
+        storySaveTracking=false;storySavedNode=-1;
+        if(SaveStoryCheckpoint(0))MemoryScroll.PersistJournal();
     }
     public bool SaveStoryCheckpoint(int node){
         if(DongbaLocalSave.IsVerificationRun||storySaveLoading||!StoryModeEnabled||node<0||node>=DongbaStorySave.NodeCount)return false;
-        var checkpoint=new DongbaStoryCheckpoint{node=node,shownToShu=ShownToShu,forestJson=CaptureForestSaveJson(),returningWithSoul=HomewardReelActive&&soulPhase==SoulPhase.Carried,
+        var checkpoint=new DongbaStoryCheckpoint{node=node,shownToShu=ShownToShu,
+            hasJournal=true,journalMask=MemoryScroll.AtEntrance(node,MemoryScroll.JourneyMask),forestJson=CaptureForestSaveJson(),returningWithSoul=HomewardReelActive&&soulPhase==SoulPhase.Carried,
             reelProgress=JourneyReelProgress,hasForestExit=forestReelExitRecorded,exitZ=forestReelExit.z};
         if(string.IsNullOrEmpty(checkpoint.forestJson))return false;
         bool saved=DongbaStorySave.Record(checkpoint);
@@ -41,6 +45,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         if(node<0||node>=DongbaStorySave.NodeCount){StoryLoadError=N("That chapter is not available.","这一章节暂不可用。");yield break;}
         if(XRTrackingControlsCamera&&!XRExperienceReady){StoryLoadError=N("Place the forest first.","请先安放森林。");yield break;}
         var checkpoint=saved?.Find(node);
+        int previousJournal=MemoryScroll.JourneyMask;
+        bool hasSnapshot=checkpoint!=null && checkpoint.hasJournal;
+        int journal=MemoryScroll.AtEntrance(node,hasSnapshot?checkpoint.journalMask:
+            checkpoint!=null?MemoryScroll.StoredMask:previousJournal);
+        bool enteredChapter=false;
         storySaveLoading=true;
         try{
             // Capture data above before the old host's cleanup resets the live forest.
@@ -56,6 +65,10 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             if(checkpoint==null||!RestoreForestSaveJson(checkpoint.forestJson)){
                 StoryLoadError=N("This chapter's forest could not be restored. Your save was kept.","未能恢复此章节的森林，原存档已保留。");yield break;
             }
+            checkpoint=JsonUtility.FromJson<DongbaStoryCheckpoint>(JsonUtility.ToJson(checkpoint));
+            checkpoint.hasJournal=true;checkpoint.journalMask=journal;
+            MemoryScroll.StartJournal(journal);
+            if(openingScroll)openingScroll.ResetOpening();
             if(node==0){
                 // Opening snapshot was captured before the survey/first conversation.
                 player.position=ForestSpawn;lastDryPosition=Feet;FollowPlayerCamera(100);
@@ -98,15 +111,23 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             // Only commit once the destination is live. A first direct jump has no
             // existing entry for SelectRecent, so persist the same safe snapshot
             // that was loaded (never the live puzzle or an in-flight transition).
+            enteredChapter=true;
             if(!DongbaLocalSave.IsVerificationRun&&!DongbaChapterSettings.Exhibition){
-                bool alreadyCurrent=saved!=null&&saved.recentNode==node&&DongbaStorySave.Unlocked(saved,node);
+                bool alreadyCurrent=hasSnapshot&&saved!=null&&saved.recentNode==node&&DongbaStorySave.Unlocked(saved,node);
                 if(!alreadyCurrent&&!DongbaStorySave.Record(checkpoint)){
                     StoryLoadError=N("Chapter opened, but progress could not be saved.","章节已打开，但未能保存进度。");
                     yield break;
                 }
             }
             storySaveTracking=true;storySavedNode=node;
-        }finally{storySaveLoading=false;}
+            MemoryScroll.PersistJournal();
+        }finally{
+            if(!enteredChapter){
+                MemoryScroll.StartJournal(previousJournal);
+                if(openingScroll)openingScroll.ResetOpening();
+            }
+            storySaveLoading=false;
+        }
     }
     void CompleteStoryReelReturn(int entryIndex){
         journeyReelReturnProgress=JourneyReelProgress;

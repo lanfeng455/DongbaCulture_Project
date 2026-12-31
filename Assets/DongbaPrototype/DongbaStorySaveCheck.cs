@@ -37,6 +37,12 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
         UnityEngine.EventSystems.ExecuteEvents.Execute(button.gameObject,pointer,UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
         CheckJourney(2);
     }
+    [Serializable] sealed class JournalFixture{public int mask;}
+    void CheckJournal(int mask,string label){
+        var journal=FindFirstObjectByType<MemoryScroll>();
+        Check(MemoryScroll.JourneyMask==mask && MemoryScroll.StoredMask==mask &&
+            (journal==null || journal.Mask==mask),label+" / expected "+mask+", live "+MemoryScroll.JourneyMask);
+    }
     IEnumerator Start(){
         Application.runInBackground=true;
         folder=Path.GetFullPath("Verification/story-save");Directory.CreateDirectory(folder);report=new StreamWriter(Path.Combine(folder,"checks.txt"));
@@ -59,6 +65,10 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
                 upgraded.Find(7)?.forestJson==snapshot&&upgraded.Find(7).exitZ==3.5f&&upgraded.Find(6)==null,
                 "v2 restoration still opens restoration, not the fifth hill");
             Check(DongbaStorySave.Clear(),"remove isolated migration fixture");
+            var allowed=new[]{0,96,97,99,103,103,127,127};
+            for(int n=0;n<allowed.Length;n++)for(int mask=0;mask<128;mask++)
+                if(MemoryScroll.AtEntrance(n,mask)!=(allowed[n]&mask))Check(false,"Invalid chapter filter "+n+" "+mask);
+            Check(DongbaLocalSave.Save("memories",new JournalFixture{mask=103}),"Seed old journal through chestnut");
             ChapterVideoCapture film=null;
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--record-continue")>=0){
                 film=new GameObject("Chapter verification video").AddComponent<ChapterVideoCapture>();
@@ -73,6 +83,8 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
             var first=DongbaStorySave.Read();
             Check(first?.recentNode==2&&!string.IsNullOrEmpty(first.Find(2)?.forestJson),"first direct jump persists a real entrance for Continue");
             if(failures>0){Finish();yield break;}
+            CheckJournal(97,"Fox entrance excludes Hear and Divide");
+            Check(first.Find(2).hasJournal && first.Find(2).journalMask==97,"Entrance persisted its own journal");
             string original=JsonUtility.ToJson(first.Find(2));
             yield return forest.ResumeStoryChapter(DongbaStorySave.NodeCount);
             DongbaStorySave.Invalidate();
@@ -81,9 +93,11 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
             ui.Open(DongbaInterface.Page.ReturnTitle);ui.Confirm();
             yield return Wait(()=>SceneManager.GetActiveScene().name=="Title"&&ui.CurrentPage==DongbaInterface.Page.None,"normal return-to-title completes");
             yield return Shot("01-title-continue");
+            Check(DongbaLocalSave.Save("memories",new JournalFixture{mask=127}),"Inject unrelated later progress before Continue");
             yield return ClickMenu(DongbaInterface.Choose("Continue story","继续故事"),film!=null);
             yield return Wait(()=>SceneManager.GetActiveScene().name==DongbaStorySave.Scenes[2]&&ui.CurrentPage==DongbaInterface.Page.None&&FindFirstObjectByType<ReelPortalHost>()?.InLevel==true,"title Continue enters recent actual Beat3");
             Check(DongbaStorySave.Read()?.recentNode==2,"recent selection stays at Beat3");
+            CheckJournal(97,"Continue restores the saved entrance despite later working file");
             if(failures>0){Finish();yield break;}
             yield return Shot("02-continued-beat3");
             if(film!=null)yield return new WaitForSecondsRealtime(1.5f);
@@ -96,6 +110,7 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
             var replay=DongbaStorySave.Read();
             Check(replay?.recentNode==1&&replay.Find(1)!=null&&JsonUtility.ToJson(replay.Find(2))==original,"new choice records Beat2 and preserves the exact Beat3 checkpoint");
             if(failures>0){Finish();yield break;}
+            CheckJournal(96,"Snakes entrance retains only earned opening actions");
             yield return Shot("04-replayed-beat2");
             ui.Open(DongbaInterface.Page.Pause);ui.Open(DongbaInterface.Page.Chapters);ui.ChooseStoryChapter(0);CheckJourney(0);
             yield return Wait(()=>SceneManager.GetActiveScene().name=="ObliqueForest"&&ui.CurrentPage==DongbaInterface.Page.None&&FindFirstObjectByType<ReelPortalHost>()==null,"chapter zero returns to original forest without leftover host");
@@ -103,7 +118,9 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
             DongbaStorySave.Invalidate();
             Check(DongbaStorySave.Read()?.recentNode==0,"opening selected after a later chapter is resumable");
             Check(!SceneManager.GetSceneByName(DongbaStorySave.Scenes[1]).isLoaded,"old Beat2 is unloaded");
+            CheckJournal(0,"Opening replay starts with no entries");
             yield return Shot("05-opening-replay");
+            Check(DongbaStorySave.Record(new DongbaStoryCheckpoint{node=3,forestJson=snapshot,hasJournal=true,journalMask=99,reelProgress=3410}),"Seed independent bear entrance");
             foreach(int node in new[]{3,4,5,6,7}){
                 ui.Open(DongbaInterface.Page.Pause);ui.Open(DongbaInterface.Page.Chapters);ui.ChooseStoryChapter(node);CheckJourney(node);
                 int expected=node;
@@ -112,6 +129,7 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
                 DongbaStorySave.Invalidate();
                 var progress=DongbaStorySave.Read();
                 Check(progress?.recentNode==node&&progress.unlockedMask==(1<<(node+1))-1&&progress.checkpoints.Count==node+1&&JsonUtility.ToJson(progress.Find(2))==original,"chapter "+node+" persists once and keeps earlier checkpoints");
+                CheckJournal(99,"Later chapter keeps earlier earned signs without inventing skipped ones "+node);
                 yield return Shot("06-safe-chapter-"+node);
             }
             // Runtime-only override of the loaded settings object. Never change the asset.
@@ -124,7 +142,10 @@ public sealed class DongbaStorySaveCheck:MonoBehaviour {
                     yield return forest.ResumeStoryChapter(0);
                     DongbaStorySave.Invalidate();
                     Check(string.IsNullOrEmpty(forest.StoryLoadError)&&forest.InterfaceFatherPresent&&JsonUtility.ToJson(DongbaStorySave.Read())==before,"exhibition replay never changes the normal continuation");
+                    Check(MemoryScroll.JourneyMask==0 && MemoryScroll.StoredMask==99,"Exhibition resets view without overwriting player journal");
                 }finally{settings.exhibitionAllChapters=previous;}
+                forest.BeginNewStorySave();
+                CheckJournal(0,"New journey starts empty");
             }
 
         }

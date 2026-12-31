@@ -5,7 +5,7 @@ using UnityEngine.UI;
 using static DongbaPrototype.DongbaUIStyle;
 
 namespace DongbaPrototype {
-// Collection belongs to the player, independent of the selected story checkpoint.
+// Each entrance restores a working journal shared by the forest and its additive scenes.
 public sealed partial class MemoryScroll : MonoBehaviour {
     public enum Sign { Separate, Hear, Divide, Pick, See, Fell, Hunt }
     // Keep the original five save bits unchanged.
@@ -21,6 +21,33 @@ public sealed partial class MemoryScroll : MonoBehaviour {
     [Serializable] sealed class Record { public int mask; }
     const string Slot = "memories";
     Record record;
+    static Record activeJournal;
+    static string activeDirectory;
+    static bool exhibition;
+    static Record Current => activeJournal!=null && activeDirectory==DongbaLocalSave.DirectoryPath &&
+        exhibition==DongbaChapterSettings.Exhibition ? activeJournal : null;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ClearJournalSession(){activeJournal=null;activeDirectory=null;}
+
+    internal static int StoredMask => (DongbaLocalSave.Load<Record>(Slot)?.mask??0)&127;
+    internal static int JourneyMask => Current?.mask??StoredMask;
+    // A safe entrance precedes its own puzzle. Missing signs are never filled in.
+    internal static int AtEntrance(int node,int earned){
+        if(node<=0)return 0;
+        int allowed=96;
+        for(int i=0;i<Chapter.Length;i++)if(Chapter[i]<node)allowed|=1<<i;
+        return earned & allowed;
+    }
+    internal static void StartJournal(int mask){
+        activeDirectory=DongbaLocalSave.DirectoryPath;
+        exhibition=DongbaChapterSettings.Exhibition;
+        activeJournal=new Record{mask=mask&127};
+    }
+    internal static void PersistJournal(){
+        if(Current!=null && !exhibition && !DongbaLocalSave.IsVerificationRun)
+            DongbaLocalSave.Save(Slot,activeJournal);
+    }
     bool open, dirty, first;
     float age = 10, retry;
     int current;
@@ -53,7 +80,6 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         tex.Apply(false,true);
         return Sprite.Create(tex,new UnityEngine.Rect(0,0,n,n),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
     }
-    bool pairedEntry;
     const float ChapterPause=.45f, InkRise=.52f, InkHold=.50f, JourneyFlight=.69f;
     void SetWash(float strength){
         LandscapeFade=strength;
@@ -74,6 +100,16 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         }
         wash.enabled=true;
         wash.color=new Color(.964f,.925f,.831f,.91f*strength);
+    }
+    internal static Ivan.Scroll.StorySequencePlayer SquirrelPause { get; private set; }
+    internal static async Awaitable SquirrelFarewell(Ivan.Scroll.StorySequencePlayer scene){
+        SquirrelPause=scene;
+        try{
+            while(scene && scene.isActiveAndEnabled && !FinishChapter(scene,Sign.Pick))
+                await Awaitable.NextFrameAsync();
+        }finally{
+            if(SquirrelPause==scene)SquirrelPause=null;
+        }
     }
     internal static bool FinishChapter(Component sender,Sign sign){
         var scene=sender.gameObject.scene;
@@ -171,13 +207,16 @@ public sealed partial class MemoryScroll : MonoBehaviour {
     }
 
     public void ResetOpening(){
-        if(!dirty)record=DongbaLocalSave.Load<Record>(Slot)??new Record();
+        if(Current!=null){record=Current;dirty=false;}
+        else if(!dirty)record=DongbaLocalSave.Load<Record>(Slot)??new Record();
+        pendingSign=-1;SetWash(0);
+        if(traceFade)traceFade.alpha=0;
         CloseBook();selected=-1;age=10;
         tab.gameObject.SetActive(false);
     }
     public RectTransform Build(Transform parent) {
         scrollCanvas=(RectTransform)parent;
-        record=DongbaLocalSave.Load<Record>(Slot)??new Record();
+        record=Current??DongbaLocalSave.Load<Record>(Slot)??new Record();
         tab=Rect("Memory scroll",parent,Corner,Corner,new Vector2(32,-181),new Vector2(160,51));
         var paper=Plate(tab,Paper,true);
         var button=tab.gameObject.AddComponent<Button>();
@@ -217,24 +256,20 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         heading.text=title;
         age+=dt;
         bool chapter=pendingSign>=0;
-        // Pick and See share one quiet interval and one wash of the landscape.
-        bool follow=chapter && current==(int)Sign.See && pairedEntry;
-        float pause=follow ? .08f : ChapterPause;
+        float pause=ChapterPause;
         float launch=pause+InkRise+InkHold;
         float duration=chapter?launch+JourneyFlight:(first?1.42f:.48f);
         if(chapter){
-            float dim=follow?1:Mathf.SmoothStep(0,1,(age-.16f)/.60f);
-            bool waitsForSee=current==(int)Sign.Pick && (Mask&(1<<(int)Sign.See))==0;
-            if(!waitsForSee)dim*=1-Mathf.SmoothStep(0,1,(age-launch)/JourneyFlight);
+            float dim=Mathf.SmoothStep(0,1,(age-.16f)/.60f);
+            dim*=1-Mathf.SmoothStep(0,1,(age-launch)/JourneyFlight);
             SetWash(dim);
             if(age>=duration){
                 selected=pendingSign;
                 record.mask|=1<<pendingSign;
-                pairedEntry=waitsForSee;
                 pendingSign=-1;
                 Save();
             }
-        }else if(!pairedEntry)SetWash(0);
+        }else SetWash(0);
         bool active=!open && age<duration;
         trace.gameObject.SetActive(active);
         if (!active) return;

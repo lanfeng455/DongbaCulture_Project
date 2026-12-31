@@ -83,7 +83,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             float elapsed=(float)SecondField(book,"age");
             var ink=(CanvasGroup)SecondField(book,"traceFade");
             var wash=(UnityEngine.UI.Image)SecondField(book,"wash");
-            float pause=id==4 ? .08f : .45f;
+            float pause=.45f;
             if(id==1 && stage==0 && elapsed>=.24f){
                 SecondAssert(ink.alpha<.02f,"Quiet beat before fox ink");
                 stage++;
@@ -107,6 +107,10 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 "Centered full-size sign with quiet objective "+(MemoryScroll.Sign)id);
             SecondAssert(trace.gameObject.activeInHierarchy && book.Mask==96+(1<<id)-1,
                 "Visible before journal entry "+(MemoryScroll.Sign)id);
+            if(id==(int)MemoryScroll.Sign.Pick){
+                var pan=FindFirstObjectByType<Beat6CameraTransition>();
+                SecondAssert(MemoryScroll.SquirrelPause!=null && pan!=null && !(bool)SecondField(pan,"birdTransitionPlayed") && !CurrentSceneSkip.Executing,"Pick visible at squirrel before the bird camera starts");
+            }
             yield return SecondShot("journal-"+(MemoryScroll.Sign)id);
             if(id==1){
                 while(book && (int)SecondField(book,"pendingSign")==id && (float)SecondField(book,"age")<1.94f)yield return null;
@@ -521,6 +525,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         SecondAssert(reelPortalHost.InLevel&&SceneManager.GetActiveScene().name=="Beat_6 Bird God"&&!SceneManager.GetSceneByName("Beat_5 Walkthrough Hills").isLoaded,"Beat 5 smoothly continues directly into Beat 6 Bird God and unloads Beat 5");
         yield return VerifyAddedBeat(true,false,keyboard,SecondAssert,SecondShot);
         SecondAssert(capturedJournalEntries==5,"Captured all five chapter entries");
+        var entries=DongbaStorySave.Read();
+        foreach(var n in new[]{1,2,3,4,5,6}){
+            int expected=new[]{0,96,97,99,103,103,127}[n];
+            SecondAssert(entries?.Find(n)?.journalMask==expected,"Natural checkpoint journal "+n+" expected "+expected);
+        }
         SecondAssert(DongbaLocalSave.Load<MemoryFixture>("memories")?.mask==127 && ShownToShu==31,"Seven signs collected without preloading, five handed to Shu");
         SecondAssert(JourneyReelNextDestinationIndex==6&&JourneyReelNextScene==null,"All six beats complete in order and enter homeward restoration");
         RestartRun();yield return null;
