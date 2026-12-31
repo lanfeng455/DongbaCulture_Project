@@ -21,7 +21,7 @@ public sealed partial class MemoryScroll {
     void RefreshListening(){
         listenButton.gameObject.SetActive(selected>=0);
         bool zh=DongbaLanguage.Chinese;
-        listenLabel.text=listening?(zh?"停止":"Stop"):(zh?"听曲":"Listen");
+        listenLabel.text=listening?(zh?"回到此刻":"Stop"):(zh?"听听那时的山林":"Listen");
         listenGlyph.color=listenLabel.color=listening?Paper:Accent;
         listenPaper.color=listening?Accent:new Color(.87f,.78f,.61f,.48f);
     }
@@ -108,13 +108,13 @@ public sealed partial class MemoryScroll {
         bookTitle=BookText(leaf,"Title",105,14,620,82,41);
         back=BookText(leaf,"Back",1090,22,265,66,24,TextAnchor.MiddleRight);back.color=Accent;
         ActionArea(leaf,"Close",1080,20,295,72,CloseBook);
-        listenButton=ActionArea(leaf,"Listen",809,23,232,64,ToggleListening);
-        listenPaper=Plate(Rect("Slip",listenButton,Corner,Corner,Vector2.zero,new Vector2(232,64)),Paper);
+        listenButton=ActionArea(leaf,"Listen",749,23,292,64,ToggleListening);
+        listenPaper=Plate(Rect("Slip",listenButton,Corner,Corner,Vector2.zero,new Vector2(292,64)),Paper);
         // Gourd mouth organ, dictionary PDF p.291 / print p.219.
         listenGlyph=Brush(listenButton,49,-32);
         instrument=ReadInk(Resources.Load<TextAsset>("MemoryGlyphs/sheng-291"),out _,false);
         Fit(listenGlyph,instrument,72,49);
-        listenLabel=BookText(listenButton,"Listen label",87,0,131,64,24,TextAnchor.MiddleCenter);
+        listenLabel=BookText(listenButton,"Listen label",83,0,191,64,24,TextAnchor.MiddleCenter);
         listenLabel.raycastTarget=false;
         for(int j=0;j<Order.Length;j++){
             int i=Order[j];float y=143+j*79;
