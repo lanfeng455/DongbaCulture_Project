@@ -47,7 +47,9 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
         dusk=new(2,"prelude",.54f,0,15.1f,-1),
         shadow=new(6,"full",.51f,101.7f,132.2f,-1),
         spring=new(4,"chorus",.58f,0,0,1);
-    static readonly Cue voice=new(9,"vocal",.82f,131.45f,183.2f), song=new(9,"vocal",.82f,0,183.2f);
+    // Studio take: lead into the sung "Shu" with the pickup, then use the clip's natural end.
+    const float StudioPickup=130.85f;
+    static readonly Cue voice=new(9,"vocal",.82f,StudioPickup), song=new(9,"vocal",.82f);
     // Indexed by MemoryScroll.Sign, independent of the order of delivery.
     static readonly Cue[] memories={bridge,prelude,verse,chorus,peak,intro,ending};
     int echo=-1,playingSign=-1,opening=-1;
@@ -92,6 +94,7 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
     internal static void ResetJourney(){
         if(!instance)return;
         instance.echo=instance.opening=-1;
+        instance.EndPage();
         instance.journey++;
         instance.holding=instance.bird=instance.vocals=false;
     }
@@ -102,7 +105,7 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
     internal static void BirdArrives(){if(instance)instance.bird=true;}
     internal static void Recall(int sign){if(instance)instance.echo=sign;}
     internal static void Recognize(){if(instance)instance.vocals=true;}
-    internal bool Hearing(int id)=>PlayingCue(scene)&&playing.path==memories[id].path&&front.clip.name==playing.path.Substring("StoryBgm/".Length);
+    internal bool Hearing(int id)=>pageId>=0?Previewing && pageId==id && preview.clip.name==memories[id].path.Substring("StoryBgm/".Length):PlayingCue(scene)&&playing.path==memories[id].path&&front.clip.name==playing.path.Substring("StoryBgm/".Length);
     static readonly Dictionary<MusicScene,Cue[]> sequences=new(){
         [MusicScene.Woods]=new[]{intro,prelude,bridge,verse,response,chorus,ending},
         [MusicScene.Decline]=new[]{shadow,dusk,verse,bridge,ending},
@@ -128,8 +131,8 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
     readonly Dictionary<MusicScene,int> next=new();
     readonly HashSet<string> missing=new();
     ObliqueForest forest;
-    internal MusicScene CurrentCue=>scene;
-    internal bool PlayingCue(MusicScene cue)=>scene==cue&&front!=null&&front.isPlaying&&front.volume>0;
+    internal MusicScene CurrentCue=>Previewing?MusicScene.Page:scene;
+    internal bool PlayingCue(MusicScene cue)=>cue==MusicScene.Page?Previewing:scene==cue&&front!=null&&front.isPlaying&&front.volume>0;
     AudioSource front,back;
     Cue playing;
     MusicScene scene;
@@ -158,6 +161,49 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
         }
     }
 
+    AudioSource preview;
+    int pageId=-1;
+    float pageMix;
+    bool scorePaused;
+    internal bool Previewing=>pageId>=0 && preview && preview.isPlaying && preview.volume>0;
+    // Page music owns a separate source so the active story phrase, including
+    // the first vocal, can resume at its exact playhead and crossfade position.
+    bool UpdatePage(float dt){
+        int wanted=MemoryScroll.ListeningSign;
+        if(wanted<0 && pageId<0)return false;
+        if(wanted!=pageId && wanted>=0){
+            if(!preview)preview=MakeDeck("Journal");
+            preview.Stop();
+            var cue=memories[wanted];
+            preview.clip=Resources.Load<AudioClip>("Audio/"+cue.path);
+            if(!preview.clip){EndPage();return false;}
+            preview.pitch=cue.pitch;
+            preview.time=cue.start;
+            preview.volume=0;
+            preview.Play();
+            pageId=wanted;
+        }
+        pageMix=Mathf.MoveTowards(pageMix,wanted>=0?1:0,dt/.22f);
+        var piece=memories[pageId];
+        if(wanted>=0 && preview.clip.loadState==AudioDataLoadState.Loaded &&
+            (!preview.isPlaying || piece.end>0 && preview.time>=piece.end)){
+            preview.time=piece.start;
+            preview.Play();
+        }
+        preview.volume=forest.ForestBgmVolume*piece.gain*Mathf.SmoothStep(0,1,pageMix);
+        if(pageMix==1 && !scorePaused){
+            front.Pause();back.Pause();scorePaused=true;
+        }else if(pageMix<1 && scorePaused){
+            front.UnPause();back.UnPause();scorePaused=false;
+        }
+        if(pageMix==0)EndPage();
+        return scorePaused;
+    }
+    void EndPage(){
+        if(preview){preview.Stop();preview.clip=null;}
+        if(scorePaused){front.UnPause();back.UnPause();}
+        pageId=-1;pageMix=0;scorePaused=false;
+    }
     void Update(){
         if(front==null)return;
         // Preserve ambient sound and effects owned by the puzzle author.
@@ -167,10 +213,12 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
             if(!string.IsNullOrEmpty(legacy.CurrentBgmName))legacy.StopBgm(.1f);
         }
         if(forest==null||!forest.ForestSoundEnabled||forest.ForestBgmVolume<=0){
+            if(pageId>=0)EndPage();
             if(scene!=MusicScene.Silence||front.clip!=null||back.clip!=null)StopBoth();
             return;
         }
         if(AudioListener.pause || holding)return;
+        if(UpdatePage(Mathf.Min(.1f,Time.unscaledDeltaTime)))return;
         var active=SceneManager.GetActiveScene();
         if(active!=activeScene){activeScene=active;activeName=active.name;
             if(activeName!="Beat_6 Bird God")bird=false;
@@ -186,16 +234,14 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
         if(activeName!="Title"&&forest.StoryModeEnabled){
             if(activeName==NativeBeatExit.ShuScene && desired==MusicScene.Loss)vocals=true;
             if(vocals)desired=MusicScene.Vocal;
-            else if(MemoryScroll.ListeningSign>=0){desired=MusicScene.Page;sign=MemoryScroll.ListeningSign;}
             else if(echo>=0){desired=MusicScene.Echo;sign=echo;}
             else if(opening>=0&&Time.unscaledTime<openingUntil&&activeName=="ObliqueForest"){desired=MusicScene.Echo;sign=opening;}
         }
         var display=DialogueDisplay.Instance;
         float duck=forest.MusicDucking;
         if(display!=null&&(display.IsPlaying||display.AcceptsManualAdvance))duck=Mathf.Min(duck,.67f);
-        if(desired==MusicScene.Vocal && (scene!=desired || playing.start>0 && front.time<137))duck=1;
-        if(desired==MusicScene.Page)duck=1;
-        else if(DongbaInterface.GameplayBlocked)duck*=.5f;
+        if(desired==MusicScene.Vocal && (scene!=desired || playing.start>0 && front.time<StudioPickup+6.15f))duck=1;
+        if(DongbaInterface.GameplayBlocked && !MemoryScroll.Reading)duck*=.5f;
 #if UNITY_STANDALONE_WIN
         if(audition.HasValue){desired=audition.Value;duck=1;sign=-1;}
 #endif
@@ -207,6 +253,11 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
         stable+=dt;
         bool ecology=desired==MusicScene.Bloom||desired==MusicScene.Decline||desired==MusicScene.Woods;
         Tick(ecology&&scene!=MusicScene.Silence&&stable<1.4f&&playingSign<0?scene:desired,dt,sign);
+        if(pageMix>0){
+            float mix=1-Mathf.SmoothStep(0,1,pageMix);
+            front.volume*=mix;
+            back.volume*=mix;
+        }
     }
 
     void StopBoth(){

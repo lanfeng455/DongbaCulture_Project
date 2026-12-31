@@ -218,6 +218,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 SecondAssert(!ClickMemoryArea("Read 0") && ClickMemoryArea("Read 5"),"Only recorded entries can be clicked");
                 yield return new WaitForSecondsRealtime(.3f);
                 yield return SecondShot("memory-opening-only");
+                SecondAssert(!DongbaStoryBgm.Ensure(this).Previewing && ClickMemoryArea("Listen"),"Click to hear felling, no automatic preview");
+                yield return new WaitForSecondsRealtime(.4f);
                 SecondAssert(DongbaStoryBgm.Ensure(this).Hearing(5),"Felling page music");
                 SecondAssert(ClickMemoryArea("Close"),"Pointer returns from manuscript");
                 if(openingScroll.IsOpen)yield return PressStoryKey(Key.G);
@@ -232,6 +234,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 yield return new WaitForSecondsRealtime(.5f);
                 SecondAssert((int)SecondField(openingScroll,"selected")==1 && !ClickMemoryArea("Read 2") &&
                     !ClickMemoryArea("Read 3") && !ClickMemoryArea("Read 4"),"Fox page excludes future chapters");
+                SecondAssert(!DongbaStoryBgm.Ensure(this).Previewing && ClickMemoryArea("Listen"),"Click fox music");
+                yield return new WaitForSecondsRealtime(.4f);
                 yield return SecondShot("journal-fox");
                 SecondAssert(DongbaStoryBgm.Ensure(this).PlayingCue(MusicScene.Page)&&DongbaStoryBgm.Ensure(this).Hearing(1),"Page plays fox music");
                 yield return PressStoryKey(Key.RightArrow);
@@ -239,6 +243,62 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 yield return PressStoryKey(Key.Escape);
                 yield return new WaitForSecondsRealtime(.25f);
                 if(Array.IndexOf(Environment.GetCommandLineArgs(),"--journal-reader-check")>=0){
+                    SecondAssert(DongbaLocalSave.Save("memories",new MemoryFixture{mask=127}),"All seven page fixture");
+                    openingScroll.ResetOpening();
+                    var music=DongbaStoryBgm.Ensure(this);
+#if UNITY_STANDALONE_WIN
+                    ScoreCapture listenCapture=null;
+                    if(Array.IndexOf(Environment.GetCommandLineArgs(),"--studio-check")>=0){
+                        listenCapture=FindFirstObjectByType<AudioListener>().gameObject.AddComponent<ScoreCapture>();
+                        AudioListener.volume=1;
+                    }
+#endif
+                    DongbaStoryBgm.Recognize();
+                    yield return new WaitForSecondsRealtime(1);
+                    yield return PressStoryKey(Key.G);
+                    yield return new WaitForSecondsRealtime(.4f);
+                    SecondAssert(music.PlayingCue(MusicScene.Vocal) && !music.Previewing,"Journal keeps home music until click");
+                    var source=(AudioSource)SecondField(music,"front");
+                    float head=source.time;
+                    SecondAssert(source.clip.name=="shu_vocal" && Mathf.Abs(source.clip.length-205f)<.25f && head>130.8f && head<134f,"Studio cue at "+head+" length "+source.clip.length);
+                    for(int id=0;id<7;id++){
+                        SecondAssert(ClickMemoryArea("Read "+id),"Turn to "+id);
+                        yield return new WaitForSecondsRealtime(.36f);
+                        SecondAssert(!music.Previewing && ClickMemoryArea("Listen"),"No autoplay, play "+id);
+                        yield return new WaitForSecondsRealtime(.8f);
+                        SecondAssert(music.Previewing && music.Hearing(id),"Heard "+id);
+                        var preview=(AudioSource)SecondField(music,"preview");
+                        float start=preview.time;
+                        yield return new WaitForSecondsRealtime(.38f);
+                        SecondAssert(preview.time>start && preview.volume>0 && !source.isPlaying,"Preview advances while world paused "+id);
+                        if(id==2){
+                            DongbaLanguage.Set(DongbaLocale.English,false);
+                            yield return new WaitForSecondsRealtime(.35f);
+                            yield return SecondShot("listen-en");
+                            DongbaLanguage.Set(DongbaLocale.Chinese,false);
+                            yield return null;
+                            SecondAssert(ClickMemoryArea("Listen"),"Stop manually");
+                            yield return new WaitForSecondsRealtime(.4f);
+                            SecondAssert(!music.Previewing && source.isPlaying,"Music restored on stop");
+                        }
+                    }
+                    yield return PressStoryKey(Key.Escape);
+                    yield return new WaitForSecondsRealtime(.45f);
+                    SecondAssert(!music.Previewing && music.PlayingCue(MusicScene.Vocal) && source.time>head && source.time<head+9,"Close restores vocal playhead");
+#if UNITY_STANDALONE_WIN
+                    if(listenCapture){
+                        yield return new WaitForSecondsRealtime(8);
+                        source.time=180;
+                        yield return new WaitForSecondsRealtime(7);
+                        SecondAssert(source.isPlaying && source.time>185,"Continues past demo cutoff");
+                        source.time=200;
+                        yield return new WaitForSecondsRealtime(9);
+                        var next=(AudioSource)SecondField(music,"front");
+                        SecondAssert(next!=source && next.clip && next.clip.name=="shu_vocal" && next.isPlaying && next.time<9,"Studio song restarts from intro");
+                        SecondAssert(listenCapture.Save(SecondCheckFolder+"/studio.wav"),"Journal and studio audio captured");
+                        AudioListener.volume=0;
+                    }
+#endif
                     InputSystem.RemoveDevice(keyboard);Application.Quit(secondChecksPassed?0:1);yield break;
                 }
                 bool missingPick=Array.IndexOf(Environment.GetCommandLineArgs(),"--missing-pick-check")>=0;
@@ -252,6 +312,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 SecondAssert(ClickMemoryArea("Read 0"),"Read the collected snake memory");
                 yield return new WaitForSecondsRealtime(.4f);
                 yield return SecondShot("memory-snakes");
+                SecondAssert(ClickMemoryArea("Listen"),"Play snake music");
+                yield return new WaitForSecondsRealtime(.4f);
                 SecondAssert(DongbaStoryBgm.Ensure(this).Hearing(0),"Snake page music");
                 DongbaLanguage.Set(DongbaLocale.English,false);
                 yield return new WaitForSecondsRealtime(.4f);

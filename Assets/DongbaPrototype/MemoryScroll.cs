@@ -165,6 +165,11 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         if(i>=5)return Resources.Load<Texture2D>("ApprovedArt/"+(i==5?"cut_forest_glyph":"hunt_glyph"));
         var data=Resources.Load<TextAsset>("MemoryGlyphs/"+Art[i]);
         if (data==null) { Debug.LogError("Missing memory glyph "+Art[i]); return null; }
+        return ReadInk(data,out bounds,large);
+    }
+    static Texture2D ReadInk(TextAsset data,out RectInt bounds,bool large){
+        bounds=default;
+        if(!data)return null;
         var t=new Texture2D(2,2,TextureFormat.RGBA32,false);
         t.LoadImage(data.bytes);
         var pixels=t.GetPixels32();
@@ -191,6 +196,7 @@ public sealed partial class MemoryScroll : MonoBehaviour {
     void OnDestroy() {
         if(tint){Destroy(tint.texture);Destroy(tint);}
         CloseBook();
+        if(instrument)Destroy(instrument);
         if(sheet!=null)Destroy(sheet.gameObject);
         foreach(var page in pageInk)if(page!=null)Destroy(page);
         for(int i=0;i<5;i++)if(ink[i]!=null)Destroy(ink[i]);

@@ -6,7 +6,25 @@ using static DongbaPrototype.DongbaUIStyle;
 namespace DongbaPrototype {
 public sealed partial class MemoryScroll {
     static MemoryScroll reader;
-    internal static int ListeningSign=>reader?reader.selected:-1;
+    internal static int ListeningSign=>reader && reader.listening?reader.selected:-1;
+    bool listening;
+    RectTransform listenButton;
+    Text listenLabel;
+    Image listenPaper;
+    RawImage listenGlyph;
+    Texture2D instrument;
+    void ToggleListening(){
+        if(reader!=this || selected<0)return;
+        listening=!listening;
+        RefreshListening();
+    }
+    void RefreshListening(){
+        listenButton.gameObject.SetActive(selected>=0);
+        bool zh=DongbaLanguage.Chinese;
+        listenLabel.text=listening?(zh?"停止":"Stop"):(zh?"听曲":"Listen");
+        listenGlyph.color=listenLabel.color=listening?Paper:Accent;
+        listenPaper.color=listening?Accent:new Color(.87f,.78f,.61f,.48f);
+    }
     internal static bool Reading=>reader!=null;
     static readonly string[] Places={"第一山 · 双蛇","第二山 · 白狐","第三山 · 熊与白猪","第四山 · 松鼠","第四山 · 神鸟","入林 · 父子","入林 · 父子"};
     static readonly string[] PlacesEn={"Hill I   /   The snakes","Hill II   /   The fox","Hill III   /   Bear and boar","Hill IV   /   The squirrel","Hill IV   /   The sacred bird","Into the forest   /   Father and son","Into the forest   /   Father and son"};
@@ -90,6 +108,14 @@ public sealed partial class MemoryScroll {
         bookTitle=BookText(leaf,"Title",105,14,620,82,41);
         back=BookText(leaf,"Back",1090,22,265,66,24,TextAnchor.MiddleRight);back.color=Accent;
         ActionArea(leaf,"Close",1080,20,295,72,CloseBook);
+        listenButton=ActionArea(leaf,"Listen",809,23,232,64,ToggleListening);
+        listenPaper=Plate(Rect("Slip",listenButton,Corner,Corner,Vector2.zero,new Vector2(232,64)),Paper);
+        // Gourd mouth organ, dictionary PDF p.291 / print p.219.
+        listenGlyph=Brush(listenButton,49,-32);
+        instrument=ReadInk(Resources.Load<TextAsset>("MemoryGlyphs/sheng-291"),out _,false);
+        Fit(listenGlyph,instrument,72,49);
+        listenLabel=BookText(listenButton,"Listen label",87,0,131,64,24,TextAnchor.MiddleCenter);
+        listenLabel.raycastTarget=false;
         for(int j=0;j<Order.Length;j++){
             int i=Order[j];float y=143+j*79;
             numbers[i]=BookText(leaf,"Number",48,y,64,68,20);
@@ -158,7 +184,9 @@ public sealed partial class MemoryScroll {
             i=-1;
             foreach(int id in Order)if((mask&(1<<id))!=0)i=id;
         }
+        if(i!=selected)listening=false;
         selected=i;entered=Time.unscaledTime;
+        RefreshListening();
         bool zh=lastLanguage=DongbaLanguage.Chinese;
         var words=zh?Chinese:English;
         int count=0;
@@ -214,7 +242,7 @@ public sealed partial class MemoryScroll {
     }
     void CloseBook(){
         if(reader!=this)return;
-        reader=null;open=false;lastTick=Time.frameCount;
+        listening=false;reader=null;open=false;lastTick=Time.frameCount;
         Time.timeScale=previousScale;
         if(parchment!=null)parchment.blocksRaycasts=false;
     }

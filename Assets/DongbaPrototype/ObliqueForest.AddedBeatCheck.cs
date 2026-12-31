@@ -492,6 +492,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     check(ClickMemoryArea("Read 2"),"Choose the chestnut entry in a puzzle");
                     yield return new WaitForSecondsRealtime(.35f);
                     yield return shot("reader-chestnut");
+                    check(ClickMemoryArea("Listen"),"Play chestnut music");
+                    yield return new WaitForSecondsRealtime(.4f);
                     check(DongbaStoryBgm.Ensure(this).Hearing(2),"Chestnut page music");
                     yield return PressStoryKey(Key.Escape);
                     yield return new WaitForSecondsRealtime(.3f);
