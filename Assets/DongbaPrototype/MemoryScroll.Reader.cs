@@ -6,6 +6,7 @@ using static DongbaPrototype.DongbaUIStyle;
 namespace DongbaPrototype {
 public sealed partial class MemoryScroll {
     static MemoryScroll reader;
+    internal static int ListeningSign=>reader?reader.selected:-1;
     internal static bool Reading=>reader!=null;
     static readonly string[] Places={"第一山 · 双蛇","第二山 · 白狐","第三山 · 熊与白猪","第四山 · 松鼠","第四山 · 神鸟","入林 · 父子","入林 · 父子"};
     static readonly string[] PlacesEn={"Hill I   /   The snakes","Hill II   /   The fox","Hill III   /   Bear and boar","Hill IV   /   The squirrel","Hill IV   /   The sacred bird","Into the forest   /   Father and son","Into the forest   /   Father and son"};

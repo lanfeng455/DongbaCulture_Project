@@ -14,6 +14,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     static readonly Vector3 BoarClearing=new Vector3(23,0,0);
     static readonly Vector3 DeparturePoint=new Vector3(-7,0,0);
     void ResetStoryJourney(){
+        DongbaStoryBgm.ResetJourney();
         openingDeeds=0;
         if(openingScroll!=null)openingScroll.ResetOpening();
         SetKnifeShotPaper(false);

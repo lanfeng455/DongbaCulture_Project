@@ -80,7 +80,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 if(storyFatherKnifeImage!=null)storyFatherKnifeImage.enabled=false;
                 jumpAge=attackAge=-1;axe.gameObject.SetActive(false);body.localPosition=Vector3.zero;
                 forestReelExitRecorded=checkpoint.hasForestExit;forestReelExit=new Vector3(35,0,checkpoint.exitZ);
+                DongbaStoryBgm.ResetJourney();
                 if(node==DongbaStorySave.RestorationNode){
+                    DongbaStoryBgm.Recognize();
                     if(completeEarlier)checkpoint.shownToShu=journal&31;
                     ShownToShu=checkpoint.shownToShu&31;
                     journeyStage=JourneyStage.EastJourney;

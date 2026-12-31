@@ -153,6 +153,13 @@ namespace Ivan.Puzzle
 
         // ========== 公共 API（供 UnityEvent 调用） ==========
 
+        internal void OpenHearth()
+        {
+            if (!isActiveAndEnabled || !m_canvas || !m_canvas.enabled) return;
+            StopAllCoroutines();
+            StartCoroutine(LerpMaskRoutine(m_largeRadiusX*1.34f, m_largeRadiusY*1.34f, m_innerRadiusLarge, 4.2f));
+        }
+
         public void SetSmall()  => TransitionTo(MaskState.Small);
         public void SetLarge()  => TransitionTo(MaskState.Large);
         public void SetOff()    => TransitionTo(MaskState.Off);

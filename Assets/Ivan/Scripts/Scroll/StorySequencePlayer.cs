@@ -187,7 +187,7 @@ namespace Ivan.Scroll
                             var display = DialogueDisplay.Instance;
                             if (display == null) continue;
 
-                            if (scroll != null && name == "Beat 7 Puzzle Appears" && step.m_fromIndex == 19 && scroll.Answered)
+                            if (scroll != null && name == "Beat 7 Puzzle Appears" && step.m_fromIndex == 19 && scroll.ExchangeComplete)
                             {
                                 await scroll.Conclude();
                                 break;

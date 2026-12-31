@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 namespace DongbaPrototype {
 internal enum MusicScene {
     Silence, Woods, Decline, Bloom, Hunt, Shu, Loss, Scroll, Snakes, Fox, Nuts,
-    Hills, Bird, Rescue, Return, Finale
+    Hills, Bird, Rescue, Return, Finale, Squirrel, Page, Echo, Vocal
 }
 
 // One conductor owns both the forest and the additive puzzle scenes. Only the
@@ -20,7 +20,7 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
             instance.front=instance.MakeDeck("A");
             instance.back=instance.MakeDeck("B");
         }
-        if(instance.forest!=forest)instance.next.Clear();
+        if(instance.forest!=forest){instance.next.Clear();ResetJourney();}
         instance.forest=forest;
         return instance;
     }
@@ -47,19 +47,40 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
         dusk=new(2,"prelude",.54f,0,15.1f,-1),
         shadow=new(6,"full",.51f,101.7f,132.2f,-1),
         spring=new(4,"chorus",.58f,0,0,1);
+    static readonly Cue voice=new(9,"vocal",.82f,131.45f,183.2f), song=new(9,"vocal",.82f,0,183.2f);
+    // Indexed by MemoryScroll.Sign, independent of the order of delivery.
+    static readonly Cue[] memories={bridge,prelude,verse,chorus,peak,intro,ending};
+    int echo=-1,playingSign=-1,opening=-1;
+    float openingUntil;
+    bool bird,vocals,listening;
+    internal static void Listen(){if(instance)instance.listening=true;}
+    internal static void ResetJourney(){
+        if(!instance)return;
+        instance.echo=instance.opening=-1;
+        instance.listening=instance.bird=instance.vocals=false;
+    }
+    internal static void Opening(int sign){
+        if(!instance)return;
+        instance.opening=sign;instance.openingUntil=Time.unscaledTime+5;
+    }
+    internal static void BirdArrives(){if(instance)instance.bird=true;}
+    internal static void Recall(int sign){if(instance)instance.echo=sign;}
+    internal static void Recognize(){if(instance)instance.vocals=true;}
+    internal bool Hearing(int id)=>PlayingCue(scene)&&playing.path==memories[id].path&&front.clip.name==playing.path.Substring("StoryBgm/".Length);
     static readonly Dictionary<MusicScene,Cue[]> sequences=new(){
         [MusicScene.Woods]=new[]{intro,prelude,bridge,verse,response,chorus,ending},
         [MusicScene.Decline]=new[]{shadow,dusk,verse,bridge,ending},
         [MusicScene.Bloom]=new[]{spring,verse,peak,ending,prelude,response},
         [MusicScene.Hunt]=new[]{chorus,bridge,response,peak,verse},
-        [MusicScene.Shu]=new[]{shadow,bridge,dusk,verse,ending},
+        [MusicScene.Shu]=new[]{shadow,ending},
         [MusicScene.Loss]=new[]{ending,dusk,shadow,intro,verse},
         [MusicScene.Scroll]=new[]{verse,bridge,response,prelude,chorus},
-        [MusicScene.Snakes]=new[]{bridge,shadow,verse,dusk,ending},
-        [MusicScene.Fox]=new[]{prelude,verse,intro,bridge,response},
-        [MusicScene.Nuts]=new[]{chorus,response,bridge,verse,prelude},
-        [MusicScene.Hills]=new[]{verse,prelude,bridge,response,ending},
-        [MusicScene.Bird]=new[]{peak,response,chorus,bridge,verse},
+        [MusicScene.Snakes]=new[]{bridge},
+        [MusicScene.Fox]=new[]{prelude},
+        [MusicScene.Nuts]=new[]{verse},
+        [MusicScene.Hills]=new[]{response},
+        [MusicScene.Bird]=new[]{peak},
+        [MusicScene.Squirrel]=new[]{chorus},
         [MusicScene.Rescue]=new[]{prelude,verse,response,intro,ending},
         [MusicScene.Return]=new[]{verse,ending,prelude,bridge,response},
         [MusicScene.Finale]=new[]{peak,ending,spring,verse,response,prelude}
@@ -115,26 +136,42 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
         }
         if(AudioListener.pause)return;
         var active=SceneManager.GetActiveScene();
-        if(active!=activeScene){activeScene=active;activeName=active.name;}
+        if(active!=activeScene){activeScene=active;activeName=active.name;
+            if(activeName!="Beat_6 Bird God")bird=false;
+            if(activeName!=NativeBeatExit.ShuScene)echo=-1;}
         // Unloading an additive level temporarily makes the forest the active scene.
         MusicScene desired=RescueFatherCutscene.SolitaryReturn?MusicScene.Loss:
             RescueFatherCutscene.IsPlaying?MusicScene.Rescue:
             forest.SwitchingHills&&activeName=="ObliqueForest"?scene:Resolve(activeName,forest.ForestMusic());
+        int sign=-1;
+        // During the additive handoff desired may be the previous cue. Keep
+        // the bird phrase intact while the forest temporarily owns the camera.
+        if(activeName=="Beat_6 Bird God" && desired==MusicScene.Bird && !bird)desired=MusicScene.Squirrel;
+        if(activeName!="Title"&&forest.StoryModeEnabled){
+            if(activeName==NativeBeatExit.ShuScene && desired==MusicScene.Loss)vocals=true;
+            if(vocals)desired=MusicScene.Vocal;
+            else if(MemoryScroll.ListeningSign>=0){desired=MusicScene.Page;sign=MemoryScroll.ListeningSign;}
+            else if(echo>=0){desired=MusicScene.Echo;sign=echo;}
+            else if(opening>=0&&Time.unscaledTime<openingUntil&&activeName=="ObliqueForest"){desired=MusicScene.Echo;sign=opening;}
+        }
         var display=DialogueDisplay.Instance;
         float duck=forest.MusicDucking;
         if(display!=null&&(display.IsPlaying||display.AcceptsManualAdvance))duck=Mathf.Min(duck,.67f);
-        if(DongbaInterface.GameplayBlocked)duck*=.5f;
+        if(listening&&!vocals&&activeName==NativeBeatExit.ShuScene)duck*=.28f;
+        if(desired==MusicScene.Vocal && (scene!=desired || playing.start>0 && front.time<137))duck=1;
+        if(desired==MusicScene.Page)duck=1;
+        else if(DongbaInterface.GameplayBlocked)duck*=.5f;
 #if UNITY_STANDALONE_WIN
-        if(audition.HasValue){desired=audition.Value;duck=1;}
+        if(audition.HasValue){desired=audition.Value;duck=1;sign=-1;}
 #endif
         float presence=desired==MusicScene.Loss?.44f:desired==MusicScene.Decline?.68f:1;
         float dt=Mathf.Min(.15f,Time.unscaledDeltaTime);
-        master=Mathf.Lerp(master,forest.ForestBgmVolume*duck*presence,1-Mathf.Exp(-dt*(duck<.9f?7:2)));
+        master=Mathf.Lerp(master,forest.ForestBgmVolume*duck*presence,1-Mathf.Exp(-dt*(desired==MusicScene.Vocal?4:duck<.9f?7:2)));
         // Let a transient ecological boundary settle before interrupting a phrase.
         if(pending!=desired){pending=desired;stable=0;}
         stable+=dt;
         bool ecology=desired==MusicScene.Bloom||desired==MusicScene.Decline||desired==MusicScene.Woods;
-        Tick(ecology&&scene!=MusicScene.Silence&&stable<1.4f?scene:desired,dt);
+        Tick(ecology&&scene!=MusicScene.Silence&&stable<1.4f&&playingSign<0?scene:desired,dt,sign);
     }
 
     void StopBoth(){
@@ -142,8 +179,8 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
         front.volume=back.volume=master=0;scene=MusicScene.Silence;fade=1;playing=default;rest=0;
     }
 
-    void Tick(MusicScene desired,float dt){
-        bool changed=desired!=scene;
+    void Tick(MusicScene desired,float dt,int sign){
+        bool changed=desired!=scene||sign!=playingSign;
         // Web Audio decodes asynchronously. Play() queues the start. While it
         // loads, do not query duration or treat isPlaying=false as a finished cut.
         bool advance=false;
@@ -179,7 +216,10 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
             rest=0;
             Cue incoming=default;
             AudioClip clip=null;
-            if(sequences.TryGetValue(desired,out var list)){
+            if(sign>=0||desired==MusicScene.Vocal){
+                incoming=sign>=0?memories[sign]:changed?voice:song;
+                clip=Resources.Load<AudioClip>("Audio/"+incoming.path);
+            }else if(sequences.TryGetValue(desired,out var list)){
                 next.TryGetValue(desired,out int index);
                 for(int i=0;i<list.Length*2;i++){
                     var candidate=list[index];index=(index+1)%list.Length;
@@ -204,9 +244,10 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
                 front.time=incoming.start;
                 front.Play();
             }
-            scene=desired;playing=incoming;fade=0;
+            playingSign=sign;scene=desired;playing=incoming;fade=0;
             fadeSeconds=changed?2.05f:1.6f;
             if(backLevel<=.001f){separate=false;fadeSeconds=.6f;}
+            if(changed&&(sign>=0||desired==MusicScene.Vocal)){separate=true;fadeSeconds=.55f;}
         }
         fade=Mathf.Min(1,fade+dt/fadeSeconds);
         float incomingMix=separate?Mathf.InverseLerp(.47f,1,fade):fade;

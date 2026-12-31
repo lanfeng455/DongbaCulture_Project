@@ -6,9 +6,11 @@ namespace DongbaPrototype {
 [DisallowMultipleComponent]
 public sealed class ChapterVideoAudioTap : MonoBehaviour {
     internal volatile ChapterVideoCapture Owner;
+    readonly bool quiet=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--record-climax")>=0;
     void OnAudioFilterRead(float[] data,int channels) {
         var owner=Owner;
         if(!ReferenceEquals(owner,null))owner.ReceiveListenerMix(this,data,channels);
+        if(quiet)System.Array.Clear(data,0,data.Length);
     }
 }
 }

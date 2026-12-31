@@ -41,6 +41,7 @@ public sealed partial class MemoryScroll {
     bool dissolving;
     public bool Exchanging=>receiver!=null && !Offering && laidOut && !receiver.IsCompleted;
     public bool Answered=>delivered!=0;
+    internal bool ExchangeComplete=>receiver && receiver.IsCompleted;
     internal static MemoryScroll ForShu(StorySequencePlayer sequence){
         if(sequence.gameObject.scene.name!=NativeBeatExit.ShuScene || MRPuzzleInput.Active)return null;
         foreach(var root in sequence.gameObject.scene.GetRootGameObjects())
@@ -241,6 +242,7 @@ public sealed partial class MemoryScroll {
         }
         int sign=System.Array.IndexOf(carriers,item);
         if(sign<0)return;
+        DongbaStoryBgm.Recall(sign);
         int group=1<<sign;
         touch[sign]=stones[sign].transform.position+Vector3.up*InkHeight;
         arrival[sign]=-.32f;
@@ -262,11 +264,24 @@ public sealed partial class MemoryScroll {
         while(this && answering)await Awaitable.NextFrameAsync();
         if(!this)return;
         Presenting=true;
-        await Remember(lastGroup);
+        if(lastGroup!=0)await Remember(lastGroup);
         if(!this)return;
         await Speak("Shu","可那些倒下的树呢？那些再也回不了家的生灵呢？","And the fallen trees? What of the animals that never made it home?");
         if(!this)return;
         await Speak("Gao","我在火塘边等爹的时候……它们的孩子，也在等吧。","When I was waiting by the fire for Dad… their little ones must have been waiting too.");
+        if(!this)return;
+        await Speak("Shu","……高勒趣。","…Gaolequ.");
+        if(!this)return;
+        DongbaStoryBgm.Listen();
+        await Speak("Shu","从前，你们父子进山，心里装着的，只有自家的火塘。","When you and your father came into the forest, you thought only of your own hearth.");
+        if(!this)return;
+        DongbaStoryBgm.Recognize();
+        foreach(var root in gameObject.scene.GetRootGameObjects())
+            if(root.GetComponentInChildren<DynamicMask>() is DynamicMask lightMask)lightMask.OpenHearth();
+        dissolving=true;
+        float rise=Time.time;
+        await Speak("Shu","如今，你也惦记起别家的孩子了。","Now you worry about the little ones waiting at other hearths, too.");
+        while(this && !CurrentSceneSkip.Executing && Time.time-rise<2.35f)await Awaitable.NextFrameAsync();
         if(!this)return;
         await Speak("Gao","回去以后，我会把树一棵棵种回来。那些小崽，我也会照看。","When I get home, I'll replant the trees, one by one. I'll look after the little ones, too.");
         if(!this)return;

@@ -34,6 +34,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             yield return SecondShot(file+"-translated");
         }finally{DongbaLanguage.Set(locale,false);}
     }
+    static bool RecordingRise=>Array.IndexOf(Environment.GetCommandLineArgs(),"--record-climax")>=0;
+    ChapterVideoCapture riseFilm;
     IEnumerator FinishAuthoredDialogue(){
         float until=Time.realtimeSinceStartup+30;
         while(Time.realtimeSinceStartup<until){
@@ -45,10 +47,16 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     panel.CompleteCurrentLine();
                     yield return new WaitForSecondsRealtime(.16f);
                     var line=SpokenWords(panel.SubtitleText.text);
+                    if(line.Contains("别家的孩子")){
+                        yield return new WaitForSecondsRealtime(.6f);
+                        SecondAssert(DongbaStoryBgm.Ensure(this).PlayingCue(MusicScene.Vocal),"Voice on recognition");
+                        yield return SecondShot("recognition");
+                    }
+                    if(riseFilm)yield return new WaitForSecondsRealtime(line.Contains("别家的孩子")?4.6f:Mathf.Clamp(line.Length*.09f,1,3));
                     for(int bit=1;bit<=16;bit<<=1){
                         if(line==MemoryScroll.RecallAnswer(bit,DongbaLanguage.Chinese)){
                             recallCount++;recalledAnswers|=bit;
-                            yield return InspectMemoryLine(bit,false);
+                            if(!riseFilm)yield return InspectMemoryLine(bit,false);
                         }
                     }
                     string beat=line.Contains("这些年")?"years":line.Contains("只放一个人")?"choice":
@@ -175,6 +183,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         bool reverse=Array.IndexOf(Environment.GetCommandLineArgs(),"--reverse-ink")>=0;
         int expected=0;
         foreach(int index in reverse?new[]{-1,-2,4,0,3,1,2}:new[]{-2,-1,2,1,3,0,4}){
+            if(RecordingRise && received==5 && !riseFilm){
+                riseFilm=new GameObject("Recognition recording").AddComponent<ChapterVideoCapture>();
+                riseFilm.Begin(SecondCheckFolder+"/climax");
+                AudioListener.volume=1;
+            }
             int round=index;
             string name=index<0?(index==-2?"白石":"金粮"):"Shu ink "+index;
             int pending=index<0?0:scroll.Mask&(1<<index);
@@ -317,6 +330,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 if(received==2){
                     if(scroll.SignCount==0){
                         check(gifts.IsCompleted && !scroll.Answered,"No invented memories for empty journal");
+                        check(conductor && conductor.PlayingCue(MusicScene.Vocal),"Recognition without invented memories");
                         yield break;
                     }
                     yield return AddedWait(()=>scroll.Exchanging && !scroll.Presenting,4);
@@ -330,10 +344,12 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             check(scroll.Delivered==expected && ShownToShu==expected,"Exact delivered mask "+expected+" actual "+scroll.Delivered);
             DialogueDisplay.Instance.CompleteCurrentLine();
             yield return new WaitForSeconds(.25f);
+            check(conductor && conductor.Hearing(index),"Correct instrumental for "+index);
+            if(riseFilm)yield return new WaitForSecondsRealtime(1.6f);
             int pushed=pending & -pending;
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--exchange-dialogue-check")>=0){
                 check(SpokenWords(DialogueDisplay.Instance.SubtitleText.text)==MemoryScroll.Reply(pushed,DongbaLanguage.Chinese),"Shu asks about sign "+pushed);
-                yield return InspectMemoryLine(pushed,true);
+                if(!riseFilm)yield return InspectMemoryLine(pushed,true);
             }
             yield return shot(gifts.IsCompleted?"memory-reply":"memory-step-"+received);
             yield return FinishAuthoredDialogue();
@@ -344,12 +360,16 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return FinishAuthoredDialogue();
         yield return new WaitForSeconds(3.3f);
         yield return shot("shu-reunion");
-        check(conductor!=null&&conductor.PlayingCue(MusicScene.Rescue),"Reunion music playing");
+        if(riseFilm){
+            AudioListener.volume=0;
+            yield return riseFilm.Finish();Destroy(riseFilm.gameObject);
+        }
+        check(conductor!=null&&conductor.PlayingCue(MusicScene.Vocal),"Reunion music playing");
         if(Array.Exists(Environment.GetCommandLineArgs(),a=>a.StartsWith("--exchange-mask=")))yield break;
         yield return EnterAddedSequence("Beat 7 Shu Thanks",check);
         yield return EnterAddedSequence("Beat 7 Left Boundary",check);
         yield return new WaitForSeconds(.6f);
-        check(conductor!=null&&conductor.PlayingCue(MusicScene.Loss),"Farewell music playing");
+        check(conductor!=null&&conductor.PlayingCue(MusicScene.Vocal),"Farewell music playing");
         yield return shot("shu-farewell");
         bool continuous=true,playedGuide=false;
         float deadline=Time.realtimeSinceStartup+55;
@@ -358,7 +378,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 playedGuide=true;
                 yield return VerifyGuide(RescueFatherCutscene.Guiding,check,shot);
             }
-            continuous&=conductor!=null&&conductor.CurrentCue==MusicScene.Loss;
+            continuous&=conductor!=null&&conductor.CurrentCue==MusicScene.Vocal;
             yield return null;
         }
         check(continuous&&HomewardReelActive,"Farewell score held through blackout and return");
@@ -460,6 +480,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     check(ClickMemoryArea("Read 2"),"Choose the chestnut entry in a puzzle");
                     yield return new WaitForSecondsRealtime(.35f);
                     yield return shot("reader-chestnut");
+                    check(DongbaStoryBgm.Ensure(this).Hearing(2),"Chestnut page music");
                     yield return PressStoryKey(Key.Escape);
                     yield return new WaitForSecondsRealtime(.3f);
                     check(!MemoryScroll.Reading && Time.timeScale>0 && !DongbaInterface.GameplayBlocked,"Resume puzzle after reading");

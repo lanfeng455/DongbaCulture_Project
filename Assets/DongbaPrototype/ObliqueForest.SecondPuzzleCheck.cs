@@ -111,6 +111,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 var pan=FindFirstObjectByType<Beat6CameraTransition>();
                 SecondAssert(MemoryScroll.SquirrelPause!=null && pan!=null && !(bool)SecondField(pan,"birdTransitionPlayed") && !CurrentSceneSkip.Executing,"Pick visible at squirrel before the bird camera starts");
             }
+            SecondAssert(DongbaStoryBgm.Ensure(this).Hearing(id),"Chapter music "+id);
             yield return SecondShot("journal-"+(MemoryScroll.Sign)id);
             if(id==1){
                 while(book && (int)SecondField(book,"pendingSign")==id && (float)SecondField(book,"age")<1.94f)yield return null;
@@ -217,6 +218,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 SecondAssert(!ClickMemoryArea("Read 0") && ClickMemoryArea("Read 5"),"Only recorded entries can be clicked");
                 yield return new WaitForSecondsRealtime(.3f);
                 yield return SecondShot("memory-opening-only");
+                SecondAssert(DongbaStoryBgm.Ensure(this).Hearing(5),"Felling page music");
                 SecondAssert(ClickMemoryArea("Close"),"Pointer returns from manuscript");
                 if(openingScroll.IsOpen)yield return PressStoryKey(Key.G);
                 yield return new WaitForSecondsRealtime(.25f);
@@ -231,6 +233,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 SecondAssert((int)SecondField(openingScroll,"selected")==1 && !ClickMemoryArea("Read 2") &&
                     !ClickMemoryArea("Read 3") && !ClickMemoryArea("Read 4"),"Fox page excludes future chapters");
                 yield return SecondShot("journal-fox");
+                SecondAssert(DongbaStoryBgm.Ensure(this).PlayingCue(MusicScene.Page)&&DongbaStoryBgm.Ensure(this).Hearing(1),"Page plays fox music");
                 yield return PressStoryKey(Key.RightArrow);
                 SecondAssert((int)SecondField(openingScroll,"selected")==5,"Next wraps to first recorded page");
                 yield return PressStoryKey(Key.Escape);
@@ -249,6 +252,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 SecondAssert(ClickMemoryArea("Read 0"),"Read the collected snake memory");
                 yield return new WaitForSecondsRealtime(.4f);
                 yield return SecondShot("memory-snakes");
+                SecondAssert(DongbaStoryBgm.Ensure(this).Hearing(0),"Snake page music");
                 DongbaLanguage.Set(DongbaLocale.English,false);
                 yield return new WaitForSecondsRealtime(.4f);
                 yield return SecondShot("memory-snakes-en");
@@ -293,6 +297,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     yield return AdvanceHomewardDialoguePC(.5f);
                     yield return new WaitForSecondsRealtime(.35f);
                     yield return CheckRestorationOffering(false,SecondAssert);
+                    SecondAssert(DongbaStoryBgm.Ensure(this).PlayingCue(MusicScene.Vocal),"Song at hearth");
                     if(MemoryRouteCheck){
                         yield return new WaitForSecondsRealtime(1.1f);
                         yield return SecondShot("memory-home");
@@ -304,6 +309,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                         SecondAssert(DongbaStorySave.Read()?.Find(DongbaStorySave.RestorationNode)?.shownToShu==31,"Automatic home checkpoint records all five signs");
                         ShownToShu=0;
                         yield return ResumeStoryChapter(DongbaStorySave.RestorationNode);
+                        yield return new WaitForSecondsRealtime(.6f);
+                        SecondAssert(DongbaStoryBgm.Ensure(this).PlayingCue(MusicScene.Vocal),"Song after home reload");
                         SecondAssert(ShownToShu==31 && string.IsNullOrEmpty(StoryLoadError),"Resume restores the five signs from disk");
                     }
                 }
