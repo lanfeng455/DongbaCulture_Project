@@ -210,9 +210,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 SecondAssert(!openingScroll.IsOpen && Time.timeScale>0 && !DongbaInterface.GameplayBlocked,"Escape returns to gameplay");
                 yield return PressStoryKey(Key.G);
                 yield return new WaitForSecondsRealtime(.3f);
-                SecondAssert(ClickMemoryArea("Read 0"),"Pointer selects directory entry");
+                SecondAssert(!ClickMemoryArea("Read 0") && ClickMemoryArea("Read 5"),"Only recorded entries can be clicked");
                 yield return new WaitForSecondsRealtime(.3f);
-                yield return SecondShot("memory-empty");
+                yield return SecondShot("memory-opening-only");
                 SecondAssert(ClickMemoryArea("Close"),"Pointer returns from manuscript");
                 if(openingScroll.IsOpen)yield return PressStoryKey(Key.G);
                 yield return new WaitForSecondsRealtime(.25f);
@@ -220,6 +220,20 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 SecondAssert(openingDeeds==96,"Current hunt remembers both actions");
                 var saved=DongbaLocalSave.Load<MemoryFixture>("memories");
                 SecondAssert(saved!=null && saved.mask==96,"Opening pair persisted");
+                SecondAssert(DongbaLocalSave.Save("memories",new MemoryFixture{mask=99}),"Four-entry journal fixture");
+                openingScroll.ResetOpening();
+                yield return PressStoryKey(Key.G);
+                yield return new WaitForSecondsRealtime(.5f);
+                SecondAssert((int)SecondField(openingScroll,"selected")==1 && !ClickMemoryArea("Read 2") &&
+                    !ClickMemoryArea("Read 3") && !ClickMemoryArea("Read 4"),"Fox page excludes future chapters");
+                yield return SecondShot("journal-fox");
+                yield return PressStoryKey(Key.RightArrow);
+                SecondAssert((int)SecondField(openingScroll,"selected")==5,"Next wraps to first recorded page");
+                yield return PressStoryKey(Key.Escape);
+                yield return new WaitForSecondsRealtime(.25f);
+                if(Array.IndexOf(Environment.GetCommandLineArgs(),"--journal-reader-check")>=0){
+                    InputSystem.RemoveDevice(keyboard);Application.Quit(secondChecksPassed?0:1);yield break;
+                }
                 bool missingPick=Array.IndexOf(Environment.GetCommandLineArgs(),"--missing-pick-check")>=0;
                 int fixtureMask=missingPick ? 127 & ~(1<<(int)MemoryScroll.Sign.Pick) : 127;
                 SecondAssert(DongbaLocalSave.Save("memories",new MemoryFixture{mask=fixtureMask}),

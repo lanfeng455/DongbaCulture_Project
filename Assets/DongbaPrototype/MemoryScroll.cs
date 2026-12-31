@@ -122,7 +122,7 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         return ink[i]!=null?ink[i]:ink[i]=LoadInk(i,out inkBounds[i]);
     }
     internal static Texture2D LoadInk(int i) => LoadInk(i,out _);
-    static Texture2D LoadInk(int i,out RectInt bounds) {
+    static Texture2D LoadInk(int i,out RectInt bounds,bool large=false) {
         bounds=default;
         if(i>=5)return Resources.Load<Texture2D>("ApprovedArt/"+(i==5?"cut_forest_glyph":"hunt_glyph"));
         var data=Resources.Load<TextAsset>("MemoryGlyphs/"+Art[i]);
@@ -144,6 +144,7 @@ public sealed partial class MemoryScroll : MonoBehaviour {
             left=Mathf.Max(0,left-2); bottom=Mathf.Max(0,bottom-2);
             bounds=new RectInt(left,bottom,Mathf.Min(w,right+3)-left,Mathf.Min(h,top+3)-bottom);
         }else bounds=new RectInt(0,0,w,h);
+        if(large){Destroy(t);return EnlargeInk(pixels,w,h);}
         t.SetPixels32(pixels);
         t.wrapMode=TextureWrapMode.Clamp;
         t.Apply(false,true);
@@ -153,6 +154,7 @@ public sealed partial class MemoryScroll : MonoBehaviour {
         if(tint){Destroy(tint.texture);Destroy(tint);}
         CloseBook();
         if(sheet!=null)Destroy(sheet.gameObject);
+        foreach(var page in pageInk)if(page!=null)Destroy(page);
         for(int i=0;i<5;i++)if(ink[i]!=null)Destroy(ink[i]);
     }
 
