@@ -5,6 +5,8 @@ using Ivan.Scroll;
 using static DongbaPrototype.DongbaUIStyle;
 
 namespace DongbaPrototype {
+// Project the interpolated ink only after the camera has followed the player.
+[DefaultExecutionOrder(2000)]
 public sealed partial class MemoryScroll {
     public bool Presenting {get;private set;}
     public bool HasSigns => Mask!=0;
@@ -240,7 +242,7 @@ public sealed partial class MemoryScroll {
         int sign=System.Array.IndexOf(carriers,item);
         if(sign<0)return;
         int group=1<<sign;
-        touch[sign]=stones[sign].position+Vector3.up*InkHeight;
+        touch[sign]=stones[sign].transform.position+Vector3.up*InkHeight;
         arrival[sign]=-.32f;
         delivered|=group;
         var forest=FindFirstObjectByType<ObliqueForest>(FindObjectsInactive.Include);
@@ -334,7 +336,7 @@ public sealed partial class MemoryScroll {
                     Place(i,Vector3.Lerp(touch[i],hands,Mathf.SmoothStep(0,1,Mathf.Clamp01(1+arrival[i]*3.125f))),0,appear*(1-t),inkColor,scale);
                 }else if(ready && bit==active){
                     FitInk(lane,i,scale);
-                    var position=body.position+Vector3.up*InkHeight;
+                    var position=body.transform.position+Vector3.up*InkHeight;
                     bool pushing=Time.time<pushedUntil[lane];
                     Place(i,position,0,appear,pushing?PushInk:Ink,scale);
                 }

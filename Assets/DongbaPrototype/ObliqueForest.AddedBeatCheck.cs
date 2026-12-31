@@ -278,6 +278,29 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 yield return AddedWait(()=>scroll.PushVisible(id)||gifts.Count>received,4);
                 check(scroll.PushVisible(id) && gifts.Count==received,"Ink changes while pushing "+id);
                 yield return shot("pushing-"+id);
+                // Compare the old fixed-step sample with the rendered glyph on the same frames.
+                var mark=((UnityEngine.UI.RawImage[])SecondField(scroll,"marks"))[id];
+                var cam=Camera.main;
+                float endTime=Time.realtimeSinceStartup+4,rawBack=0,drawBack=0,maxError=0;
+                float lastRaw=0,lastDraw=0,worldBack=0,lastWorld=0;
+                int frames=0;
+                var frameEnd=new WaitForEndOfFrame();
+                while(gifts.Count==received && Time.realtimeSinceStartup<endTime){
+                    yield return frameEnd;
+                    if(gifts.Count!=received)break;
+                    float raw=cam.WorldToScreenPoint(rb.position).x;
+                    float drawn=mark.rectTransform.position.x;
+                    float projected=cam.WorldToScreenPoint(rb.transform.position).x;
+                    maxError=Mathf.Max(maxError,Mathf.Abs(drawn-projected));
+                    if(frames++>0){
+                        rawBack=Mathf.Max(rawBack,raw-lastRaw);
+                        drawBack=Mathf.Max(drawBack,drawn-lastDraw);
+                        worldBack=Mathf.Max(worldBack,rb.position.x-lastWorld);
+                    }
+                    lastRaw=raw;lastDraw=drawn;lastWorld=rb.position.x;
+                }
+                Debug.Log($"Ink motion {id} frames={frames} rawBack={rawBack:F3}px drawnBack={drawBack:F3}px error={maxError:F3}px physicsBack={worldBack:F5}");
+                check(frames>=3 && maxError<.5f && drawBack<.75f && worldBack<.001f,"Continuous left push stays in sync "+id);
             }
             yield return AddedWait(()=>gifts.Count>received,5);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState());
