@@ -200,7 +200,11 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     yield return new WaitForSeconds(.15f);
                 }
                 var goal=rb.position+Vector3.right*2;
-                if(index>=0)goal.x=gifts.transform.position.x+7.45f;
+                if(index>=0){
+                    // Approach near signs via the aisle between columns.
+                    goal.x=gifts.transform.position.x+(scroll.SignCount<3?7.1f:
+                        rb.position.x-gifts.transform.position.x<6f?5.9f:MemoryScroll.OuterInkX+1.7f);
+                }
                 float end=Time.realtimeSinceStartup+5;
                 while(Time.realtimeSinceStartup<end){
                     var diff=goal-actor.position;

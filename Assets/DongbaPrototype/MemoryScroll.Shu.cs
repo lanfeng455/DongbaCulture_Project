@@ -156,7 +156,8 @@ public sealed partial class MemoryScroll {
         Presenting=false;
     }
 
-    internal const float InkPassage=1.55f;
+    internal const float InkPassage=1.85f;
+    internal const float OuterInkX=7.45f;
     async Awaitable Unfold(){
         answering=Presenting=true;
         // The collector deactivates the second gift after the callback.
@@ -172,9 +173,15 @@ public sealed partial class MemoryScroll {
         int slot=0;
         for(int i=0;i<5;i++){
             if((Mask&(1<<i))==0)continue;
-            float row=slot++-(totalSigns-1)*.5f;
-            float z=InkPassage+row*1.80f+((totalSigns&1)==0?Mathf.Sign(row)*.52f:(row>=0?1.42f:.38f));
-            var p=receiver.transform.position+new Vector3(5.65f-.32f*row*row,0,z);
+            float row=slot-(totalSigns-1)*.5f;
+            // Three near signs and two in the gaps behind them. Each has its own straight path.
+            float x=totalSigns<3?5.2f:((slot&1)==0?4.35f:OuterInkX);
+            slot++;
+            float z;
+            if((totalSigns&1)==0)z=InkPassage+row*1.80f+Mathf.Sign(row)*.52f;
+            // Keep the feather clear of the suspended father and the lowest row above the mountains.
+            else z=InkPassage+(row>=0?1.17f+row*1.58f:.63f+row*1.80f);
+            var p=receiver.transform.position+new Vector3(x,0,z);
             p.y=0;
             var token=new GameObject("Shu ink "+i);
             token.layer=faces[0].gameObject.layer;
