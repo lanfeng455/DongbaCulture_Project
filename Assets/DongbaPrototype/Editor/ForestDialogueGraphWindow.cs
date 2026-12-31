@@ -24,9 +24,9 @@ namespace DongbaPrototype {
         GUIStyle titleStyle,bodyStyle,smallStyle;
         internal Vector2 GuiOffset {get;private set;}
         readonly string[] kinds={"入口","对话","等待","事件","条件","结束"};
-        readonly string[] entries={"西岸发现丢刀","东岸与署对峙","路过野猪（Beat_4）","金粮交付（Beat_4）","收下金粮（Beat_4）"};
+        readonly string[] entries={"西岸发现丢刀","东岸与署对峙","路过野猪（Beat_4）","栗叶交付（Beat_4）","收下栗叶（Beat_4）"};
         readonly string[] cues={"无额外动作","发现刀不见了","父亲愣住","父亲准备出发"};
-        readonly string[] actions={"父亲返回东岸找刀","署抓走父亲","把金粮推给玩家"};
+        readonly string[] actions={"父亲返回东岸找刀","署抓走父亲","让栗叶飘向玩家"};
         [MenuItem("Dongba/Dialogue Graph/打开剧情节点编辑器")]
         public static void Open() {
             var w=GetWindow<ForestDialogueGraphWindow>();w.titleContent=new GUIContent("东巴剧情节点");
@@ -74,7 +74,7 @@ namespace DongbaPrototype {
                 if(GUILayout.Button("丢刀段",EditorStyles.toolbarButton,GUILayout.Width(55)))FrameEntry(ForestDialogueGraph.Entry.MissingKnife);
                 if(GUILayout.Button("对峙段",EditorStyles.toolbarButton,GUILayout.Width(55)))FrameEntry(ForestDialogueGraph.Entry.ShuConfrontation);
                 if(GUILayout.Button("野猪段",EditorStyles.toolbarButton,GUILayout.Width(55)))FrameEntry(ForestDialogueGraph.Entry.BoarPass);
-                if(GUILayout.Button("金粮段",EditorStyles.toolbarButton,GUILayout.Width(55)))FrameEntry(ForestDialogueGraph.Entry.GrainGiveaway);
+                if(GUILayout.Button("栗叶段",EditorStyles.toolbarButton,GUILayout.Width(55)))FrameEntry(ForestDialogueGraph.Entry.GrainGiveaway);
                 GUILayout.FlexibleSpace();
                 if(graph!=null)GUILayout.Label(EditorUtility.IsDirty(graph)?"● 尚未保存":"已保存",EditorStyles.miniLabel);
                 GUILayout.Label(Mathf.RoundToInt(zoom*100)+"%",GUILayout.Width(40));

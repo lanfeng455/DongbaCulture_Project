@@ -458,8 +458,10 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         rb.position=new Vector3(grainTripwire.transform.position.x+.35f,0,0);Physics.SyncTransforms();yield return new WaitForFixedUpdate();
         yield return SecondAdvance(keyboard,6);
         var grain=(GameObject)SecondField(puzzle,"m_grainObject");
-        SecondAssert((bool)SecondField(puzzle,"m_grainDelivered")&&grain.activeSelf,"Authored giveaway graph delivers physical golden grain");
-        yield return new WaitForSeconds(2);yield return SecondShot("06-golden-grain");
+        SecondAssert((bool)SecondField(puzzle,"m_grainDelivered")&&grain.activeSelf,"Authored giveaway graph delivers leaf");
+        yield return new WaitForSeconds(2);
+        SecondAssert(puzzle.GoldenGrainRenderer.sprite.name=="ChestnutLeaf" && grain.GetComponent<Collider>().enabled && !puzzle.HasGrain,"Dictionary leaf lands before pickup");
+        yield return SecondShot("06-chestnut-leaf");
         rb.position=grain.transform.position;Physics.SyncTransforms();yield return new WaitForFixedUpdate();yield return new WaitForSeconds(.4f);
         SecondAssert((bool)SecondField(puzzle,"m_hasGrain")&&!puzzle.IsJourneyCompleted,"Pickup waits for closing dialogue before completing journey");
         float secondProgress=JourneyReelProgress;yield return SecondAdvance(keyboard,3);

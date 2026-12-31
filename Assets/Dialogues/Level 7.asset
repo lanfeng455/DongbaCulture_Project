@@ -99,8 +99,8 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Gao
-    content: "The white boar sent you this golden grain. He told me to be sure you knew it came from him."
-    chineseContent: "\u767D\u732A\u6258\u6211\u628A\u8FD9\u91D1\u7CAE\u5E26\u7ED9\u4F60\u3002\u5B83\u7279\u610F\u5631\u5490\u6211\uFF0C\u4E00\u5B9A\u8981\u8BF4\u662F\u5B83\u7ED9\u7684\u3002"
+    content: "The boar and the bear sent this leaf. They said they would speak for me."
+    chineseContent: "白猪和黑熊托我把这片栗叶带给你。它们说，愿意替我说句话。"
     note: 
     manualContinue: 1
   - speaker: Gao
@@ -114,8 +114,8 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "A white stone... And the very grain I gave them. What made them part with it?"
-    chineseContent: "\u767D\u77F3\u2026\u2026\u8FD9\u91D1\u7CAE\uFF0C\u8FD8\u662F\u6211\u4EB2\u624B\u8D50\u4E0B\u7684\u3002\u5B83\u4EEC\u600E\u4E48\u820D\u5F97\u7ED9\u4F60\uFF1F"
+    content: "A white stone… And this leaf. Why would both families speak for you?"
+    chineseContent: "白石……还有这片栗叶。怎么两家都替你说话？"
     note: 
     manualContinue: 1
   - speaker: Gao
@@ -124,8 +124,8 @@ MonoBehaviour:
     note: 
     manualContinue: 1
   - speaker: Shu
-    content: "One chestnut... And here they are, pleading your case with my own grain."
-    chineseContent: "\u4E00\u9897\u677F\u6817\u2026\u2026\u5B83\u4EEC\u5012\u80AF\u62FF\u6211\u7684\u91D1\u7CAE\u6765\u66FF\u4F60\u6C42\u60C5\u3002"
+    content: "One chestnut… They kept the nut for their young and sent you the leaf."
+    chineseContent: "一颗板栗……它们把栗子留给了孩子，把叶子托给了你。"
     note: 
     manualContinue: 1
   - speaker: Shu

@@ -145,7 +145,7 @@ public sealed partial class MemoryScroll {
             await Speak("Shu","那天，我就在林子里。我听见它们拼命逃跑的脚步声。","I was there in the forest. I heard the animals running for their lives.");
         else await Speak("Shu","那天我就在林子里。一路走来，你又看见了什么？","I was there in the forest. What else did you see on the way here?");
         if(!this || !receiver)return;
-        await Speak("Shu","白石，还有我给它们的金粮……它们怎么舍得给你？","A white stone, and the grain I gave them… Why would they part with it?");
+        await Speak("Shu","白石……还有这片栗叶。黑熊和白猪怎么都肯替你说话？","A white stone… And a chestnut leaf. Why would both the bear and the boar speak for you?");
         if(!this || !receiver)return;
         lossReveal=Mathf.Max(lossReveal,1.83f);
         appear=.01f;

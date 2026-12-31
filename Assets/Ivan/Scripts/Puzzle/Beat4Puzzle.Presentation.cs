@@ -4,11 +4,8 @@ namespace Ivan.Puzzle
 {
     public partial class Beat4Puzzle
     {
-        // Keep the existing game-prop silhouette. The golden-grain prop currently
-        // reuses the chestnut glyph; it is not a verified dictionary glyph for rice.
-        static readonly Color GoldenGrainInk = new Color(.55f, .31f, .065f, 1f);
         static readonly Color NutHalfPushInk = new Color(.74f, .23f, .055f, 1f);
-        const float GoldenGrainScale = .8f;
+        const float GoldenGrainScale = 1f;
         Quaternion m_grainFrontRotation = Quaternion.identity;
 
         public SpriteRenderer GoldenGrainRenderer => m_grainObject != null
@@ -39,9 +36,6 @@ namespace Ivan.Puzzle
         {
             var renderer = GoldenGrainRenderer;
             if (renderer == null) return;
-            // Preserve the already-shipped in-game prop, not the scene's white-stone placeholder.
-            if (m_dustSprite != null) renderer.sprite = m_dustSprite;
-            renderer.color = GoldenGrainInk;
             renderer.sortingOrder = m_dustOrder + 2;
             // Match the native upright glyph plane. Keep this face throughout the
             // giveaway; a full Y spin can leave a sprite edge-on when it stops.

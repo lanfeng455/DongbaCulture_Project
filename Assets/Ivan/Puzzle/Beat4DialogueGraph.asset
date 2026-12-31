@@ -356,8 +356,8 @@ MonoBehaviour:
     position: {x: 2660, y: 480}
     entry: 0
     speaker: "\u767D\u91CE\u732A"
-    zh: "\u628a\u8fd9\u4e2a\u3010\u91d1\u7cae\u3011\u5e26\u4e0a\u3002\u4ece\u524d\u7f72\u8d50\u7684\uff0c\u4e0d\u80fd\u5403\uff0c\u662f\u5723\u7269\u3002"
-    en: "Here\u2014take this Golden Grain. Shu gave it to us long ago. Don't eat it; it's sacred."
+    zh: "树下那片栗叶，你带上吧。是我和黑熊一起挑的。"
+    en: "Take that leaf under the chestnut tree. Bear and I chose it together."
     note: ""
     next: 45462eff30574c2680801fd33e1640dd
     otherwise:
@@ -370,8 +370,8 @@ MonoBehaviour:
     position: {x: 2920, y: 480}
     entry: 0
     speaker: "\u767D\u91CE\u732A"
-    zh: "\u89C1\u4E86\u7F72\uFF0C\u5C31\u7ED9\u4ED6\u770B\u770B\u3002\u4ED6\u8981\u662F\u95EE\u8D77\uFF0C\u4F60\u5C31\u8BF4\u662F\u6211\u7ED9\u7684\u3002"
-    en: "Show it to Shu. If he asks, tell him I gave it to you."
+    zh: "见了署，把叶子给他。就说，我们两家都愿意替你说句话。"
+    en: "Show it to Shu. Tell him both our families will speak for you."
     note: ""
     next: beat4-deliver-grain
     otherwise:
@@ -449,7 +449,7 @@ MonoBehaviour:
     cue: 0
     action: 0
   - id: beat4-grain-giveaway-start
-    title: "\u8d60\u9001\u91d1\u7cae"
+    title: "\u8d60\u9001栗叶"
     kind: 0
     position: {x: 60, y: 480}
     entry: 3
@@ -463,7 +463,7 @@ MonoBehaviour:
     cue: 0
     action: 0
   - id: beat4-deliver-grain
-    title: "\u4ea4\u4ed8\u91d1\u7cae\uff08\u73b0\u6709\u6e38\u620f\u4e8b\u4ef6\uff09"
+    title: "\u4ea4\u4ed8栗叶\uff08\u73b0\u6709\u6e38\u620f\u4e8b\u4ef6\uff09"
     kind: 3
     position: {x: 3180, y: 480}
     entry: 0
@@ -477,7 +477,7 @@ MonoBehaviour:
     cue: 0
     action: 2
   - id: beat4-grain-giveaway-end
-    title: "\u7b49\u5f85\u73a9\u5bb6\u6536\u4e0b\u91d1\u7cae"
+    title: "\u7b49\u5f85\u73a9\u5bb6\u6536\u4e0b栗叶"
     kind: 5
     position: {x: 3440, y: 480}
     entry: 0
@@ -491,7 +491,7 @@ MonoBehaviour:
     cue: 0
     action: 0
   - id: beat4-grain-pickup-start
-    title: "\u6536\u4e0b\u91d1\u7cae\u540e\u7684\u544a\u522b"
+    title: "\u6536\u4e0b栗叶\u540e\u7684\u544a\u522b"
     kind: 0
     position: {x: 60, y: 900}
     entry: 4

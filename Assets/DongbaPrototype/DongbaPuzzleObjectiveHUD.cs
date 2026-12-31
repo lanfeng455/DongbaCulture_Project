@@ -232,8 +232,9 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
             } else if (beat4 != null && beat4.IsSolved) {
                 title = zh ? "巨兽让路" : "The path clears";
                 detail = beat4.HasGrain
-                    ? (zh ? "带着金粮继续向东前行。" : "Carry the golden grain east.")
-                    : (zh ? "向前走去，收下它们的谢礼。" : "Step forward and accept their gratitude.");
+                    ? (zh ? "带着栗叶继续向东前行。" : "Carry the chestnut leaf east.")
+                    : beat4.LeafOffered ? (zh ? "走近栗叶，收下两家的信物。" : "Pick up the chestnut leaf.")
+                    : (zh ? "向前走去，听听它们要说什么。" : "Step forward and hear them out.");
             } else if (beat4 != null && beat4.IsSplit) {
                 int fed = beat4.FedBeastCount;
                 title = zh ? $"平分山果 ({fed}/2)" : $"Share the harvest ({fed}/2)";
@@ -267,7 +268,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                 detail=zh?"向右走，靠近火塘。":"Walk right toward the hearth.";
             }else if(!gifts.IsCompleted){
                 title=(zh?"献上信物":"Offer the gifts")+"  "+gifts.Count+"/2";
-                detail=zh?"将白石和金粮推到署的身边。":"Push the white stone and golden grain to Shu.";
+                detail=zh?"将白石和栗叶推到署的身边。":"Push the white stone and chestnut leaf to Shu.";
                 if(memories.Exchanging){
                     title=(zh?"向署展示记忆":"Show Shu your memories")+"  "+gifts.Count+"/"+gifts.RequiredCount;
                     detail=zh?"站在黑字右侧，向左把字推给署。":"Stand to the right of a black sign and push it left to Shu.";

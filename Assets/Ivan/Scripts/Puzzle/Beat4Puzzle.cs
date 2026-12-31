@@ -19,11 +19,11 @@ namespace Ivan.Puzzle
     //   4. 还没拿到食物的巨兽会后退蓄力、依次冲撞板栗树（真正抵达锚点才给树反馈）；
     //   5. 玩家进入未喂食巨兽的攻击范围会被连续撞退，撞退优先于冲撞节奏（防跳关）；
     //   6. 拿到食物的巨兽不再撞人，只带着食物让到场地外沿；
-    //   7. 金粮：两只巨兽都让路后，场景里的 StorySequencePlayer（X 轴绊线）播 Level 2 对话，
-    //      再由它的 Event 步调用 DeliverGrain，把场景里预置的金粮推到玩家面前。
+    //   7. 栗叶：两只巨兽都让路后，场景里的 StorySequencePlayer（X 轴绊线）播 Level 2 对话，
+    //      再由它的 Event 步调用 DeliverGrain，把场景里预置的栗叶推到玩家面前。
     //
     // 对话全部走 DialogueDisplay.PlayRange + Level 2 对话资产；绊线走 StorySequencePlayer；
-    // 巨兽转向走 StageActor。本组件只负责劈果、冲撞、撞退、送食、推金粮这些"游戏逻辑"。
+    // 巨兽转向走 StageActor。本组件只负责劈果、冲撞、撞退、送食、送栗叶这些"游戏逻辑"。
     //
     // 判定全部走 Trigger Enter（Beat4TriggerZone），不做逐帧距离比较。
     //
@@ -121,16 +121,16 @@ namespace Ivan.Puzzle
         [Tooltip("场景里已挂好 BoxCollider 的空气墙物体名；这里只负责在解谜后关掉它")]
         [SerializeField] private string m_airWallName = "Beat 4 Air Wall";
 
-        [Header("金粮交付（由 StorySequencePlayer 的 Event 步调用）")]
-        [Tooltip("场景里预先摆好的金粮物体名；默认未激活，交付时激活并推到玩家面前")]
+        [Header("栗叶交付（由 StorySequencePlayer 的 Event 步调用）")]
+        [Tooltip("场景里预先摆好的栗叶物体名；默认未激活，交付时激活并推到玩家面前")]
         [SerializeField] private string m_grainName = "Beat 4 Golden Grain";
-        [Tooltip("金粮绊线物体名；上面的 StorySequencePlayer 默认禁用，两只巨兽让路后才启用")]
+        [Tooltip("栗叶绊线物体名；上面的 StorySequencePlayer 默认禁用，两只巨兽让路后才启用")]
         [SerializeField] private string m_grainTripwireName = "Beat 4 Grain Tripwire";
-        [Tooltip("金粮朝玩家推送的速度（米/秒）")]
+        [Tooltip("栗叶朝玩家飘动的速度（米/秒）")]
         [SerializeField] private float m_grainPushSpeed = 3.5f;
-        [Tooltip("金粮停在玩家身前的距离（米）")]
+        [Tooltip("栗叶停在玩家身前的距离（米）")]
         [SerializeField] private float m_grainStopDistance = 1.4f;
-        [Tooltip("玩家拿到金粮后播放的对话图（Beat4DialogueGraph 的「收下金粮」入口）")]
+        [Tooltip("玩家拿到栗叶后播放的对话图（Beat4DialogueGraph 的「收下栗叶」入口）")]
         [SerializeField] private ForestDialogueGraph m_pickupGraph;
         [SerializeField] private ForestDialogueGraph.Entry m_pickupEntry = ForestDialogueGraph.Entry.GrainPickup;
 
@@ -152,11 +152,11 @@ namespace Ivan.Puzzle
         [SerializeField] private UnityEvent m_onBearFed = new();
         [Tooltip("野猪收到食物并开始让路时触发")]
         [SerializeField] private UnityEvent m_onBoarFed = new();
-        [Tooltip("两只巨兽都让路、空气墙关闭且金粮绊线启用后触发")]
+        [Tooltip("两只巨兽都让路、空气墙关闭且栗叶绊线启用后触发")]
         [SerializeField] private UnityEvent m_onSolved = new();
-        [Tooltip("金粮推送结束、停在玩家面前后触发")]
+        [Tooltip("栗叶推送结束、停在玩家面前后触发")]
         [SerializeField] private UnityEvent m_onGrainDelivered = new();
-        [Tooltip("玩家拾取金粮后触发")]
+        [Tooltip("玩家拾取栗叶后触发")]
         [SerializeField] private UnityEvent m_onGrainPickedUp = new();
 
         // 一只巨兽：蓄力冲撞 + 收到食物后带着食物让路
@@ -211,7 +211,7 @@ namespace Ivan.Puzzle
         private bool m_isSplit;
         private bool m_isSolved;
 
-        // 空气墙 / 金粮交付
+        // 空气墙 / 栗叶交付
         private BoxCollider m_airWall;
         private StorySequencePlayer m_grainSequence;
         private GameObject m_grainObject;
@@ -234,6 +234,7 @@ namespace Ivan.Puzzle
         public bool IsSplit => m_isSplit;
         public bool IsSolved => m_isSolved;
         public bool HasGrain => m_hasGrain;
+        public bool LeafOffered => m_grainDelivered && !m_hasGrain;
         public bool BoarFed => m_beasts.Exists(beast => beast.Root == m_boar && beast.HasFood);
         public int FedBeastCount { get { int n = 0; for (int i = 0; i < m_beasts.Count; i++) if (m_beasts[i].HasFood) n++; return n; } }
         // Let the journey host return to the reel only after the reward dialogue,
@@ -921,16 +922,16 @@ namespace Ivan.Puzzle
             }
         }
 
-        // ---------- 金粮交付 ----------
+        // ---------- 栗叶交付 ----------
 
-        // 金粮是场景里预先摆好的实物（默认未激活）。触线由场景里的
+        // 栗叶是场景里预先摆好的实物（默认未激活）。触线由场景里的
         // StorySequencePlayer 负责，它播完对话后在 Event 步调用 DeliverGrain
         private void CacheGrain()
         {
             var grain = FindTransformIncludingInactive(m_grainName);
             if (grain == null)
             {
-                Debug.LogWarning($"[Beat4Puzzle] 场景里没有金粮「{m_grainName}」，交付动作不会发生。", this);
+                Debug.LogWarning($"[Beat4Puzzle] 场景里没有栗叶「{m_grainName}」，交付动作不会发生。", this);
                 return;
             }
 
@@ -955,14 +956,14 @@ namespace Ivan.Puzzle
             if (m_grainSequence == null)
             {
                 Debug.LogWarning($"[Beat4Puzzle] 绊线「{m_grainTripwireName}」上没有 StorySequencePlayer，" +
-                                 "金粮交付不会触发。", this);
+                                 "栗叶交付不会触发。", this);
                 return;
             }
 
             m_grainSequence.enabled = false;
         }
 
-        // 供 StorySequencePlayer 的 Event 步绑定：巨兽把金粮推到玩家面前
+        // 供 StorySequencePlayer 的 Event 步绑定：巨兽把栗叶推到玩家面前
         public void DeliverGrain()
         {
             if (m_grainDelivered || m_grainObject == null || m_controller == null) return;
@@ -974,12 +975,10 @@ namespace Ivan.Puzzle
         private async Awaitable DeliverGrainAsync()
         {
             Vector3 playerPos = m_controller.transform.position;
-            Beast giver = PickGrainGiver(playerPos);
-            Vector3 start = giver != null
-                ? giver.Root.position
-                : playerPos - Vector3.right * 2f;
-            start.y = playerPos.y + 0.1f;
 
+            // Keep the serialized Grain identifiers for existing story graphs.
+            Vector3 start = m_tree ? m_tree.position : playerPos - Vector3.right * 3f;
+            start.y = playerPos.y + .65f;
             Vector3 toPlayer = playerPos - start;
             toPlayer.y = 0f;
             if (toPlayer.sqrMagnitude < 0.0001f)
@@ -987,36 +986,20 @@ namespace Ivan.Puzzle
                 toPlayer = Vector3.back;
             }
             Vector3 end = playerPos - toPlayer.normalized * m_grainStopDistance;
-            end.y = start.y;
+            end.y = playerPos.y + .1f;
 
             m_grainObject.transform.position = start;
             ResetGoldenGrainPose();
+            var pickup = m_grainObject.GetComponent<Collider>();
+            if (pickup) pickup.enabled = false;
             m_grainObject.SetActive(true);
 
             await PushGrainAsync(end);
 
             if (this == null) return;
+            if (pickup) pickup.enabled = true;
             m_onGrainDelivered?.Invoke();
-            Debug.Log("[Beat4Puzzle] 金粮已推到玩家面前，等玩家上前拾取。", this);
-        }
-
-        // 由离玩家最近的那只巨兽推粮
-        private Beast PickGrainGiver(Vector3 playerPos)
-        {
-            Beast nearest = null;
-            float best = float.MaxValue;
-
-            foreach (var beast in m_beasts)
-            {
-                if (!beast.HasFood) continue;
-
-                float distance = FlatDistance(beast.Root.position, playerPos);
-                if (distance >= best) continue;
-
-                best = distance;
-                nearest = beast;
-            }
-            return nearest;
+            Debug.Log("[Beat4Puzzle] 栗叶已飘到玩家面前，等玩家上前拾取。", this);
         }
 
         private bool HandleGrainEntered(Collider other)
@@ -1031,7 +1014,7 @@ namespace Ivan.Puzzle
             return true;
         }
 
-        // 拾取：预置的金粮缩小退回（不销毁场景实物），再播「收下金粮」那段对话
+        // 拾取：预置的栗叶缩小退回（不销毁场景实物），再播「收下栗叶」那段对话
         private void CollectGrain()
         {
             m_hasGrain = true;
@@ -1046,13 +1029,13 @@ namespace Ivan.Puzzle
             }
 
             m_onGrainPickedUp?.Invoke();
-            Debug.Log("[Beat4Puzzle] 玩家取得金粮（剧情道具，不进背包）。", this);
+            Debug.Log("[Beat4Puzzle] 玩家取得栗叶（剧情道具，不进背包）。", this);
             _ = CompletePickupAsync();
         }
 
         private async Awaitable CompletePickupAsync()
         {
-            // 收下金粮的旁白走对话图（节点编辑器维护），不再是 CSV 行号。
+            // 收下栗叶的旁白走对话图（节点编辑器维护），不再是 CSV 行号。
             // 等玩家读完所有台词再发出关卡完成事件，避免卷轴提前盖住字幕。
             var start = m_pickupGraph != null ? m_pickupGraph.StartFor(m_pickupEntry) : null;
             if (m_controller != null) m_controller.SetStageMovementLock(true);
@@ -1064,7 +1047,7 @@ namespace Ivan.Puzzle
                 }
                 else
                 {
-                    Debug.LogWarning("[Beat4Puzzle] 未指定收下金粮的对话图（m_pickupGraph），旁白不会播放。", this);
+                    Debug.LogWarning("[Beat4Puzzle] 未指定收下栗叶的对话图（m_pickupGraph），旁白不会播放。", this);
                 }
             }
             finally
@@ -1077,7 +1060,7 @@ namespace Ivan.Puzzle
             JourneyCompleted?.Invoke();
         }
 
-        // 金粮沿直线滑向玩家，带一点起伏，读起来像被"推"过去
+        // 栗叶从树下随风飘起，落稳后才允许拾取
         private async Awaitable PushGrainAsync(Vector3 end)
         {
             if (m_grainObject == null) return;
@@ -1085,7 +1068,7 @@ namespace Ivan.Puzzle
             Transform grain = m_grainObject.transform;
             Vector3 start = grain.position;
             float distance = FlatDistance(start, end);
-            float duration = Mathf.Max(0.35f, distance / Mathf.Max(0.5f, m_grainPushSpeed));
+            float duration = Mathf.Clamp(distance / Mathf.Max(.5f, m_grainPushSpeed), .95f, 1.45f);
             float elapsed = 0f;
 
             while (elapsed < duration)
@@ -1095,9 +1078,10 @@ namespace Ivan.Puzzle
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
                 Vector3 position = Vector3.Lerp(start, end, Mathf.SmoothStep(0f, 1f, t));
-                position.y = start.y + Mathf.Sin(t * Mathf.PI) * 0.35f;
+                position.y += Mathf.Sin(t * Mathf.PI) * .8f;
+                position.z += Mathf.Sin(t * Mathf.PI * 2f) * .38f;
                 grain.position = position;
-                grain.rotation = m_grainFrontRotation;
+                grain.rotation = m_grainFrontRotation * Quaternion.AngleAxis(18f * Mathf.Sin(t * Mathf.PI * 2f), Vector3.forward);
 
                 await Awaitable.NextFrameAsync();
             }
@@ -1220,7 +1204,7 @@ namespace Ivan.Puzzle
                 m_airWall.enabled = false;
             }
 
-            // 通路打开后，金粮绊线才生效：玩家越过它就会触发交付演出
+            // 通路打开后，栗叶绊线才生效：玩家越过它就会触发交付演出
             if (m_grainSequence != null)
             {
                 m_grainSequence.enabled = true;

@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DialogueLibrarySO
   m_entries:
   - speaker: 
-    content: "Gaolequ tucked away the golden grain and set off again."
-    chineseContent: "\u9AD8\u52D2\u8DA3\u6536\u597D\u91D1\u7CAE\uFF0C\u53C8\u4E0A\u4E86\u8DEF\u3002"
+    content: "Gaolequ tucked the chestnut leaf away and set out again."
+    chineseContent: "高勒趣小心地收好栗叶，又上了路。"
     note: 
     manualContinue: 0
   - speaker: 
