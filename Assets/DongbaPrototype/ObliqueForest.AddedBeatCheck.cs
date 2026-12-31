@@ -29,7 +29,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         try{
             DongbaLanguage.Set(DongbaLanguage.Chinese?DongbaLocale.English:DongbaLocale.Chinese,false);
             yield return null;
-            string translated=question?MemoryScroll.Reply(bit,DongbaLanguage.Chinese):MemoryScroll.RecallAnswer(bit,DongbaLanguage.Chinese);
+            string translated=question?MemoryScroll.Reply(bit,DongbaLanguage.Chinese,FindFirstObjectByType<NativeBeatExit>().Offerings.Count-2):MemoryScroll.RecallAnswer(bit,DongbaLanguage.Chinese);
             SecondAssert(SpokenWords(panel.SubtitleText.text)==translated && !panel.SubtitleText.isTextTruncated,"Alternate language fits "+file);
             yield return SecondShot(file+"-translated");
         }finally{DongbaLanguage.Set(locale,false);}
@@ -51,35 +51,38 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     else panel.CompleteCurrentLine();
                     yield return new WaitForSecondsRealtime(.16f);
                     var line=SpokenWords(panel.SubtitleText.text);
-                    if(line.Contains("别家的孩子")){
-                        SecondAssert(previousLine!=null && previousLine.Contains("它们的孩子也在等"),"Recognition answers Gao directly");
+                    if(line.Contains("带你爹回家吧")){
+                        SecondAssert(previousLine!=null && previousLine.Contains("等它们回家吧"),"Recognition answers Gao directly");
                         float fade= DongbaStoryBgm.Ensure(this).LastFadeDuration;
                         SecondAssert(fade>=2.39f && fade<2.5f,"Long score fade under Gao's answer "+fade);
                         SecondAssert(quiet>=.56f && quiet<.9f,"Score fully silent before recognition "+quiet);
                         yield return new WaitForSecondsRealtime(.6f);
                         SecondAssert(DongbaStoryBgm.Ensure(this).PlayingCue(MusicScene.Vocal),"Voice on recognition");
+                        var drop=FindFirstObjectByType<FatherDropAnimation>();
+                        SecondAssert(drop && drop.BindingReleased,"Father released with the vocal");
                         yield return SecondShot("recognition");
                     }
                     previousLine=line;
-                    if(riseFilm)yield return new WaitForSecondsRealtime(line.Contains("别家的孩子")?1.35f:Mathf.Clamp(line.Length*.035f,.55f,1.25f));
+                    if(riseFilm)yield return new WaitForSecondsRealtime(line.Contains("带你爹回家吧")?1.35f:Mathf.Clamp(line.Length*.035f,.55f,1.25f));
                     for(int bit=1;bit<=16;bit<<=1){
                         if(line==MemoryScroll.RecallAnswer(bit,DongbaLanguage.Chinese)){
                             recallCount++;recalledAnswers|=bit;
                             if(!riseFilm)yield return InspectMemoryLine(bit,false);
                         }
                     }
+                    if(line.Contains("只放一个人"))SecondAssert(false,"Unexpected second bargain");
                     string beat=line.Contains("这些年")?"years":line.Contains("只放一个人")?"choice":
                         line.Contains("谁去照看")?"release":line.Contains("脚底下轻飘飘")?"unsteady":
                         line.Contains("跟着你的脚印")?"footsteps":line.Contains("魂散在山里")?"soul":null;
                     if(beat!=null)yield return SecondShot("story-"+beat);
-                    if(line.Contains("就在林子里") || line.Contains("来这里的路上") || line.Contains("等爹的时候") || line.Contains("那些小崽")){
+                    if(line.Contains("就在林子里") || line.Contains("来这里的路上") || line.Contains("等一个人回来") || line.Contains("那些小崽")){
                         if(line.Contains("就在林子里")){
                             yield return SecondShot("shu-ink-source");
                             yield return new WaitForSecondsRealtime(.38f);
                             yield return SecondShot("shu-ink-flight");
                         }
                         yield return new WaitForSecondsRealtime(.8f);
-                        yield return SecondShot(line.Contains("就在林子里")?"shu-accuses":line.Contains("等爹的时候")?"shu-hearth":line.Contains("那些小崽")?"shu-vow":"shu-answer");
+                        yield return SecondShot(line.Contains("就在林子里")?"shu-accuses":line.Contains("等一个人回来")?"shu-hearth":line.Contains("那些小崽")?"shu-vow":"shu-answer");
                     }
                     yield return PressStoryKey(Key.Enter);
                 }
@@ -357,7 +360,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             if(riseFilm)while(DialogueDisplay.Instance.IsTyping)yield return null;
             int pushed=pending & -pending;
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--exchange-dialogue-check")>=0){
-                check(SpokenWords(DialogueDisplay.Instance.SubtitleText.text)==MemoryScroll.Reply(pushed,DongbaLanguage.Chinese),"Shu asks about sign "+pushed);
+                check(SpokenWords(DialogueDisplay.Instance.SubtitleText.text)==MemoryScroll.Reply(pushed,DongbaLanguage.Chinese,received-2),"Shu asks about sign "+pushed);
                 if(!riseFilm)yield return InspectMemoryLine(pushed,true);
             }
             yield return shot(gifts.IsCompleted?"memory-reply":"memory-step-"+received);

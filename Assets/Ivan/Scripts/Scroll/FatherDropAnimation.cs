@@ -24,6 +24,8 @@ namespace Ivan.Scroll
         [Tooltip("站着的父亲淡入后的半透明度")]
         [SerializeField, Range(0f, 1f)] private float m_finalAlpha = 0.5f;
 
+        [SerializeField] private SpriteRenderer m_binding;
+        internal bool BindingReleased => m_binding && !m_binding.enabled;
         private bool m_hasPlayed;
 
         private void OnEnable()
@@ -76,6 +78,17 @@ namespace Ivan.Scroll
             m_standingFatherRenderer.color = c;
 
             // 3. 挂着的父亲：DOMoveZ 降落（俯视角 Z=深度轴） + DOFade 淡出
+            if (m_binding)
+            {
+                var cord = m_binding.transform;
+                float half = m_binding.sprite.bounds.size.y * cord.localScale.y * .5f;
+                // Keep the upper end fixed while the freed end draws up.
+                DOTween.Sequence().SetLink(gameObject)
+                    .Append(cord.DOLocalMoveY(cord.localPosition.y + half, .42f).SetEase(Ease.OutQuad))
+                    .Join(cord.DOScaleY(0, .42f).SetEase(Ease.OutQuad))
+                    .Join(m_binding.DOFade(0, .42f))
+                    .OnComplete(() => { if (m_binding) m_binding.enabled = false; });
+            }
             m_hangingFatherTransform.DOMoveZ(m_landZ, m_dropDuration).SetEase(Ease.OutCubic);
             m_hangingFatherRenderer.DOFade(0f, m_fadeDuration).SetEase(Ease.InQuad)
                 .OnComplete(() =>

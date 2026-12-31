@@ -56,7 +56,14 @@ public sealed partial class MemoryScroll {
         int axe=mask&ForestSigns,care=mask&AnimalSigns;
         return lane==0?(axe!=0?axe:care):(axe!=0?care:0);
     }
-    internal static string Reply(int group,bool zh){
+    internal static string Reply(int group,bool zh,int received=1){
+        if(received>=3)switch(group){
+            case 1:return zh?"你急着赶路，还肯停下来送两条蛇回家。":"You were in a hurry, yet you stopped to help both snakes home.";
+            case 2:return zh?"白狐那句话，你一路都记着呢。":"You carried the fox's words all this way.";
+            case 4:return zh?"黑熊和白猪的孩子，都吃上栗子了？":"Did the bear cubs and the piglets all get some chestnut?";
+            case 8:return zh?"赶着来找你爹，还惦着松鼠怎么过冬。":"Even in your hurry to find your father, you thought of the squirrel's winter.";
+            case 16:return zh?"神鸟借你眼睛的时候，你看见了什么？":"What did you see through the sacred bird's eyes?";
+        }
         switch(group){
             case 1:return zh?"两条蛇缠在一起，挡了你的路。你怎么没动斧头？":"Two snakes blocked your path. Why didn't you reach for your axe?";
             case 2:return zh?"白狐问过你一句话。还记得吗？":"The white fox asked you a question. Do you remember it?";
@@ -77,7 +84,7 @@ public sealed partial class MemoryScroll {
         }
     }
     async Awaitable Remember(int sign){
-        await Speak("Shu",Reply(sign,true),Reply(sign,false));
+        await Speak("Shu",Reply(sign,true,ReceivedSigns),Reply(sign,false,ReceivedSigns));
         if(!this || !receiver || CurrentSceneSkip.Executing)return;
         await Speak("Gao",RecallAnswer(sign,true),RecallAnswer(sign,false));
     }
@@ -237,7 +244,6 @@ public sealed partial class MemoryScroll {
     void Received(GameObject item){
         if(receiver.Count<=2){
             if(receiver.Count==2 && totalSigns>0)_=Unfold();
-            if(receiver.IsCompleted)dissolving=true;
             return;
         }
         int sign=System.Array.IndexOf(carriers,item);
@@ -267,26 +273,38 @@ public sealed partial class MemoryScroll {
         Presenting=true;
         if(lastGroup!=0)await Remember(lastGroup);
         if(!this)return;
-        await Speak("Shu","你爹还有你来接。那些再也回不了家的兽呢？","You came to bring your father home. What about the animals who can never go home?");
+        recalling=true;
+        foreach(var root in gameObject.scene.GetRootGameObjects())
+            if(root.GetComponentInChildren<DynamicMask>() is DynamicMask mask)mask.RememberForest();
+        await Speak("Shu","那天，你和你爹扛着猎物回了家。后来呢？","That day you and your father carried your catch home. What happened then?");
+        if(!this)return;
+        await Speak("Gao","那时候，我只想着早点回家。","Back then, all I could think about was getting home.");
+        if(!this)return;
+        await Speak("Gao","后来爹不在了。我天天守着火塘，等他回来。","Then Dad was gone. Every day I sat by the fire, waiting for him.");
+        if(!this)return;
+        await Speak("Gao","我才知道，等一个人回来，要等那么久。","I never knew how long it could take to wait for someone.");
         if(!this)return;
         ReadingHearthAnswer=true;
         var tail=DongbaStoryBgm.PauseBeforeVoice(this);
         try{
-            await Speak("Gao","我在火塘边等爹的时候，才想到……它们的孩子也在等。","As I waited by the fire for Dad, it struck me… their little ones were waiting too.");
+            await Speak("Gao","那天我们猎走的那些兽……也有谁在等它们回家吧。","The animals we took that day… Someone must have been waiting for them to come home, too.");
         }finally{ReadingHearthAnswer=false;}
         await tail;
-        if(!this)return;
+    }
+    internal async Awaitable ReleaseFather(){
+        recalling=false;
         DongbaStoryBgm.Recognize();
         foreach(var root in gameObject.scene.GetRootGameObjects())
             if(root.GetComponentInChildren<DynamicMask>() is DynamicMask lightMask)lightMask.OpenHearth();
         dissolving=true;
-        await Speak("Shu","高勒趣，你如今也惦记起别家的孩子了。","Gaolequ, now you think of the little ones waiting at other hearths, too.");
-        if(!this)return;
-        await Speak("Gao","回去以后，我会把树一棵棵种回来。那些小崽，我也会照看。","When I get home, I'll replant the trees, one by one. I'll look after the little ones, too.");
-        if(!this)return;
-        dissolving=true;
-        Presenting=false;
+        float released=Time.time;
+        await Speak("Shu","高勒趣，带你爹回家吧。","Gaolequ, take your father home.");
+        // The standing father appears 1.5 s into the authored drop.
+        while(this && !CurrentSceneSkip.Executing && Time.time-released<2f)await Awaitable.NextFrameAsync();
+        if(this)Presenting=false;
     }
+    bool recalling;
+    float ghostInk;
     void LateUpdate(){
         if(!receiver || !stage || disperse>=1)return;
         float dt=Time.deltaTime;
@@ -299,6 +317,7 @@ public sealed partial class MemoryScroll {
         var hands=ShuHands(target);
         float strength=totalSigns>0?1f-(float)ReceivedSigns/totalSigns:1f;
         lossAlpha=Mathf.MoveTowards(lossAlpha,strength,dt/(.6f*Mathf.Max(1,totalSigns)));
+        ghostInk=Mathf.MoveTowards(ghostInk,recalling?.31f:0,dt*.22f);
         for(int i=5;i<7;i++)if(marks[i]){
             float delay=i==6 && marks[5] ? .38f : 0;
             float age=Mathf.Max(0,lossReveal-delay);
@@ -306,7 +325,7 @@ public sealed partial class MemoryScroll {
             float phase=Time.time*14f+i*3;
             float shake=travel*lossAlpha;
             float drift=(i==5?-92f:38f)*travel+shake*(1.9f*Mathf.Sin(phase)+.8f*Mathf.Sin(phase*1.7f));
-            Place(i,hands,drift,Mathf.Clamp01(age/.14f)*lossAlpha,Accent,scale,158f*travel+shake*1.6f*Mathf.Cos(phase*1.34f));
+            Place(i,hands,drift,Mathf.Clamp01(age/.14f)*Mathf.Max(lossAlpha,ghostInk),recalling || dissolving?Ink:Accent,scale,158f*travel+shake*1.6f*Mathf.Cos(phase*1.34f));
         }
         if(!Offering && !laidOut)return;
         for(int lane=0;lane<(Offering?2:5);lane++){

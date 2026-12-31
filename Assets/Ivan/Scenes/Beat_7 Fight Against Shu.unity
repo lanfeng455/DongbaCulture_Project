@@ -8004,7 +8004,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9b7e1d4a2f46b8b5d0c7e9f1a2b4d6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ivan.Puzzle.ScreenBurstEffect
-  m_flashColor: {r: 1, g: 0.98, b: 0.9, a: 0.92}
+  m_flashColor: {r: 1, g: 0.94, b: 0.78, a: 0.24}
   m_ringColor: {r: 1, g: 1, b: 0.85, a: 1}
   m_flashDuration: 0.55
   m_ringDuration: 0.75
@@ -8191,6 +8191,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Ivan.Scroll.FatherDropAnimation
   m_hangingFatherTransform: {fileID: 3724186031476712922}
   m_hangingFatherRenderer: {fileID: 7387071989608423151}
+  m_binding: {fileID: 817292070}
   m_standingFatherRenderer: {fileID: 86102198}
   m_landZ: -7
   m_dropDuration: 2

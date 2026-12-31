@@ -153,6 +153,13 @@ namespace Ivan.Puzzle
 
         // ========== 公共 API（供 UnityEvent 调用） ==========
 
+        internal void RememberForest()
+        {
+            if (!isActiveAndEnabled || !m_canvas || !m_canvas.enabled) return;
+            StopAllCoroutines();
+            StartCoroutine(LerpMaskRoutine(m_largeRadiusX*.79f, m_largeRadiusY*.82f, m_innerRadiusLarge*.65f, 2.6f));
+        }
+
         internal void OpenHearth()
         {
             if (!isActiveAndEnabled || !m_canvas || !m_canvas.enabled) return;

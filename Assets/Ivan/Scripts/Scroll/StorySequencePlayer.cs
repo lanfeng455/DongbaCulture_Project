@@ -173,11 +173,15 @@ namespace Ivan.Scroll
             try
             {
                 var scroll = DongbaPrototype.MemoryScroll.ForShu(this);
+                bool releasePending=false;
                 foreach (StoryStep step in m_steps)
                 {
                     // 组件被销毁/禁用就中断，防止场景切换后继续跑
                     if (this == null || !isActiveAndEnabled) return;
 
+                    // The original pause and second bargain are replaced by Gao's answer.
+                    if (releasePending && (step.m_kind==StepKind.Wait ||
+                        step.m_kind==StepKind.Dialogue && step.m_fromIndex==23)) continue;
                     switch (step.m_kind)
                     {
                         case StepKind.Dialogue:
@@ -190,6 +194,7 @@ namespace Ivan.Scroll
                             if (scroll != null && name == "Beat 7 Puzzle Appears" && step.m_fromIndex == 19 && scroll.ExchangeComplete)
                             {
                                 await scroll.Conclude();
+                                releasePending=true;
                                 break;
                             }
                             // Shu confronts the pair through the two visible memories instead of reciting the entire tally.
@@ -229,6 +234,11 @@ namespace Ivan.Scroll
                                 if (this == null || !isActiveAndEnabled) return;
                             }
                             step.m_onEvent?.Invoke();
+                            if (releasePending && scroll)
+                            {
+                                releasePending=false;
+                                await scroll.ReleaseFather();
+                            }
                             break;
                         }
 
