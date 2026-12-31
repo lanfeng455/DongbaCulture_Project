@@ -39,6 +39,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     IEnumerator FinishAuthoredDialogue(){
         float until=Time.realtimeSinceStartup+(riseFilm?50:30);
         float quiet=0;
+        string previousLine=null;
         while(Time.realtimeSinceStartup<until){
             bool running=false;foreach(var s in FindObjectsByType<StorySequencePlayer>(FindObjectsSortMode.None))running|=s.SequenceRunning;
             if(!running&&(DialogueDisplay.Instance==null||!DialogueDisplay.Instance.IsPlaying)&&!CurrentSceneSkip.Executing)break;
@@ -46,16 +47,19 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 if(DongbaStoryBgm.Ensure(this).ScoreAtRest)quiet+=Time.deltaTime;
                 var panel=DialogueDisplay.Instance;
                 if(panel!=null && panel.AcceptsManualAdvance){
-                    panel.CompleteCurrentLine();
+                    if(riseFilm){yield return null;while(panel.IsTyping)yield return null;}
+                    else panel.CompleteCurrentLine();
                     yield return new WaitForSecondsRealtime(.16f);
                     var line=SpokenWords(panel.SubtitleText.text);
                     if(line.Contains("别家的孩子")){
-                        SecondAssert(quiet>=.75f && quiet<1.1f,"Score fully silent before recognition "+quiet);
+                        SecondAssert(previousLine!=null && previousLine.Contains("它们的孩子也在等"),"Recognition answers Gao directly");
+                        SecondAssert(quiet>=.56f && quiet<.9f,"Score fully silent before recognition "+quiet);
                         yield return new WaitForSecondsRealtime(.6f);
                         SecondAssert(DongbaStoryBgm.Ensure(this).PlayingCue(MusicScene.Vocal),"Voice on recognition");
                         yield return SecondShot("recognition");
                     }
-                    if(riseFilm)yield return new WaitForSecondsRealtime(line.Contains("别家的孩子")?4.6f:Mathf.Clamp(line.Length*.09f,1,3));
+                    previousLine=line;
+                    if(riseFilm)yield return new WaitForSecondsRealtime(line.Contains("别家的孩子")?1.35f:Mathf.Clamp(line.Length*.035f,.55f,1.25f));
                     for(int bit=1;bit<=16;bit<<=1){
                         if(line==MemoryScroll.RecallAnswer(bit,DongbaLanguage.Chinese)){
                             recallCount++;recalledAnswers|=bit;
@@ -345,10 +349,10 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             check(Mathf.Abs(scroll.LossAlpha-(1f-(received-2f)/scroll.SignCount))<.025f,"Loss fades with each memory "+scroll.LossAlpha);
             expected|=pending & -pending;
             check(scroll.Delivered==expected && ShownToShu==expected,"Exact delivered mask "+expected+" actual "+scroll.Delivered);
-            DialogueDisplay.Instance.CompleteCurrentLine();
+            if(!riseFilm)DialogueDisplay.Instance.CompleteCurrentLine();
             yield return new WaitForSeconds(.25f);
             check(conductor && conductor.Hearing(index),"Correct instrumental for "+index);
-            if(riseFilm)yield return new WaitForSecondsRealtime(1.6f);
+            if(riseFilm)while(DialogueDisplay.Instance.IsTyping)yield return null;
             int pushed=pending & -pending;
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--exchange-dialogue-check")>=0){
                 check(SpokenWords(DialogueDisplay.Instance.SubtitleText.text)==MemoryScroll.Reply(pushed,DongbaLanguage.Chinese),"Shu asks about sign "+pushed);

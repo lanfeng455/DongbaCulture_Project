@@ -67,10 +67,10 @@ public sealed partial class DongbaStoryBgm : MonoBehaviour {
             float age=0;
             while(owner && score && score.journey==run && !CurrentSceneSkip.Executing && !score.vocals){
                 if(!AudioListener.pause)age+=Mathf.Min(.08f,Time.deltaTime);
-                float gain=1-Mathf.SmoothStep(0,1,age/.65f);
+                float gain=1-Mathf.SmoothStep(0,1,age/.42f);
                 score.front.volume=score.front.clip?a*gain:0;
                 score.back.volume=score.back.clip?b*gain:0;
-                if(age>=1.5f)break;
+                if(age>=1.10f)break;
                 await Awaitable.NextFrameAsync();
             }
         }finally{

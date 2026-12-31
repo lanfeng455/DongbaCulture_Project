@@ -266,13 +266,9 @@ public sealed partial class MemoryScroll {
         Presenting=true;
         if(lastGroup!=0)await Remember(lastGroup);
         if(!this)return;
-        await Speak("Shu","可那些倒下的树呢？那些再也回不了家的生灵呢？","And the fallen trees? What of the animals that never made it home?");
+        await Speak("Shu","你爹还有你来接。那些再也回不了家的兽呢？","You came to bring your father home. What about the animals who can never go home?");
         if(!this)return;
-        await Speak("Gao","我在火塘边等爹的时候……它们的孩子，也在等吧。","When I was waiting by the fire for Dad… their little ones must have been waiting too.");
-        if(!this)return;
-        await Speak("Shu","……高勒趣。","…Gaolequ.");
-        if(!this)return;
-        await Speak("Shu","从前，你们父子进山，心里装着的，只有自家的火塘。","When you and your father came into the forest, you thought only of your own hearth.");
+        await Speak("Gao","我在火塘边等爹的时候，才想到……它们的孩子也在等。","As I waited by the fire for Dad, it struck me… their little ones were waiting too.");
         if(!this)return;
         await DongbaStoryBgm.PauseBeforeVoice(this);
         if(!this)return;
@@ -280,9 +276,7 @@ public sealed partial class MemoryScroll {
         foreach(var root in gameObject.scene.GetRootGameObjects())
             if(root.GetComponentInChildren<DynamicMask>() is DynamicMask lightMask)lightMask.OpenHearth();
         dissolving=true;
-        float rise=Time.time;
-        await Speak("Shu","如今，你也惦记起别家的孩子了。","Now you worry about the little ones waiting at other hearths, too.");
-        while(this && !CurrentSceneSkip.Executing && Time.time-rise<2.35f)await Awaitable.NextFrameAsync();
+        await Speak("Shu","高勒趣，你如今也惦记起别家的孩子了。","Gaolequ, now you think of the little ones waiting at other hearths, too.");
         if(!this)return;
         await Speak("Gao","回去以后，我会把树一棵棵种回来。那些小崽，我也会照看。","When I get home, I'll replant the trees, one by one. I'll look after the little ones, too.");
         if(!this)return;
