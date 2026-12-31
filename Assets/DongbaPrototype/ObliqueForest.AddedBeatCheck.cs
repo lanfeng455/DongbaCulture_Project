@@ -227,6 +227,46 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             check(face && Mathf.Abs(face.bounds.center.z-rb.position.z)<.025f && face.bounds.size.z<=1.34f && Mathf.Abs(face.bounds.center.x-rb.position.x)<.05f,"Upright and aligned with lane "+received);
             if(face)Debug.Log($"Footprint {received} {face.bounds.size} center {face.bounds.center} player {actor.position}");
             yield return shot("aim-"+received);
+            if(index>=0)check((rb.constraints&RigidbodyConstraints.FreezePositionZ)==0,"Vertical motion unlocked "+index);
+            if(index==4 && Array.IndexOf(Environment.GetCommandLineArgs(),"--vertical-ink")>=0){
+                IEnumerator WalkTo(Vector3 point){
+                    float end=Time.realtimeSinceStartup+3;
+                    while(Time.realtimeSinceStartup<end){
+                        var diff=point-actor.position;
+                        if(Mathf.Abs(diff.z)<.14f && Mathf.Abs(diff.x)<.14f)break;
+                        var key=Mathf.Abs(diff.z)>=.14f?(diff.z>0?Key.W:Key.S):(diff.x>0?Key.D:Key.A);
+                        InputSystem.QueueStateEvent(keyboard,new KeyboardState(key));
+                        yield return null;
+                    }
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                    yield return new WaitForSeconds(.14f);
+                }
+                var neighbours=new Vector3[4];
+                for(int i=0;i<4;i++)if(scroll.InkBody(i))neighbours[i]=scroll.InkBody(i).position;
+                foreach(int dir in new[]{-1,1}){
+                    var side=rb.position-Vector3.forward*(dir*1.16f);
+                    yield return WalkTo(side+Vector3.right*1.5f);
+                    yield return WalkTo(side);
+                    var start=rb.position;
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState(dir>0?Key.W:Key.S));
+                    yield return AddedWait(()=>(rb.position.z-start.z)*dir>.55f,1.2f);
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                    check((rb.position.z-start.z)*dir>.5f && scroll.PushVisible(index),"Vertical push and orange "+dir+" from "+start+" to "+rb.position);
+                    var release=rb.position;
+                    // Process key-up before blocking the render thread with PNG encoding.
+                    // Measure from the original release position, including the input frame.
+                    yield return null;
+                    check(!keyboard.wKey.isPressed && !keyboard.sKey.isPressed,"Release processed before capture "+dir);
+                    yield return shot(dir>0?"ink-up":"ink-down");
+                    yield return new WaitForSeconds(.55f);
+                    check(Vector3.Distance(release,rb.position)<.35f && rb.linearVelocity.sqrMagnitude<.001f,"Stops close to release "+release+" at "+rb.position+" velocity "+rb.linearVelocity);
+                    for(int i=0;i<4;i++)if(scroll.InkBody(i))
+                        check(Vector3.Distance(neighbours[i],scroll.InkBody(i).position)<.04f && scroll.RestingInk(i),"Other ink stayed put "+i);
+                    check((rb.position.z-start.z)*dir>.5f && gifts.Count==received && scroll.RestingInk(index),"Stays displaced without delivery "+dir);
+                    yield return WalkTo(actor.position+Vector3.right*1.5f);
+                }
+                yield return WalkTo(rb.position+Vector3.right*1.5f);
+            }
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--angled-ink")>=0){
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.A,received%2==0?Key.S:Key.W));
                 yield return new WaitForSeconds(.09f);
