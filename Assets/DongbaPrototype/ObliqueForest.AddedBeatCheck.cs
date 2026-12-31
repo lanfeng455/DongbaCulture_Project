@@ -160,26 +160,21 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         yield return new WaitForSeconds(1);
         yield return shot("shu-offering");
         var scroll=MemoryScroll.ForShu(AddedSequence("Beat 7 Father Reveal"));
-        if(scroll!=null && (scroll.Mask&31)==0){
-            check(gifts!=null && gifts.IsCompleted && !scroll.Exchanging && !scroll.Answered,"Empty book offers gifts without inventing signs");
-            yield break;
-        }
-        check(gifts!=null&&gifts.gameObject.activeInHierarchy&&!gifts.IsCompleted,"Pushing is required after the gift animation");
-        if(gifts==null)yield break;
+        check(gifts && gifts.Count==0 && scroll && scroll.Offering,"Both gifts require a push");
+        if(!gifts || !scroll)yield break;
         var conductor=FindFirstObjectByType<DongbaStoryBgm>();
         check(conductor!=null&&conductor.PlayingCue(MusicScene.Shu),"Shu music playing");
-        check(scroll!=null && scroll.Exchanging,"Gifts reveal a playable memory exchange");
-        if(!scroll || !scroll.Exchanging)yield break;
+
         var actor=FindFirstObjectByType<DioramaPlayerController>().GetComponent<Rigidbody>();
         var keyboard=Keyboard.current??InputSystem.AddDevice<Keyboard>();
         recallCount=recalledAnswers=0;
         int received=0;
         bool reverse=Array.IndexOf(Environment.GetCommandLineArgs(),"--reverse-ink")>=0;
         int expected=0;
-        for(int round=0;round<5;round++)
+        for(int round=-1;round<5;round++)
         foreach(var name in reverse?new[]{"金粮","白石"}:new[]{"白石","金粮"}){
             int pending=MemoryScroll.Group(scroll.Mask,name=="白石"?0:1)&~expected;
-            if(pending==0)continue;
+            if(round>=0 && pending==0)continue;
             yield return new WaitForSeconds(.15f);
             var gift=GameObject.Find(name);
             var rb=gift==null?null:gift.GetComponentInChildren<Rigidbody>();
@@ -221,6 +216,21 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             Debug.Log($"Push end {actor.position} sign {rb.position}");
             check(gifts.Count==++received,"Walking left delivers memory group "+received);
             if(gifts.Count!=received)yield break;
+            if(round<0){
+                check(!scroll.Answered && (scroll.SignCount==0 || scroll.LossAlpha>.99f),"Gifts do not erase the accusations");
+                yield return FinishAuthoredDialogue();
+                if(received==2){
+                    if(scroll.SignCount==0){
+                        check(gifts.IsCompleted && !scroll.Answered,"No invented memories for empty journal");
+                        yield break;
+                    }
+                    yield return AddedWait(()=>scroll.Exchanging && !scroll.Presenting,4);
+                    check(scroll.Exchanging && !scroll.Presenting,"Memory phase follows both gifts");
+                    yield return shot("ink-ready");
+                }
+                continue;
+            }
+            check(Mathf.Abs(scroll.LossAlpha-(1f-(received-2f)/scroll.SignCount))<.025f,"Loss fades with each memory "+scroll.LossAlpha);
             expected|=pending & -pending;
             check(scroll.Delivered==expected && ShownToShu==expected,"Exact delivered mask "+expected+" actual "+scroll.Delivered);
             DialogueDisplay.Instance.CompleteCurrentLine();
@@ -233,7 +243,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             yield return shot(gifts.IsCompleted?"memory-reply":"memory-step-"+received);
             yield return FinishAuthoredDialogue();
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--exchange-dialogue-check")>=0)
-                check(recalledAnswers==expected && recallCount==received,"Only delivered memories answered through "+expected);
+                check(recalledAnswers==expected && recallCount==received-2,"Only delivered memories answered through "+expected);
         }
         check(gifts.RequiredCount==received && gifts.IsCompleted && ShownToShu==(scroll.Mask&31),"Only delivered journey signs return home");
         yield return FinishAuthoredDialogue();

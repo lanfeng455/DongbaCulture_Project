@@ -13,7 +13,14 @@ public sealed partial class MemoryScroll {
     readonly GameObject[] carriers=new GameObject[2];
     bool answering;
     readonly float[] arrival=new float[5];
-    const float InkHeight=1.88f;
+    const float InkHeight=.86f;
+    int totalSigns;
+    float lossAlpha=1;
+    readonly Vector3[] touch=new Vector3[5];
+    internal float LossAlpha=>lossAlpha;
+    internal bool Offering=>receiver && receiver.Count<2;
+    internal int SignCount=>totalSigns;
+    internal int ReceivedSigns=>receiver?Mathf.Max(0,receiver.Count-2):0;
     // Both push lanes meet at the visible figure, above the original offering trigger.
     static Vector3 ShuHands(Vector3 target)=>target+new Vector3(.82f,-.16f,0);
     internal int Delivered=>delivered;
@@ -25,7 +32,7 @@ public sealed partial class MemoryScroll {
     int delivered;
     float appear,lossReveal,disperse;
     bool dissolving;
-    public bool Exchanging=>receiver!=null && groups[0]!=0 && !receiver.IsCompleted;
+    public bool Exchanging=>receiver!=null && !Offering && groups[0]!=0 && !receiver.IsCompleted;
     public bool Answered=>delivered!=0;
     internal static MemoryScroll ForShu(StorySequencePlayer sequence){
         if(sequence.gameObject.scene.name!=NativeBeatExit.ShuScene || MRPuzzleInput.Active)return null;
@@ -88,20 +95,27 @@ public sealed partial class MemoryScroll {
         DialogueDisplay.Instance?.HideDialogue();
         Presenting=true;
         var target=receiver.transform.position;
-        var from=new[]{stones[0].position,stones[1].position};
-        foreach(var body in stones){body.isKinematic=true;body.detectCollisions=false;}
-        // Both gifts travel together. Empty chapter starts can still follow the original conversation.
-        for(float t=0;t<1 && !CurrentSceneSkip.Executing;t+=Time.deltaTime/1.1f){
-            for(int i=0;i<2;i++){
-                var end=target+new Vector3(2.05f,0,i==0?1.45f:-1.45f);
-                stones[i].position=Vector3.Lerp(from[i],end,Mathf.SmoothStep(0,1,t))+Vector3.up*Mathf.Sin(t*Mathf.PI);
-            }
-            await Awaitable.NextFrameAsync();
-            if(!this || !receiver) return;
+        for(int i=0;i<2;i++){
+            var body=stones[i];
+            lanes[i]=new Vector3(target.x+3.8f,body.position.y,target.z+(i==0?1.55f:-1.55f));
+            body.position=lanes[i];
+            body.linearVelocity=Vector3.zero;
+            body.constraints|=RigidbodyConstraints.FreezePositionZ;
+            // One straight contact face per lane. Rounded gift colliders previously let the player slide past the ink.
+            foreach(var old in body.GetComponentsInChildren<Collider>())if(!old.isTrigger)old.enabled=false;
+            var box=body.gameObject.AddComponent<BoxCollider>();
+            var s=body.transform.lossyScale;
+            box.center=new Vector3(0,.8f/Mathf.Abs(s.y),0);
+            box.size=new Vector3(1.25f/Mathf.Abs(s.x),1.6f/Mathf.Abs(s.y),1.6f/Mathf.Abs(s.z));
+            body.isKinematic=true;
+            groups[i]=Group(Mask,i);
         }
+        for(int bits=Mask&31;bits!=0;bits&=bits-1)totalSigns++;
+        receiver.SetShuGroupCount(2+totalSigns);
+        receiver.ReceivedItem+=Received;
         lossReveal=0;
         for(int i=0;i<7;i++){
-            if((Mask&(1<<i))==0)continue;
+            if(i<5 && (Mask&(1<<i))==0)continue;
             var image=marks[i]=Brush(scrollCanvas,0,0);
             image.name="Witness "+Chinese[i];
             image.rectTransform.anchorMin=image.rectTransform.anchorMax=Vector2.zero;
@@ -116,34 +130,16 @@ public sealed partial class MemoryScroll {
             }
             image.color=Color.clear;
         }
-        if((Mask&31)==0){
-            if((Mask&96)!=0)await Speak("Shu","那天，我就在林子里。你们做过的事，我都记得。","I was there in the forest. I remember what you did.");
-            if(!this || !receiver)return;
-            dissolving=true;
-            receiver.AcceptShuGift(stone);
-            receiver.AcceptShuGift(grain);
-            Presenting=false;
-            return;
-        }
-        for(int i=0;i<2;i++){
-            groups[i]=Group(Mask,i);
-            var b=stones[i];
-            foreach(var r in (i==0?stone:grain).GetComponentsInChildren<Renderer>())r.enabled=false;
-            lanes[i]=target+new Vector3(3.65f,-target.y+from[i].y,i==0?1.55f:-1.55f);
-            b.position=lanes[i];
-            if(groups[i]==0)grain.SetActive(false);
-        }
-        int required=0;
-        for(int bits=Mask&31;bits!=0;bits&=bits-1)required++;
-        receiver.SetShuGroupCount(required);
-        receiver.ReceivedItem+=Received;
-        if((Mask&96)==96)
-            await Speak("Shu","那天，我就在林子里。树倒下的声音，猎物逃跑的脚步声……我都记得。","I was there in the forest. I remember the trees falling, the sound of animals running away…");
-        else if((Mask&32)!=0)
-            await Speak("Shu","那天，我就在林子里。那一声声斧响，我都记得。","I was there in the forest. I remember every blow of the axe.");
-        else if((Mask&64)!=0)
-            await Speak("Shu","那天，我就在林子里。我听见它们拼命逃跑的脚步声。","I was there in the forest. I heard the animals running for their lives.");
-        else await Speak("Shu","那天我就在林子里。一路走来，你又看见了什么？","I was there in the forest. What else did you see on the way here?");
+        await Speak("Shu","那天，我就在林子里。你们伐过的树，猎过的兽，我都记得。","I was in the forest that day. I remember the trees you felled and the animals you hunted.");
+        if(!this || !receiver)return;
+        foreach(var body in stones)body.isKinematic=false;
+        Presenting=false;
+    }
+
+    async Awaitable Unfold(){
+        answering=Presenting=true;
+        // The collector deactivates the second gift after the callback.
+        await Awaitable.NextFrameAsync();
         if(!this || !receiver)return;
         await Speak("Shu","白石……还有这片栗叶。黑熊和白猪怎么都肯替你说话？","A white stone… And a chestnut leaf. Why would both the bear and the boar speak for you?");
         if(!this || !receiver)return;
@@ -151,17 +147,35 @@ public sealed partial class MemoryScroll {
         appear=.01f;
         await Speak("Gao","来这里的路上，我也遇见了它们。","I met them on my way here, too.");
         if(!this || !receiver)return;
-        foreach(var b in stones)if(b.gameObject.activeSelf){b.constraints|=RigidbodyConstraints.FreezePositionZ;b.isKinematic=false;b.detectCollisions=true;}
-        Presenting=false;
+        for(int i=0;i<2;i++)if(groups[i]!=0){
+            foreach(var r in carriers[i].GetComponentsInChildren<Renderer>(true))r.enabled=false;
+            ResetSign(i);
+        }
+        answering=Presenting=false;
+    }
+    void ResetSign(int lane){
+        var carrier=carriers[lane];
+        var body=stones[lane];
+        receiver.RearmShuSign(carrier);
+        body.transform.position=lanes[lane];
+        carrier.SetActive(true);
+        body.position=lanes[lane];
+        body.linearVelocity=body.angularVelocity=Vector3.zero;
     }
 
     void Received(GameObject item){
+        if(receiver.Count<=2){
+            if(receiver.Count==2 && totalSigns>0)_=Unfold();
+            if(receiver.IsCompleted)dissolving=true;
+            return;
+        }
         int lane=item==carriers[0]?0:1;
         int remaining=groups[lane]&~delivered;
         if(remaining==0)return;
         int group=remaining & -remaining;
         int sign=0;
         while((1<<sign)!=group)sign++;
+        touch[sign]=stones[lane].position+Vector3.up*InkHeight;
         arrival[sign]=-.32f;
         delivered|=group;
         var forest=FindFirstObjectByType<ObliqueForest>(FindObjectsInactive.Include);
@@ -176,13 +190,7 @@ public sealed partial class MemoryScroll {
             await Remember(group);
             await Awaitable.NextFrameAsync();
             if(!this || !receiver || receiver.IsCompleted || (groups[lane]&~delivered)==0)return;
-            var carrier=carriers[lane];
-            var body=stones[lane];
-            receiver.RearmShuSign(carrier);
-            carrier.SetActive(true);
-            body.position=lanes[lane];
-            body.linearVelocity=Vector3.zero;
-            body.angularVelocity=Vector3.zero;
+            ResetSign(lane);
         }
         finally{if(this)answering=Presenting=false;}
     }
@@ -211,28 +219,32 @@ public sealed partial class MemoryScroll {
         float scale=scrollCanvas.GetComponent<Canvas>().scaleFactor;
         // Both accusations start at the same point where Shu receives the answers.
         var hands=ShuHands(target);
+        float strength=totalSigns>0?1f-(float)ReceivedSigns/totalSigns:1f;
+        lossAlpha=Mathf.MoveTowards(lossAlpha,strength,dt/(.6f*Mathf.Max(1,totalSigns)));
         for(int i=5;i<7;i++)if(marks[i]){
             float delay=i==6 && marks[5] ? .38f : 0;
             float age=Mathf.Max(0,lossReveal-delay);
             float travel=Mathf.SmoothStep(0,1,(age-.08f)/1.2f);
-            float fade=Mathf.SmoothStep(1,0,(age-1.45f)/.58f);
-            float drift=(i==5?-85f:45f)*travel;
-            Place(i,hands,drift,Mathf.Clamp01(age/.14f)*fade,Accent,scale,168f*travel+26f*(1-fade));
+            float phase=Time.time*14f+i*3;
+            float shake=travel*lossAlpha;
+            float drift=(i==5?-92f:38f)*travel+shake*(1.9f*Mathf.Sin(phase)+.8f*Mathf.Sin(phase*1.7f));
+            Place(i,hands,drift,Mathf.Clamp01(age/.14f)*lossAlpha,Accent,scale,158f*travel+shake*1.6f*Mathf.Cos(phase*1.34f));
         }
         for(int lane=0;lane<2;lane++){
             int bits=groups[lane];
-            if(bits==0)continue;
+            if(!Offering && bits==0)continue;
 
             int pending=bits&~delivered;
             int active=pending & -pending;
             var body=stones[lane];
-            bool ready=active!=0 && carriers[lane].activeInHierarchy;
+            bool ready=(Offering || active!=0) && carriers[lane].activeInHierarchy;
             if(ready && !body.isKinematic){
                 var pos=body.position;
                 pos.z=lanes[lane].z;
                 pos.x=Mathf.Clamp(pos.x,target.x,lanes[lane].x+.45f);
                 body.position=pos;
             }
+            if(Offering)continue;
             for(int i=0;i<5;i++){
                 int bit=1<<i;
                 if((bits&bit)==0)continue;
@@ -240,12 +252,9 @@ public sealed partial class MemoryScroll {
                     arrival[i]=Mathf.Min(1,arrival[i]+dt*2);
                     float t=Mathf.SmoothStep(0,1,arrival[i]);
                     var inkColor=Color.Lerp(Ink,new Color(.105f,.42f,.30f),Mathf.Clamp01(1+arrival[i]*3));
-                    Place(i,hands,0,appear*(1-t),inkColor,scale);
+                    Place(i,Vector3.Lerp(touch[i],hands,Mathf.Clamp01(1+arrival[i]*3.125f)),0,appear*(1-t),inkColor,scale);
                 }else if(ready && bit==active){
-                    var home=lanes[lane];
-                    float push=Mathf.InverseLerp(home.x,target.x+1.35f,body.position.x);
-                    var position=Vector3.Lerp(home+Vector3.up*InkHeight,ShuHands(target),push);
-                    position.x+=Mathf.Max(0,body.position.x-home.x);
+                    var position=body.position+Vector3.up*InkHeight;
                     Place(i,position,0,appear,Ink,scale);
                 }
             }

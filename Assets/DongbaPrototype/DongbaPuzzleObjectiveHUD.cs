@@ -270,7 +270,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                 title=(zh?"献上信物":"Offer the gifts")+"  "+gifts.Count+"/2";
                 detail=zh?"将白石和栗叶推到署的身边。":"Push the white stone and chestnut leaf to Shu.";
                 if(memories.Exchanging){
-                    title=(zh?"向署展示记忆":"Show Shu your memories")+"  "+gifts.Count+"/"+gifts.RequiredCount;
+                    title=(zh?"向署展示记忆":"Show Shu your memories")+"  "+memories.ReceivedSigns+"/"+memories.SignCount;
                     detail=zh?"站在黑字右侧，向左把字推给署。":"Stand to the right of a black sign and push it left to Shu.";
                 }
             }else if(nativeExit.Reunion!=null&&!nativeExit.Reunion.HasFired){

@@ -192,6 +192,13 @@ namespace Ivan.Scroll
                                 await scroll.Conclude();
                                 break;
                             }
+                            // Shu confronts the pair through the two visible memories instead of reciting the entire tally.
+                            if (scroll != null && name == "Beat 7 Father Reveal" && step.m_fromIndex == 13)
+                            {
+                                display.PlayBilingualLine("Shu","And all the others? Can the two of you ever repay that debt?","那其他的呢？你们父子俩，还得清吗？",true);
+                                await display.WaitUntilPlaybackStopsAsync();
+                                continue;
+                            }
                             display.PlayRange(step.m_fromIndex, step.m_toIndex);
                             if (m_pauseWalking && m_director != null)
                             {

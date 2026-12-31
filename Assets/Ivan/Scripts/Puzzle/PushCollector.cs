@@ -35,7 +35,7 @@ namespace Ivan.Puzzle
         public event Action<GameObject> ReceivedItem;
         public void SetShuGroupCount(int count)
         {
-            if (m_count == 0 && m_acceptsKind == "ShuOffering") m_requiredCount = Mathf.Clamp(count, 1, 5);
+            if (m_count == 0 && m_acceptsKind == "ShuOffering") m_requiredCount = Mathf.Clamp(count, 1, 7);
         }
         internal void RearmShuSign(GameObject carrier)
         {
