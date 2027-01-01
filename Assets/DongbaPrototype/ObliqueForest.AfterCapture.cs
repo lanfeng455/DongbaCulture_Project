@@ -146,6 +146,11 @@ public partial class ObliqueForest {
             if(graphic==storyCurtainImage||graphic==storyNightShade)continue;
             // Keep the unified top-left objective bookmark crisp across the forest-to-scroll transition.
             if(uiObjectivePanel!=null&&(graphic.gameObject==uiObjectivePanel||graphic.transform.IsChildOf(uiObjectivePanel.transform)))continue;
+            // Persistent desktop controls own their fade as groups. Never bake a
+            // transition frame into the individual ink colours of inactive children.
+            if(!XRTrackingControlsCamera && (graphic.transform.IsChildOf(promptPanel.transform)
+                ||graphic.transform.IsChildOf(uiHelpShortcut.transform)
+                ||(openingTab!=null&&graphic.transform.IsChildOf(openingTab))))continue;
             selectedUI.Add(graphic);
         }
         retreatGraphics=selectedUI.ToArray();retreatGraphicAlpha=new float[retreatGraphics.Length];
@@ -164,6 +169,7 @@ public partial class ObliqueForest {
         retreatApplied=false;
     }
     void ApplyJourneyInk(){
+        RestoreJourneyInk(); // Also balance a second presentation pass without an intervening Update.
         if(!StoryModeEnabled||InScrollWorld||(journeyStage!=JourneyStage.EastJourney&&journeyStage!=JourneyStage.ScrollTransition)||eastPaperProgress<=0){
             if(retreatHiddenRenderers.Count>0)RestoreRetreatHiddenRenderers();
             return;

@@ -334,7 +334,10 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 var returnSky=pollutionSky;
                 SecondAssert(returnSky && returnSky.isActiveAndEnabled && returnSky.color.a>.1f && Mathf.Approximately(returnSky.color.a,PollutionSkyPeak) && !IsRestorationEnding && pollutionPhantoms.Count==0,"Forest already dark before the hearth, no early restoration");
                 yield return SecondShot("return-dark");
+                var standingBefore=plants.FindAll(t=>t.tree&&t.health>0);
                 yield return WalkHomeFromExitForCheck(false,SecondAssert);
+                int fallen=standingBefore.FindAll(t=>t.health<=0).Count;
+                SecondAssert(fallen==homewardBreaks&&fallen>0&&fallen<=2,"Trail wind breaks "+fallen+" of "+standingBefore.Count+" trees");
                 SecondAssert(IsRestorationEnding,"Reached hearth on foot "+Feet);
                 SecondAssert(returnSky && pollutionSky==returnSky && pollutionSky.color.a>.1f,"Same sky remains at hearth");
                 if(IsRestorationEnding){
@@ -342,6 +345,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     yield return AdvanceHomewardDialoguePC(.5f);
                     yield return new WaitForSecondsRealtime(.35f);
                     yield return CheckRestorationOffering(false,SecondAssert);
+                    SecondAssert(standingBefore.FindAll(t=>t.health<=0).Count==fallen,"No trees lost during hearth ritual");
                     var hearthScore=DongbaStoryBgm.Ensure(this);
                     var ecologyCue=ForestMusic();
                     SecondAssert(hearthScore.CurrentCue==MusicScene.Loss,"Hearth cue holds until forest settles: "+hearthScore.CurrentCue);

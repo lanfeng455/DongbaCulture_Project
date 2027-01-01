@@ -22,7 +22,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         homewardEntryViewport=cam.WorldToViewportPoint(body.position);
         homewardEntryHeight=playerImage.sprite.bounds.size.y*Mathf.Abs(body.localScale.y)/(2*cam.orthographicSize);
         homewardEntryArtPosition=body.position;homewardEntryArtScale=body.localScale;
-        homewardRevealPage=HomewardScrollPosition;homewardRevealProgress=0;
+        homewardRevealPage=HomewardScrollPosition;homewardRevealProgress=0;homewardBreaks=0;
         if(!forestReelExitRecorded){forestReelExit=new Vector3(35,0,0);forestReelExitRecorded=true;}
         player.position=forestReelExit;lastDryPosition=Feet;reelLastFeet=Feet;
         homewardPhase=HomewardPhase.Returning;eastPaperProgress=0;RestoreRetreatHiddenRenderers();EnsureStoryHome();

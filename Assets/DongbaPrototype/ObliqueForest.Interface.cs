@@ -44,6 +44,13 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         if(Vector3.Distance(Feet,tutorialOrigin)>.75f)taughtMove=true;
         if(jump)taughtJump=true;if(attack)taughtAxe=true;
     }
+    CanvasGroup cardTransition,helpTransition,journalTransition;
+    static void SetTravelFade(ref CanvasGroup group,Transform root,float opacity){
+        if(!root)return;
+        if(!group)group=root.gameObject.AddComponent<CanvasGroup>();
+        group.alpha=opacity;
+        group.blocksRaycasts=opacity>.01f;
+    }
     void RefreshInteractionCard(bool headset=false,bool allowed=true){
         if(RefreshRestorationOfferingPrompt(headset,allowed))return;
         bool visible=allowed&&!NatureEditorOpen&&!NatureWelcomeVisible&&InterfaceExploring&&!AfterCapturePeaceful&&eastPaperProgress<=0&&ForestTargetAvailable(interactionTarget);
@@ -103,6 +110,11 @@ namespace DongbaPrototype {public partial class ObliqueForest {
             if(objectiveFade!=null)objectiveFade.alpha=Mathf.Lerp(.65f,1,Mathf.Clamp01((clock-objectiveChangedAt)/.3f));
         }
         RefreshInteractionCard();
+        float opacity=StoryModeEnabled&&(journeyStage==JourneyStage.EastJourney||journeyStage==JourneyStage.ScrollTransition)&&!InScrollWorld
+            ? Mathf.Clamp01(1-eastPaperProgress):1;
+        SetTravelFade(ref cardTransition,promptPanel.transform,opacity);
+        SetTravelFade(ref helpTransition,uiHelpShortcut.transform,opacity);
+        SetTravelFade(ref journalTransition,openingTab,opacity);
         string hint="";
         if(explore&&!NatureEditorOpen&&!NatureWelcomeVisible&&!AfterCapturePeaceful){
             if(jumpAge<0&&Mathf.Abs(Feet.x-RiverX(Feet.z))<3.4f)hint="SPACE   Jump across the river";

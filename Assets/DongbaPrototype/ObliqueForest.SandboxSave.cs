@@ -69,14 +69,32 @@ public partial class ObliqueForest {
     public string CaptureForestSaveJson() => natureReady && natureMotions.Count == 0
         ? JsonUtility.ToJson(CaptureForestState()) : null;
 
-    public bool RestoreForestSaveJson(string json) {
+    public bool RestoreForestSaveJson(string json) => RestoreForestSaveJson(json,false);
+    bool RestoreForestSaveJson(string json,bool storyChapter) {
         if (!natureReady || string.IsNullOrWhiteSpace(json)) return false;
         ForestSaveState state;
         try { state = JsonUtility.FromJson<ForestSaveState>(json); }
         catch (ArgumentException) { return false; }
         if (!ValidForestSnapshot(state)) return false;
+        if(storyChapter)RepairLegacyStorm(state);
         ApplyForestSnapshot(state);
         return true;
+    }
+
+    void RepairLegacyStorm(ForestSaveState state){
+        // Older chapter previews and hearth saves marked every remaining tree as wind damage.
+        // Never touch normal forests, deliberate cuts, archived plants or sandbox saves.
+        int broken=0;
+        foreach(var row in state.beings){
+            if(!row.tree||row.archived)continue;
+            if(row.life>0)return;
+            if(row.windBroken)broken++;
+        }
+        if(broken<=StormBreakLimit+2)return;
+        foreach(var row in state.beings){
+            if(!row.tree||row.archived||!row.windBroken)continue;
+            row.windBroken=false;row.life=3;
+        }
     }
 
     static bool FiniteBetween(float value, float min, float max) => value >= min && value <= max;

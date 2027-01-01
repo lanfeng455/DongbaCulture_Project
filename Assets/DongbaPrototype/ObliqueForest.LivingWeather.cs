@@ -108,7 +108,26 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         return wave*(amplitude+weatherStorm*.65f)-gustLean+NatureWelcomeAngle(plant)+FruitReleaseShake(plant)+Mathf.Sin(clock*65)*plant.shake*14;
     }
 
+    int homewardBreaks;
     void UpdateLivingWeather(float dt){
+        if(HomewardForestWalk){
+            // Two separated stretches of the trail. Waiting or doubling back cannot farm breaks.
+            if(stormLoadingTree==null){
+                if(Feet.x>0 && (homewardBreaks==0 || (homewardBreaks==1 && Feet.x<8f))){
+                    stormLoadingTree=SelectWeatherTree(true,homewardBreaks);
+                    stormLoadAge=0;stormLoadReleasing=false;
+                }
+            }else{
+                var tree=stormLoadingTree;
+                if(tree.health<=0||tree.cultivated)CancelStormLoading(true);
+                else if(stormLoadAge>=StormLoadSeconds){
+                    if(BreakTreeInStorm(tree))homewardBreaks++;
+                    stormLoadingTree=null;stormLoadAge=0;
+                }else stormLoadAge=Mathf.Min(StormLoadSeconds,stormLoadAge+dt*1.7f);
+            }
+            foreach(var crown in brokenCrowns)UpdateBrokenCrown(crown,dt);
+            return;
+        }
         if(!WeatherAllowed){HideWeatherMarks();return;}
         if(weatherLife>.30f&&Balance>=FlourishThreshold&&clock>=fruitAt){
             fruitAt=clock+FruitDropInterval*Mathf.Lerp(.78f,1.24f,FlowerScatter(fruitSequence,14));
@@ -120,7 +139,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         // Wind damage is finite and funded only by the player's existing damage counter.
         // It never increments damageCount or advances narrative thresholds on its own.
         int quota=Mathf.Min(StormBreakLimit,Mathf.Max(0,(damageCount-2)/3));
-        UpdateStormLoading(dt,quota);
+        if(IsRestorationEnding)CancelStormLoading(true);
+        else UpdateStormLoading(dt,quota);
         foreach(var fruit in fruitMarks)UpdateFruit(fruit,dt);
         foreach(var wind in stormMarks)UpdateStormWind(wind,dt);
         foreach(var crown in brokenCrowns)UpdateBrokenCrown(crown,dt);
@@ -145,7 +165,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 if(tip.z<=0||tip.y>.87f||tip.x<.10f||tip.x>.90f||(tip.x<.34f&&tip.y>.70f))continue;
             }
             float distance=Vector3.Distance(Feet,tree.home);
-            if(breaking&&(distance<3.5f||distance>StormBreakRadius||!SameWeatherBank(tree.home)))continue;
+            if(breaking&&(distance<3.5f||distance>StormBreakRadius))continue;
+            if(breaking && (HomewardForestWalk ? tree.home.x>Feet.x-1f || Vector3.Distance(tree.home,HearthPosition)<4f : !SameWeatherBank(tree.home)))continue;
             if(!breaking&&distance>24)continue;
             float candidate=breaking?Mathf.Abs(distance-7f)+FlowerScatter(i+sequence*19,31)*2f:FlowerScatter(i+sequence*19,31)*5+distance*.25f;
             if(candidate<score){score=candidate;selected=tree;}

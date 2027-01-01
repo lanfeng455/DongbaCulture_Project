@@ -41,7 +41,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     }
     bool RestorationOfferingActive=>StoryModeEnabled&&journeyStage==JourneyStage.RestorationOffering;
     bool RestorationAxePlacing=>RestorationOfferingActive&&(restorationAxePlacing||soulPhase==SoulPhase.Settling);
-    bool NearRestorationHearth=>Vector3.Distance(Feet,HearthPosition)<2.25f&&jumpAge<0;
+    bool NearRestorationHearth=>jumpAge<0&&(Vector3.Distance(Feet,HearthPosition)<2.25f||(RestorationOfferingActive&&Vector3.Distance(Feet,ForestSpawn)<1.25f));
     void ResetRestorationOffering(){
         ClearSoul();
         openingAxeTaken=false;pickupAge=-1;

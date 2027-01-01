@@ -88,13 +88,18 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     }
     bool TryRestoreWildlife(int grown)=>TryRestoreEndingWildlife(grown);
     string RestorationObjective(){
-        if(NeedsSoulBurial)return N("At the hearth, lay Father's soul to rest inside the house","在火塘旁将父亲的魂魄安放进屋");
-        if(RestorationOfferingActive)return N("Lay the axe beside the hearth","把斧头放在火塘旁");
+        string key=XRTrackingControlsCamera?N("R trigger","右扳机"):"E";
+        if(RestorationOfferingActive){
+            if(restorationAxePlacing)return N("Laying down the axe","放下斧头");
+            if(soulPhase!=SoulPhase.Carried&&!HearthAxeReady)return N("Father is home","阿爹到家了");
+            string action=NeedsSoulBurial?N("Lay Father's soul to rest","安放父亲的魂魄"):N("Lay down the axe","放下斧头");
+            return NearRestorationHearth ? N($"{key}  {action}\nBeside the hearth",$"{key}  {action}\n{(NeedsSoulBurial?"让阿爹在屋里安歇。":"把斧头留在火塘旁。")}")
+                : N($"Return to the hearth\n{action} beside the fire.",$"回到火塘旁\n靠近火塘，{action}。");
+        }
         if(journeyStage==JourneyStage.RestorationArrival)return N("Back to the clearing","重返林地");
         if(narrativeBeat==NarrativeBeat.AwaitWildlife)return N("Return to the hearth\nFather is waiting for you.","回到火塘旁\n阿爹还在等你。");
         if(journeyStage==JourneyStage.RestorationComplete)return N("Life is returning\nStay a while. The forest is still growing.","生命归来\n再停一会儿，林子还在生长。");
         if(RestorationReadyToClose)return N("Return to the hearth\nShow Father how the forest has grown.","回到火塘旁\n让阿爹看看，林子又绿了。");
-        string key=XRTrackingControlsCamera?N("R trigger","右扳机"):"E";
         int replanted=RestorationLivingReplants,grown=RestorationGrownReplants,required=RestorationRequiredReplants;
         if(replanted<required)return N($"Bring the trees back  {replanted}/{required}\n{key}  Replant the old stumps.",$"让树重新长起来  {replanted}/{required}\n{key}  在原来的树桩旁补种。");
         if(grown<required)return N($"New trees are growing  {grown}/{required}\nKeep tending the surrounding life.",$"新树正在生长  {grown}/{required}\n也去照料周围的草木和动物吧。");

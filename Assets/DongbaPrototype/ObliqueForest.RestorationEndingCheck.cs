@@ -41,6 +41,9 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         float until=Time.realtimeSinceStartup+35;float stuck=0;Vector3 previous=Feet;
         foreach(var point in points){
             while(Vector3.Distance(Feet,point)>.24f&&Time.realtimeSinceStartup<until){
+                if(ManualStoryDialogueActive&&journeyStage==JourneyStage.RestorationPlay&&narrativeBeat==NarrativeBeat.None){
+                    EndingKeys();yield return AdvanceHomewardDialoguePC(.45f);stuck=0;
+                }
                 if(ManualStoryDialogueActive||NarrativeInputLocked){EndingKeys();yield break;}
                 var delta=point-Feet;var keys=new List<Key>(2);
                 if(Mathf.Abs(delta.x)>.13f)keys.Add(delta.x>0?Key.D:Key.A);
@@ -101,6 +104,11 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         endingCheckFolder="Verification/restoration-ending";Directory.CreateDirectory(endingCheckFolder);File.WriteAllText(endingCheckFolder+"/checks.txt","");endingCheckPassed=true;
         InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
         yield return new WaitForSecondsRealtime(1);DongbaLanguage.Set(DongbaLocale.Chinese,false);PrepareRestorationPreview();
+        var legacy=CaptureForestState();
+        int originalCuts=legacy.beings.FindAll(t=>t.tree&&!t.archived&&t.life<=0&&!t.windBroken).Count;
+        foreach(var t in legacy.beings)if(t.tree&&!t.archived&&t.life>0){t.life=0;t.windBroken=true;}
+        RepairLegacyStorm(legacy);
+        EndingAssert("Legacy wind wipe repaired without reviving axe cuts",legacy.beings.Exists(t=>t.tree&&t.life>0)&&legacy.beings.FindAll(t=>t.tree&&!t.archived&&t.life<=0).Count==originalCuts);
         int damage=damageCount;float start=Time.realtimeSinceStartup;var initialStumps=restorationStumps.ToArray();
         EndingAssert("Ordinary build has no narrative-preview flag",!NarrativePreview);
         EndingAssert("Entry preserves staged damage and original stump identities",damage>0&&initialStumps.Length>=2&&Balance<0&&IsRestorationPreviewRun);
@@ -132,10 +140,11 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         yield return FinishEndingClip();StartEndingClip("02-replant");
         int actions=0,replants=0;var visited=new HashSet<Being>();bool grewGradually=false;
         while(Balance<FlourishThreshold&&Time.realtimeSinceStartup-start<420){
-            var candidates=plants.Where(b=>b.tree&&!b.editBusy&&(b.health<=0||!b.cultivated)&&b.home.x<RiverX(b.home.z)-2&&!visited.Contains(b)).OrderBy(b=>Vector3.Distance(Feet,b.home)).ToArray();
+            var candidates=plants.Where(b=>b.tree&&!b.editBusy&&(b.health<=0||!b.cultivated)&&b.home.x<RiverX(b.home.z)-2&&!visited.Contains(b)).OrderBy(b=>b.health>0).ThenBy(b=>Vector3.Distance(Feet,b.home)).ToArray();
             if(candidates.Length==0)break;var target=candidates[0];visited.Add(target);
             yield return EndingApproach(target);if(!endingWalkReached)continue;
             while(clock<target.careReady)yield return null;
+            if(ManualStoryDialogueActive&&narrativeBeat==NarrativeBeat.None)yield return AdvanceHomewardDialoguePC(.45f);
             bool dead=target.health<=0;int before=careCount;yield return PressStoryKey(Key.E);yield return new WaitForSecondsRealtime(.35f);
             if(careCount==before+1){actions++;if(dead){replants++;grewGradually|=target.health>0&&target.art.localScale.y<target.initialScale.y*.65f;visited.Remove(target);}}
             File.AppendAllText(endingCheckFolder+"/actions.txt",$"E at {Feet}: tree={target.glyphKey}; replanted={dead&&target.health>0}; careDelta={careCount-before}; balance={Balance}\n");

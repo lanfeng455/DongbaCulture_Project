@@ -26,6 +26,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         check(NeedsSoulBurial&&soulImage!=null&&soulImage.enabled,"Soul reaches the hearth before any axe prompt");
         if(!mr){
             yield return mr && Application.isBatchMode ? null : new WaitForEndOfFrame();
+            check(cardTransition&&cardTransition.alpha>.99f&&hudPrompt.color.a>.8f&&promptPanel.GetComponent<UnityEngine.UI.Image>().color.a>.8f,"Hearth card ink visible "+soulPhase);
+            check(uiObjectivePanel.activeInHierarchy&&journeyObjective.text.StartsWith("E  "),"Hearth objective includes available key "+soulPhase);
             check(promptPanel.activeInHierarchy&&hudPrompt.text.Contains("E ")&&interactionGlyph.sprite==SoulGlyph&&hudPrompt.isActiveAndEnabled,"Visible soul interaction card at hearth");
             if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--shu-route-check")>=0)yield return SecondShot("hearth-soul-prompt");
         }
@@ -74,6 +76,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
         check(soulPhase==SoulPhase.Resting&&!ManualStoryDialogueActive&&!restorationAxePlaced&&!ForestCareAvailable,"Dialogue skip leaves a second decision");
         if(!mr){
             yield return mr && Application.isBatchMode ? null : new WaitForEndOfFrame();
+            check(cardTransition&&cardTransition.alpha>.99f&&hudPrompt.color.a>.8f&&promptPanel.GetComponent<UnityEngine.UI.Image>().color.a>.8f,"Hearth card ink visible "+soulPhase);
+            check(uiObjectivePanel.activeInHierarchy&&journeyObjective.text.StartsWith("E  "),"Hearth objective includes available key "+soulPhase);
             check(promptPanel.activeInHierarchy&&hudPrompt.text.Contains("E ")&&interactionGlyph.sprite==Get("axe_glyph")&&hudPrompt.isActiveAndEnabled,"Visible axe interaction card at hearth");
             if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--shu-route-check")>=0)yield return SecondShot("hearth-axe-prompt");
         }

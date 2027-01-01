@@ -9,8 +9,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     // 暗幕随归家林地显现，其余效果仍从火塘开始。
     // 树的倒伏复用组员风暴折断标记（windBroken），不碰 damageCount/Balance。
     [Header("归家污染层")]
-    [Tooltip("进场时把还站着的树标记为风暴折断（满地断木；生态分不变）")]
-    public bool PollutionFellStandingTrees = true;
+
     [Tooltip("天色暗幕颜色（暴雨将至的阴沉基调）")]
     public Color PollutionSkyColor = new Color(.30f,.34f,.40f,1f);
     [Tooltip("暗幕峰值浓度（0=不变暗）")]
@@ -137,14 +136,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
     void BeginRestorationPollution(){
         // ResetRestorationEnding has cleared the other effects before this point.
 
-        // 1. 满地断木：只打标记（渲染循环自动切断口树桩图），不计 damageCount
-        if(PollutionFellStandingTrees){
-            foreach(var tree in plants){
-                if(tree.editBusy||!tree.tree||tree.health<=0)continue;
-                tree.health=0;tree.windBroken=true;tree.fall=1;tree.shake=0;
-                if(tree.leafImages!=null)foreach(var image in tree.leafImages)image.enabled=false;
-            }
-        }
+        // Preserve the forest the player just walked through.
 
         EnsurePollutionSky();
         // 3. 乌烟团：世界物体，散布林地上空，缓慢漂动

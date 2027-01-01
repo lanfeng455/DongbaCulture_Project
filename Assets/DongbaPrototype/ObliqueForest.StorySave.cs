@@ -63,7 +63,7 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                 checkpoint=new DongbaStoryCheckpoint{node=node,forestJson=CaptureForestSaveJson(),reelProgress=node<=1?1600:1600+(node-2)*1810,hasForestExit=true,exitZ=0};
                 StartForestMode(true);
             }
-            if(checkpoint==null||!RestoreForestSaveJson(checkpoint.forestJson)){
+            if(checkpoint==null||!RestoreForestSaveJson(checkpoint.forestJson,true)){
                 StoryLoadError=N("This chapter's forest could not be restored. Your save was kept.","未能恢复此章节的森林，原存档已保留。");yield break;
             }
             checkpoint=JsonUtility.FromJson<DongbaStoryCheckpoint>(JsonUtility.ToJson(checkpoint));
