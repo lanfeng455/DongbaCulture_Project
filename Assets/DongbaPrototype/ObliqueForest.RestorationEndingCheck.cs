@@ -160,6 +160,12 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         EndingAssert("Father waits in the house during care",soulPhase==SoulPhase.Resting&&soulImage.gameObject.activeInHierarchy&&SoulInsideHome());
         yield return EndingWalk(ForestSpawn);
         EndingAssert("Player walks back to the restored home without teleporting",Vector3.Distance(Feet,ForestSpawn)<6);
+        yield return new WaitForEndOfFrame();
+        EndingAssert("At home the visible objective asks to wait",narrativeBeat==NarrativeBeat.AwaitWildlife&&uiObjectivePanel.activeInHierarchy&&journeyObjective.text=="在家等候");
+        DongbaLanguageCapture.Write(cam,endingCheckFolder+"/wait-home.png");
+        DongbaLanguage.Set(DongbaLocale.English,false);
+        EndingAssert("English wait objective",RestorationObjective().StartsWith("Wait at home"));
+        DongbaLanguage.Set(DongbaLocale.Chinese,false);
         float deadline=Time.realtimeSinceStartup+45;
         while(!ManualStoryDialogueActive&&Time.realtimeSinceStartup<deadline)yield return ObserveFinale(.1f);
         EndingAssert("Visible growth finishes before ending",RestorationGrownReplants>=RestorationRequiredReplants);

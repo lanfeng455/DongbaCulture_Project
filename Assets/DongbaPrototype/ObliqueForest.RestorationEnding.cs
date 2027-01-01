@@ -10,6 +10,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
     public bool IsRestorationPreviewRun=>restorationPreviewRun;
     int RestorationLivingReplants {get {int n=0;foreach(var t in restorationStumps)if(t.health>0)n++;return n;}}
     int RestorationGrownReplants {get {int n=0;foreach(var t in restorationStumps)if(t.health>0&&t.targetScale>=.85f&&t.art.localScale.y>=t.initialScale.y*.84f)n++;return n;}}
+    bool AtRestorationHome=>Vector3.Distance(Feet,ForestSpawn)<=6f;
     bool RestorationReadyToClose=>RestorationLivingReplants>=RestorationRequiredReplants&&RestorationGrownReplants>=RestorationRequiredReplants&&Balance>=FlourishThreshold&&ecologyVisual>.95f;
     int RestorationRequiredReplants=>Mathf.Min(2,restorationStumps.Count);
     string restorationReturnCheck="not requested";
@@ -81,7 +82,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
         int grown=RestorationGrownReplants;
         foreach(var tree in restorationStumps)if(tree.health>0)restorationReplanted.Add(tree);
         if(clock>=restorationWildlifeAt){restorationWildlifeAt=clock+(TryRestoreWildlife(grown)?(RestorationFinaleActive?3.5f:12):3);}
-        if(journeyStage==JourneyStage.RestorationPlay&&RestorationReadyToClose&&Vector3.Distance(Feet,ForestSpawn)<6){
+        if(journeyStage==JourneyStage.RestorationPlay&&RestorationReadyToClose&&AtRestorationHome){
             journeyStage=JourneyStage.RestorationComplete;BeginNarrativeClosing();ForestRestorationCompleted?.Invoke();
         }
         return true;
@@ -97,6 +98,9 @@ namespace DongbaPrototype {public partial class ObliqueForest {
                 : N($"Return to the hearth\n{action} beside the fire.",$"回到火塘旁\n靠近火塘，{action}。");
         }
         if(journeyStage==JourneyStage.RestorationArrival)return N("Back to the clearing","重返林地");
+        if(AtRestorationHome&&(narrativeBeat==NarrativeBeat.AwaitWildlife||
+            (journeyStage==JourneyStage.RestorationPlay&&RestorationReadyToClose)))
+            return N("Wait at home\nStay by the hearth for a little while.","在家等候\n在火塘旁陪阿爹一会儿。");
         if(narrativeBeat==NarrativeBeat.AwaitWildlife)return N("Return to the hearth\nFather is waiting for you.","回到火塘旁\n阿爹还在等你。");
         if(journeyStage==JourneyStage.RestorationComplete)return N("Life is returning\nStay a while. The forest is still growing.","生命归来\n再停一会儿，林子还在生长。");
         if(RestorationReadyToClose)return N("Return to the hearth\nShow Father how the forest has grown.","回到火塘旁\n让阿爹看看，林子又绿了。");

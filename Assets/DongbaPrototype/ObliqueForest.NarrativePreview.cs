@@ -39,7 +39,7 @@ namespace DongbaPrototype {public partial class ObliqueForest {
                 // If no route is available, use the honest alternative instead of spawning an actor.
                 if(IsRestorationEnding&&Balance<FlourishThreshold-2){narrativeBeat=NarrativeBeat.None;journeyStage=JourneyStage.RestorationPlay;return false;}
                 finaleGatheredAge=VisibleFinaleCircleCount>=6?finaleGatheredAge+dt:0;
-                if(IsRestorationEnding&&soulPhase==SoulPhase.Resting&&(!RestorationReadyToClose||Vector3.Distance(Feet,ForestSpawn)>6f))break;
+                if(IsRestorationEnding&&soulPhase==SoulPhase.Resting&&(!RestorationReadyToClose||!AtRestorationHome))break;
                 if(narrativeBeatAge>=6f&&(finaleGatheredAge>=2.5f||narrativeBeatAge>=14f)){
                     narrativeBeat=NarrativeBeat.None;narrativeClosingDialogue=true;
                     BeginManualStoryDialogue(RestorationClosingLines(),()=>{narrativeClosingDialogue=false;StartNarrativeBeat(NarrativeBeat.RenewedForest);});
