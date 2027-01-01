@@ -268,7 +268,7 @@ public sealed class DongbaPuzzleObjectiveHUD : MonoBehaviour {
                 detail=zh?"向右走，靠近火塘。":"Walk right toward the hearth.";
             }else if(!gifts.IsCompleted){
                 title=(zh?"献上信物":"Offer the gifts")+"  "+gifts.Count+"/2";
-                detail=zh?"将白石和栗叶推到署的身边。":"Push the white stone and chestnut leaf to Shu.";
+                detail=zh?"白石和栗叶可上下挪动，向左推给署。":"Move the stone and leaf up or down. Push them left to Shu.";
                 if(memories.Exchanging){
                     title=(zh?"向署展示记忆":"Show Shu your memories")+"  "+memories.ReceivedSigns+"/"+memories.SignCount;
                     detail=zh?"任选一个黑字，可上下挪动，向左推给署。":"Move any black sign up or down. Push it left to Shu.";

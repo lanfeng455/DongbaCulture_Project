@@ -247,8 +247,9 @@ namespace DongbaPrototype { public partial class ObliqueForest {
             check(face && Mathf.Abs(face.bounds.center.z-rb.position.z)<.025f && face.bounds.size.z<=1.34f && Mathf.Abs(face.bounds.center.x-rb.position.x)<.05f,"Upright and aligned with lane "+received);
             if(face)Debug.Log($"Footprint {received} {face.bounds.size} center {face.bounds.center} player {actor.position}");
             yield return shot("aim-"+received);
-            if(index>=0)check((rb.constraints&RigidbodyConstraints.FreezePositionZ)==0,"Vertical motion unlocked "+index);
-            if(index==4 && Array.IndexOf(Environment.GetCommandLineArgs(),"--vertical-ink")>=0){
+            check((rb.constraints&RigidbodyConstraints.FreezePositionZ)==0,"Vertical motion unlocked "+index);
+            if((index==4 && Array.IndexOf(Environment.GetCommandLineArgs(),"--vertical-ink")>=0) ||
+               (index<0 && Array.IndexOf(Environment.GetCommandLineArgs(),"--vertical-gifts")>=0)){
                 IEnumerator WalkTo(Vector3 point){
                     float end=Time.realtimeSinceStartup+3;
                     while(Time.realtimeSinceStartup<end){
@@ -262,8 +263,8 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     yield return new WaitForSeconds(.14f);
                 }
                 var neighbours=new Vector3[4];
-                for(int i=0;i<4;i++)if(scroll.InkBody(i))neighbours[i]=scroll.InkBody(i).position;
-                foreach(int dir in new[]{-1,1}){
+                for(int i=0;i<4;i++)if(index>=0 && scroll.InkBody(i))neighbours[i]=scroll.InkBody(i).position;
+                foreach(int dir in index==-2?new[]{1,-1}:new[]{-1,1}){
                     var side=rb.position-Vector3.forward*(dir*1.16f);
                     yield return WalkTo(side+Vector3.right*1.5f);
                     yield return WalkTo(side);
@@ -271,18 +272,18 @@ namespace DongbaPrototype { public partial class ObliqueForest {
                     InputSystem.QueueStateEvent(keyboard,new KeyboardState(dir>0?Key.W:Key.S));
                     yield return AddedWait(()=>(rb.position.z-start.z)*dir>.55f,1.2f);
                     InputSystem.QueueStateEvent(keyboard,new KeyboardState());
-                    check((rb.position.z-start.z)*dir>.5f && scroll.PushVisible(index),"Vertical push and orange "+dir+" from "+start+" to "+rb.position);
+                    check((rb.position.z-start.z)*dir>.5f && (index<0 || scroll.PushVisible(index)),"Vertical push and orange "+dir+" from "+start+" to "+rb.position);
                     var release=rb.position;
                     // Process key-up before blocking the render thread with PNG encoding.
                     // Measure from the original release position, including the input frame.
                     yield return null;
                     check(!keyboard.wKey.isPressed && !keyboard.sKey.isPressed,"Release processed before capture "+dir);
-                    yield return shot(dir>0?"ink-up":"ink-down");
+                    yield return shot((index<0?"gift"+index:"ink")+(dir>0?"-up":"-down"));
                     yield return new WaitForSeconds(.55f);
                     check(Vector3.Distance(release,rb.position)<.35f && rb.linearVelocity.sqrMagnitude<.001f,"Stops close to release "+release+" at "+rb.position+" velocity "+rb.linearVelocity);
-                    for(int i=0;i<4;i++)if(scroll.InkBody(i))
+                    for(int i=0;i<4;i++)if(index>=0 && scroll.InkBody(i))
                         check(Vector3.Distance(neighbours[i],scroll.InkBody(i).position)<.04f && scroll.RestingInk(i),"Other ink stayed put "+i);
-                    check((rb.position.z-start.z)*dir>.5f && gifts.Count==received && scroll.RestingInk(index),"Stays displaced without delivery "+dir);
+                    check((rb.position.z-start.z)*dir>.5f && gifts.Count==received && (index<0 || scroll.RestingInk(index)),"Stays displaced without delivery "+dir);
                     yield return WalkTo(actor.position+Vector3.right*1.5f);
                 }
                 yield return WalkTo(rb.position+Vector3.right*1.5f);

@@ -118,7 +118,9 @@ public sealed partial class MemoryScroll {
             var feedback=carriers[i].GetComponentInChildren<PushableRock>();
             if(feedback)feedback.SetPushColor(PushInk);
             body.linearVelocity=Vector3.zero;
-            body.constraints|=RigidbodyConstraints.FreezePositionZ;
+            body.constraints&=~RigidbodyConstraints.FreezePositionZ;
+            body.linearDamping=32f;
+            body.mass=.75f;
             // One straight contact face per lane. Rounded gift colliders previously let the player slide past the ink.
             foreach(var old in body.GetComponentsInChildren<Collider>())if(!old.isTrigger)old.enabled=false;
             // As in DioramaObstacle, separate the ground contact from the tilted artwork.
@@ -333,7 +335,7 @@ public sealed partial class MemoryScroll {
             if(ready && !body.isKinematic){
                 var pos=body.position;
                 if(Offering){
-                    pos.z=lanes[lane].z;
+                    pos.z=Mathf.Clamp(pos.z,target.z-4.5f,target.z+9f);
                     pos.x=Mathf.Clamp(pos.x,target.x,lanes[lane].x+.45f);
                 }else{
                     // Leave room to walk around a displaced sign and push it back.
@@ -344,7 +346,7 @@ public sealed partial class MemoryScroll {
                 var delta=pos-previousPosition[lane];
                 if(delta.x*delta.x+delta.z*delta.z>1e-7f)pushedUntil[lane]=Time.time+.14f;
                 previousPosition[lane]=pos;
-                if(!Offering && !answering && pos.x<=target.x+1.78f){
+                if(!answering && pos.x<=target.x+1.78f){
                     receiver.AcceptShuGift(carriers[lane]);
                     ready=false;
                 }
